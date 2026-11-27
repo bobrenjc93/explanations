@@ -1,5 +1,5 @@
 {
- "made_utc": "2026-11-27 22:35 UTC",
+ "made_utc": "2026-11-27 23:29 UTC",
  "complete": true,
  "rules": "1 predictions   mAP@0.5 with the pretrained weights within 0.01 of eager's in bfloat16 (infer.py).\n  2 probes        every probe of probe.py and probe2.py followed, and right again after it is undone.\n  3 cache         the same after the compile cache was filled by the random-weight model (after.py, then infer.py).\n  4 speed         after a batch of another size, images of another size and a weight update, the timed shape is\n                  still at least 90% as fast as at first (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source, training for 300 steps stays as\n                  close to eager's loss curve as eager itself does when one weight is changed by 1e-6 (three times\n                  that over the first 50 steps, and the mean of the last 50 within 10%).\n  6 unannounced   a write through .data is followed; results kept as tensors and through DLPack keep their values\n                  (probe4.py).",
  "disclosure": {
