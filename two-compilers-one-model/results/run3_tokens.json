@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 312,
+  "responses": 314,
   "total": {
-   "input": 624,
-   "cache_write": 579984,
-   "cache_read": 110485391,
-   "output": 328942
+   "input": 628,
+   "cache_write": 581569,
+   "cache_read": 111659144,
+   "output": 332232
   },
-  "minutes": 174.36506666739783,
+  "minutes": 180.57925000190735,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -250,14 +250,14 @@
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 293,
+  "responses": 297,
   "total": {
-   "input": 586,
-   "cache_write": 676567,
-   "cache_read": 125747011,
-   "output": 326688
+   "input": 594,
+   "cache_write": 678079,
+   "cache_read": 128481255,
+   "output": 329727
   },
-  "minutes": 175.85396666526793,
+  "minutes": 180.505166665713,
   "points": [
    {
     "note": "start: the dashboard's configuration",
