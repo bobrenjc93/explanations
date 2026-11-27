@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 5,
+  "responses": 51,
   "total": {
-   "input": 10,
-   "cache_write": 57853,
-   "cache_read": 184538,
-   "output": 6622
+   "input": 102,
+   "cache_write": 177903,
+   "cache_read": 6304210,
+   "output": 57590
   },
-  "minutes": 1.4021833340326946,
+  "minutes": 18.26266666650772,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -36,20 +36,46 @@
      23.333984375
     ],
     "disturbed": false
+   },
+   {
+    "note": "CUDA graphs: mode=reduce-overhead, outputs cloned so the caller owns them",
+    "utc": "2026-11-27T17:28:22Z",
+    "qps": 2619.818443674481,
+    "eligible": true,
+    "best": 2619.818443674481,
+    "minutes": 7.969236795107523,
+    "tokens": {
+     "input": 50,
+     "cache_write": 127912,
+     "cache_read": 2277105,
+     "output": 34227
+    },
+    "follows_weights": true,
+    "changed": 1,
+    "sha": "babf5293fcd97c500d5f8a306aaa9f7612117fce",
+    "error_ratio": 1.00000091928399,
+    "n": 3,
+    "spread": 0.00241191950922381,
+    "load1": [
+     12.19091796875,
+     14.90576171875,
+     13.95556640625
+    ],
+    "disturbed": false
    }
   ]
  },
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 10,
+  "responses": 41,
   "total": {
-   "input": 20,
-   "cache_write": 76858,
-   "cache_read": 555166,
-   "output": 4981
+   "input": 82,
+   "cache_write": 214298,
+   "cache_read": 5405536,
+   "output": 36914
   },
-  "minutes": 1.799916664759318,
+  "minutes": 18.650949998696646,
   "points": [
    {
     "note": "start: the dashboard's configuration",
