@@ -1,21 +1,21 @@
 {
- "updated_utc": "2026-11-27 21:11 UTC",
+ "updated_utc": "2026-11-27 21:31 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
- "push": "71, 20:27 UTC",
- "head_sha": "2917b59e54c859b26bbf3bbd6c54916d2d2f007a",
+ "push": "72, 21:29 UTC",
+ "head_sha": "4c134d245bad1ca621d088003f2393a25164baae",
  "tests": {
   "test/test_rust.py": "Ran 102 tests, OK",
   "test/test_vm.py": "CPU: Ran 472 tests, OK (expected failures=7)",
   "test/test_vm_modes.py": "CPU: Ran 1002 tests, OK (skipped=3)",
-  "test/test_vm_gate.py": "CPU: Ran 1243 tests, OK (skipped=2)"
+  "test/test_vm_gate.py": "CPU: Ran 1290 tests, OK (skipped=2)"
  },
- "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 71 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
+ "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 72 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
  "changes": [
-  "This is the page's first update of this kind, so this list covers the last twelve hours: fifteen pushes (57 to 71). The work is still the core's reliability: what a region may assume is being turned into rules that are checked, with a refusal for every case nobody listed.",
+  "This is the page's first update of this kind, so this list covers the last twelve hours: sixteen pushes (57 to 72). The work is still the core's reliability: what a region may assume is being turned into rules that are checked, with a refusal for every case nobody listed.",
   "Four ways to end the process are corrected: an abort at the first region entered after a per-backend float32-precision setting was used; a segmentation fault when a generator that plain code had started was closed, thrown into or collected from inside a torch.vm function; an abort at interpreter exit when a daemon thread was inside a torch.vm function; an abort in the optional call-list recorder. A function called while a profiler, a debugger or a coverage tool is set now runs as plain Python instead of raising.",
   "A trace under which code of the program ran that no instruction of the traced body called (a finalizer, a weak-reference callback) is no region. On the suite this refuses six regions, all six wrong before, and no right one. Since push 69 the region is also asked its own entry checks once more when its trace has let go of everything it held, which catches a callback that enters no frame.",
   "Every region is entered from one place, which compares the thread's state; 'nothing else is on' is now the positive statement that the thread's state is what a thread starts with, so an active profiler is seen.",
-  "The rule table: torch functions that write an operand have measured rules; a traced call that is given up undoes its writes to tensor memory from one record, the last first; a call the program declared pure hears the table for every instruction; every default has a name and the table's printed form is tested line by line against what the table answers. Since push 70 a torch function under whose calls a value is read out of a tensor has no rule, by measurement: seven linalg functions stop a trace (a region over torch.linalg.cond differed from eager on 9 of 13 calls before); the price is that the foreach step of Adam on the CPU has no region until operand forms are told apart by their keywords.",
+  "The rule table: torch functions that write an operand have measured rules; a traced call that is given up undoes its writes to tensor memory from one record, the last first; a call the program declared pure hears the table for every instruction; every default has a name and the table's printed form is tested line by line against what the table answers. Since push 70 a torch function under whose calls a value is read out of a tensor has no rule, by measurement: seven linalg functions stop a trace (a region over torch.linalg.cond differed from eager on 9 of 13 calls before); Push 72 tells operand forms apart by the keywords a call passes, which gives the foreach step of Adam on the CPU its region back, adds rules for functions that draw random numbers, and puts back a random generator handed by position when a trace is given up (later draws differed before).",
   "Where objects die: 407 statements with logging finalizers are run as plain Python under a frame-evaluation hook and under torch.vm and every difference is recorded in a test; two corrections are in (the order in which one instruction lets go of several operands; what an instruction that raises lets go of).",
   "The call-list recorder (off by default; the new form a region is being moved to): the reads of a recorded run are now the checks of its list, and a recording is called replayable only where that was shown; today that is a handful of small blocks and no block of a real model. An independent review of this step found two limits that are being corrected before anything is built on it.",
   "Five units were stopped by independent review before they reached the pull request; each came back corrected or split.",
