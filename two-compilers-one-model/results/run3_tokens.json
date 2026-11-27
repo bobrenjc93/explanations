@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 236,
+  "responses": 253,
   "total": {
-   "input": 472,
-   "cache_write": 467378,
-   "cache_read": 70040869,
-   "output": 249363
+   "input": 506,
+   "cache_write": 489920,
+   "cache_read": 78261377,
+   "output": 264737
   },
-  "minutes": 94.33634999990463,
+  "minutes": 114.83806666533152,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -166,20 +166,72 @@
      39.361328125
     ],
     "disturbed": false
+   },
+   {
+    "note": "+ dynamo source: hasattr(module, name) for a parameter/buffer/submodule guards the dict key, not the value (no recompile when the YOLO grid buffer changes shape; one compile per input shape)",
+    "utc": "2026-11-27T19:00:05Z",
+    "qps": 3198.447891261863,
+    "eligible": true,
+    "best": 3198.447891261863,
+    "minutes": 99.68495732545853,
+    "tokens": {
+     "input": 474,
+     "cache_write": 468603,
+     "cache_read": 70514728,
+     "output": 249914
+    },
+    "follows_weights": true,
+    "changed": 3,
+    "sha": "60db5a82d0923a45ee356a7e5fbc8993e271b4e3",
+    "error_ratio": 1.0000009873289835,
+    "n": 3,
+    "spread": 0.005451564027153006,
+    "load1": [
+     28.568359375,
+     25.7861328125,
+     24.2275390625
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "NOT ALL OF EAGER: no guards on nn.Modules (model.train() / module attribute edits not followed) and outputs not cloned (a result kept across calls is overwritten by the next call); otherwise as the previous state",
+    "utc": "2026-11-27T19:05:03Z",
+    "qps": 3369.427317083719,
+    "eligible": true,
+    "best": 3369.427317083719,
+    "minutes": 104.65983004967372,
+    "tokens": {
+     "input": 486,
+     "cache_write": 475518,
+     "cache_read": 73380135,
+     "output": 255183
+    },
+    "follows_weights": true,
+    "changed": 3,
+    "sha": "fa3b892186cbda2b47d7fd1443002001dac783d0",
+    "error_ratio": 1.0000009475163067,
+    "n": 3,
+    "spread": 0.030275916768351188,
+    "load1": [
+     20.90087890625,
+     23.8935546875,
+     24.37548828125
+    ],
+    "disturbed": false
    }
   ]
  },
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 197,
+  "responses": 229,
   "total": {
-   "input": 394,
-   "cache_write": 537915,
-   "cache_read": 66578088,
-   "output": 224898
+   "input": 458,
+   "cache_write": 584077,
+   "cache_read": 84780321,
+   "output": 256278
   },
-  "minutes": 94.03148333231609,
+  "minutes": 114.59453333218893,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -334,6 +386,32 @@
      45.48779296875,
      80.435546875,
      51.44580078125
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "the same without FoldBatchNorm (nothing derived from weights kept): split_max_pools + Inductor(CUDA graphs, max_complex_pointwise_cat_inputs=1). Lower than the best on purpose: no known wart",
+    "utc": "2026-11-27T19:02:24Z",
+    "qps": 2854.74816638154,
+    "eligible": true,
+    "best": 2949.3713098510943,
+    "minutes": 102.00451816717784,
+    "tokens": {
+     "input": 414,
+     "cache_write": 556613,
+     "cache_read": 72100658,
+     "output": 237699
+    },
+    "follows_weights": true,
+    "changed": 7,
+    "sha": "04186e97ce62e3798108d181bdb7900aa7db832a",
+    "error_ratio": 1.0000009573553177,
+    "n": 3,
+    "spread": 0.01734581698017556,
+    "load1": [
+     22.5830078125,
+     20.7744140625,
+     19.0
     ],
     "disturbed": false
    }
