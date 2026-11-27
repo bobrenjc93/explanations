@@ -77,7 +77,8 @@ def call(x):
 if args.mode == "tc":
     forward = torch.compile(call)
 elif args.mode == "vm":
-    forward = torch.vm(call, passes=(*torch.vm.DEFAULT_PASSES, torch.vm.passes.Graphs(), torch.vm.passes.Inductor()))
+    # The configuration the torch.vm side starts from: the default passes, each region compiled by Inductor.
+    forward = torch.vm(call, passes=(*torch.vm.DEFAULT_PASSES, torch.vm.passes.Inductor()))
 else:
     forward = call
 
@@ -111,10 +112,9 @@ result = {"label": args.label, "deterministic": args.deterministic, "mode": args
 if args.mode == "tc":
     result["compiled"] = dict(torch._dynamo.utils.counters["stats"])
 if args.mode == "vm":
-    regions = [r for r in torch.vm.regions(forward) if r.get("state") == "compiled" and not r.get("within")]
-    result["compiled"] = {"graphs": len(regions), "variants": sum(r.get("variants", 0) for r in regions),
-                          "operations": sum(r.get("ops", 0) for r in regions if isinstance(r.get("ops", 0), int)),
-                          "hits": sum(r.get("hits", 0) for r in regions), "stats": forward.stats().get("graphs")}
+    regions = [r for r in torch.vm.regions(forward) if r.get("state") == "region"]
+    result["compiled"] = {"regions": len(regions), "operations": sum(r.get("ops", 0) for r in regions if isinstance(r.get("ops", 0), int)),
+                          "runs": sum(r.get("runs", 0) for r in regions if isinstance(r.get("runs", 0), int))}
 json.dump(result, open(args.out, "w"))
 print(json.dumps({k: v for k, v in result.items() if k not in ("loss", "giou_obj_cls_total")}, indent=1))
 print("loss at steps 0, 10, 50, 100, last:", [round(losses[i], 4) for i in (0, 10, 50, 100, len(losses) - 1) if i < len(losses)])

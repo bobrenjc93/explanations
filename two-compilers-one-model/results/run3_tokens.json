@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 51,
+  "responses": 86,
   "total": {
-   "input": 102,
-   "cache_write": 177903,
-   "cache_read": 6304210,
-   "output": 57590
+   "input": 172,
+   "cache_write": 256107,
+   "cache_read": 14061673,
+   "output": 97311
   },
-  "minutes": 18.26266666650772,
+  "minutes": 32.94469999869664,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -62,20 +62,46 @@
      13.95556640625
     ],
     "disturbed": false
+   },
+   {
+    "note": "+ dynamo recursive dict-tag guards (use_recursive_dict_tags_for_guards)",
+    "utc": "2026-11-27T17:50:10Z",
+    "qps": 2690.4529592768,
+    "eligible": true,
+    "best": 2690.4529592768,
+    "minutes": 29.767680009206135,
+    "tokens": {
+     "input": 144,
+     "cache_write": 225108,
+     "cache_read": 10654370,
+     "output": 80912
+    },
+    "follows_weights": true,
+    "changed": 1,
+    "sha": "256f9634f025febca03346e2fdeb7cfb82e057e9",
+    "error_ratio": 1.0000009309326723,
+    "n": 3,
+    "spread": 0.0267840264178071,
+    "load1": [
+     61.66943359375,
+     68.6865234375,
+     66.3310546875
+    ],
+    "disturbed": false
    }
   ]
  },
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 41,
+  "responses": 72,
   "total": {
-   "input": 82,
-   "cache_write": 214298,
-   "cache_read": 5405536,
-   "output": 36914
+   "input": 144,
+   "cache_write": 282425,
+   "cache_read": 13186443,
+   "output": 68564
   },
-  "minutes": 18.650949998696646,
+  "minutes": 33.94570000171662,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -100,6 +126,32 @@
      26.54833984375,
      22.70166015625,
      20.31982421875
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "whole forward as one Inductor region: Effects() + torch.tensor pure in config; engine: OrderedDict reads pure, buffer replaced by a like tensor checked by key",
+    "utc": "2026-11-27T17:45:39Z",
+    "qps": 2096.9448422251753,
+    "eligible": true,
+    "best": 2096.9448422251753,
+    "minutes": 25.261574840545656,
+    "tokens": {
+     "input": 120,
+     "cache_write": 253471,
+     "cache_read": 9929950,
+     "output": 49943
+    },
+    "follows_weights": true,
+    "changed": 4,
+    "sha": "bd414c159c3ae66503859438cf30480177cbe21c",
+    "error_ratio": 1.0000009717441447,
+    "n": 3,
+    "spread": 0.03686460494003951,
+    "load1": [
+     26.65185546875,
+     36.73046875,
+     36.87890625
     ],
     "disturbed": false
    }
