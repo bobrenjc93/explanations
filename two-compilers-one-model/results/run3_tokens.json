@@ -1,0 +1,82 @@
+{
+ "tc": {
+  "start": 1795800024.0,
+  "transcript_found": true,
+  "responses": 5,
+  "total": {
+   "input": 10,
+   "cache_write": 57853,
+   "cache_read": 184538,
+   "output": 6622
+  },
+  "minutes": 1.4021833340326946,
+  "points": [
+   {
+    "note": "start: the dashboard's configuration",
+    "utc": "2026-11-27T17:18:35Z",
+    "qps": 1990.1360073705562,
+    "eligible": true,
+    "best": 1990.1360073705562,
+    "minutes": 0.0,
+    "tokens": {
+     "input": 0,
+     "cache_write": 0,
+     "cache_read": 0,
+     "output": 0
+    },
+    "follows_weights": true,
+    "changed": 0,
+    "sha": "be79910d253bc9a89bfe113e6d3eeb0d6540f2e1",
+    "error_ratio": 1.0000008846524446,
+    "n": 3,
+    "spread": 0.027917712651746855,
+    "load1": [
+     23.93701171875,
+     25.6318359375,
+     23.333984375
+    ],
+    "disturbed": false
+   }
+  ]
+ },
+ "vm": {
+  "start": 1795800024.0,
+  "transcript_found": true,
+  "responses": 10,
+  "total": {
+   "input": 20,
+   "cache_write": 76858,
+   "cache_read": 555166,
+   "output": 4981
+  },
+  "minutes": 1.799916664759318,
+  "points": [
+   {
+    "note": "start: the dashboard's configuration",
+    "utc": "2026-11-27T17:13:54Z",
+    "qps": 671.1098575575904,
+    "eligible": true,
+    "best": 671.1098575575904,
+    "minutes": 0.0,
+    "tokens": {
+     "input": 0,
+     "cache_write": 0,
+     "cache_read": 0,
+     "output": 0
+    },
+    "follows_weights": true,
+    "changed": 0,
+    "sha": "c8e2ecd0e46d418f9b3d3596c565278acf323efb",
+    "error_ratio": 0.0,
+    "n": 3,
+    "spread": 0.04161004559008246,
+    "load1": [
+     26.54833984375,
+     22.70166015625,
+     20.31982421875
+    ],
+    "disturbed": false
+   }
+  ]
+ }
+}

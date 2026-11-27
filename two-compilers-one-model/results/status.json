@@ -1,0 +1,35 @@
+{
+ "updated_utc": "2026-11-27 17:22 UTC",
+ "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
+ "push": "68, 16:54 UTC",
+ "head_sha": "e80c40abb25e97a5086a4acd76595d8b2f55dbfa",
+ "tests": {
+  "test/test_rust.py": "Ran 102 tests, OK",
+  "test/test_vm.py": "CPU: Ran 471 tests, OK (expected failures=7)",
+  "test/test_vm_modes.py": "CPU: Ran 932 tests, OK (skipped=3)",
+  "test/test_vm_gate.py": "CPU: Ran 1187 tests, OK (skipped=2)"
+ },
+ "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 68 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
+ "changes": [
+  "This is the page's first update of this kind, so this list covers the last twelve hours: twelve pushes (57 to 68). The work is still the core's reliability: what a region may assume is being turned into rules that are checked, with a refusal for every case nobody listed.",
+  "Four ways to end the process are corrected: an abort at the first region entered after a per-backend float32-precision setting was used; a segmentation fault when a generator that plain code had started was closed, thrown into or collected from inside a torch.vm function; an abort at interpreter exit when a daemon thread was inside a torch.vm function; an abort in the optional call-list recorder. A function called while a profiler, a debugger or a coverage tool is set now runs as plain Python instead of raising.",
+  "A trace under which code of the program ran that no instruction of the traced body called (a finalizer, a weak-reference callback) is no region. On the suite this refuses six regions, all six wrong before, and no right one.",
+  "Every region is entered from one place, which compares the thread's state; 'nothing else is on' is now the positive statement that the thread's state is what a thread starts with, so an active profiler is seen.",
+  "The rule table: torch functions that write an operand have measured rules; a traced call that is given up undoes its writes to tensor memory from one record, the last first; a call the program declared pure hears the table for every instruction; every default has a name and the table's printed form is tested line by line against what the table answers.",
+  "Where objects die: 247 statements with logging finalizers are run as plain Python under a frame-evaluation hook and under torch.vm and every difference is recorded in a test; the first correction (the order in which one instruction lets go of several operands) is in.",
+  "The call-list recorder (off by default; the new form a region is being moved to): a recording is called replayable only where that was shown; today that is a handful of small blocks and no block of a real model.",
+  "Five units were stopped by independent review before they reached the pull request; each came back corrected or split."
+ ],
+ "known": [
+  "On this page's benchmark torch.vm is slower than eager today: about 670 images per second against about 790, and torch.compile about 1,980. No region covers the model's layer loop: the model's forward appends to Python lists and stores attributes on its modules between layers, which a region may not contain yet, and a single layer (convolution, batch norm, activation) is under the minimum size of a region. The same number was measured on the engine as it was before the core work began (687), so the core work did not cost it; it has not been addressed yet either. Capturing a model's own forward as one region is the work that was put aside for the core's reliability.",
+  "31 of the suite's 2,774 programs still differ from eager; each has a known cause, and none is in the four model checks.",
+  "Under the opt-in fast pass list: a region lowered while the default dtype is float64 hands out float32 on its first run; on the GPU an in-place write to an input that is not 16-byte aligned is lost.",
+  "A region can be the last holder of an object the program has let go of (a tensor it took as a constant), so that object's finalizer or weak-reference callback does not run while the region lives; a rule for it is being built.",
+  "22 of the 247 release-order statements still let go in another order than CPython, and in 79 a finalizer sees another frame state (a store not yet made, another line)."
+ ],
+ "next": [
+  "The third climb started at 17:20 UTC on the tree of push 67: two agents, three hours each; the torch.vm agent may change and rebuild the engine. Its curves replace the second climb's at the top of this page as soon as each side has recorded a measurement, and the page is regenerated while it runs.",
+  "Core: the recorded reads of a call list run as its checks on later calls; rules for the instruction families (truth tests, attribute loads, subscripts, iteration); a region never the last holder of a program object; values dying where CPython pops them.",
+  "Then the capture work this benchmark needs: list appends and attribute stores of a model's forward inside a region, and the model's forward as one region."
+ ]
+}

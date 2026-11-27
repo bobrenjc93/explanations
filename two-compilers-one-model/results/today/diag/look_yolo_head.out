@@ -1,0 +1,45 @@
+== after 12 calls: 255 places: [('not movable', 255)]
+   not movable, 230: called something unknown (never ran; a ? or ?)
+   not movable,   2: called <method '__instancecheck__' of 'type' objects>
+   not movable,   2: called <method 'append' of 'list' objects>
+   not movable,   1: entered torch.nn.parameter._ParameterMeta.__instancecheck__ indirectly: called <method '__instancecheck__' of 
+   not movable,   1: entered torch.nn.parameter._BufferMeta.__instancecheck__ indirectly: called <method '__instancecheck__' of 'ty
+   not movable,   1: called <slot wrapper '__setattr__' of 'object' objects>
+== after 60 calls: 291 places: [('not movable', 262), ('region', 3), ('too small', 26)]
+   not movable, 230: called something unknown (never ran; a ? or ?)
+   not movable,   2: -> Darknet.forward_once: -> Module._wrapped_call_impl: -> Module._call_impl: -> YOLOLayer.forward: -> YOLOLaye
+   not movable,   2: called <method 'append' of 'list' objects>
+   not movable,   2: called <method '__instancecheck__' of 'type' objects>
+   not movable,   1: -> Module._wrapped_call_impl: -> Module._call_impl: -> Darknet.forward: -> Darknet.forward_once: -> Module._wr
+   not movable,   1: -> torchbenchmark.models.yolov3.yolo_models.Darknet.forward (own): -> Darknet.forward_once: -> Module._wrapped
+   'never ran': 230 call sites; the functions with most of them:
+     101 in interpolate; e.g. 5167: return handle_torch_function( | 5181: raise ValueError( | 5235: raise ValueError("either size or scale_factor should be defined")
+      25 in Module.__setattr__; e.g. 1992: raise AttributeError( | 1995: remove_from( | 2001: self.register_parameter(name, value)
+      17 in Darknet.forward_once; e.g. 347: print("0", x.shape) | 357: torch_utils.scale_img(x.flip(3), s[0]),  # flip-lr and scale | 357: torch_utils.scale_img(x.flip(3), s[0]),  # flip-lr and scale
+      15 in YOLOLayer.forward; e.g. 226: self.grid = self.create_grids((nx, ny), p.device) | 230: w = torch.sigmoid(p[:, -n:]) * (2 / n)  # sigmoid weights (faster) | 235: for j in range(n):
+      13 in Module._call_impl; e.g. 1801: called_always_called_hooks = set() | 1889: if torch.compiler.is_compiling(): | 1890: return inner()
+   not movable for another reason: 32
+     call line 27: _set_stance,  <- -> Module._wrapped_call_impl: -> Module._call_impl: -> Darknet.forward: -> Darknet.forward_once: -> Module._wrapped_call_impl: -> Module._ca
+     Module._call_impl line 1798: return forward_call(*args, **kwargs)  <- -> torchbenchmark.models.yolov3.yolo_models.Darknet.forward (own): -> Darknet.forward_once: -> Module._wrapped_call_impl: -> Module._call_im
+     Darknet.forward line 311: return self.forward_once(x)  <- -> Darknet.forward_once: -> Module._wrapped_call_impl: -> Module._call_impl: -> YOLOLayer.forward: -> YOLOLayer.create_grids (own): %8 Store
+     Darknet.forward_once line 374: yolo_out.append(module(x, out))  <- -> Module._wrapped_call_impl: -> Module._call_impl: -> YOLOLayer.forward: -> YOLOLayer.create_grids (own): %8 StoreAttr(0) writes
+     Darknet.forward_once line 374: yolo_out.append(module(x, out))  <- called <method 'append' of 'list' objects>
+     Darknet.forward_once line 378: out.append(x if self.routs[i] else [])  <- called <method 'append' of 'list' objects>
+     YOLOLayer.forward line 248: self.grid = self.create_grids((nx, ny), p.device)  <- -> YOLOLayer.create_grids: %8 StoreAttr(0) writes
+     YOLOLayer.forward line 248: self.grid = self.create_grids((nx, ny), p.device)  <- %176 StoreAttr(6) writes
+     YOLOLayer.create_grids line 200: self.nx, self.ny = ng  # x and y grid size  <- %8 StoreAttr(0) writes
+     YOLOLayer.create_grids line 200: self.nx, self.ny = ng  # x and y grid size  <- %10 StoreAttr(1) writes
+     YOLOLayer.create_grids line 201: self.ng = torch.tensor(ng, dtype=torch.float)  <- %20 StoreAttr(5) writes
+     Module.__setattr__ line 1990: if isinstance(value, Parameter):  <- entered torch.nn.parameter._ParameterMeta.__instancecheck__ indirectly: called <method '__instancecheck__' of 'type' objects>
+   region: 3
+     YOLOLayer.forward:span bb38 (span, lines None): ?
+     YOLOLayer.forward:bb86 lines 278-284 (block, lines (278, 284)): io = p.clone()  # inference output
+   too small: 26
+     Darknet.forward_once:bb18 lines 363-363 (block, lines (363, 363)): for i, module in enumerate(self.module_list):  <- 0 ops, fewer than 4
+     Darknet.forward_once:bb71 lines 376-376 (block, lines (376, 376)): x = module(x)  <- 3 ops, fewer than 4
+     Module._wrapped_call_impl:bb4 lines 1787-1787 (block, lines (1787, 1787)): return self._call_impl(*args, **kwargs)  <- 1 ops, fewer than 4
+     Module._call_impl:bb122 lines 1798-1798 (block, lines (1798, 1798)): return forward_call(*args, **kwargs)  <- 1 ops, fewer than 4
+     Sequential.forward:span bb0 (span, lines None): ?  <- 3 ops, fewer than 4
+     Sequential.forward:bb7 lines 259-259 (block, lines (259, 259)): input = module(input)  <- 1 ops, fewer than 4
+     Conv2d.forward:bb1 lines 564-565 (block, lines (564, 565)): def forward(self, input: Tensor) -> Tensor:  <- 1 ops, fewer than 4
+     _BatchNorm.forward:span bb7 (span, lines None): ?  <- 1 ops, fewer than 4
