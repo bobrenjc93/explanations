@@ -64,6 +64,10 @@ STATE_OF = {"passes every check": "pass", "does not pass every check": "fail", "
 STATE_WORD = {"pass": "passes every check", "fail": "does not pass every check", "struck": "struck: its source fails a test of its side",
               "refused": "refused by the harness", "recorded": "recorded; the checks are run after the climb"}
 
+# What the checks found for the third climb's recorded states, once they have run (acc/verdict.py): by snapshot.
+VERDICTS = load(os.environ.get("HILL_VERDICTS") or f"{H}/acc/out/verdicts.json", {}) or {}
+VROWS = {side: {r["sha"]: r for r in (VERDICTS.get("rows") or {}).get(side, [])} for side in ("tc", "vm")}
+
 # Today's reference measurements: the last row of each name in base/log.jsonl.
 # What the page calls the trees its rows were measured on: trees.json, so that the labels follow the pull request's
 # pushes without a change here ("head": the tree the third climb and most rows are on; "before": the same engine on
@@ -131,6 +135,8 @@ rows3 = {side: [r for r in rows_of(f"{H}/{side}/log.jsonl") if r.get("kind") == 
 RUN3_HAS_DATA = bool(START3 and any(r["time"] > START3 for side in NAME for r in rows3[side]))
 ELAPSED3 = max(0.0, (min(NOW, DEADLINE3) - START3) / 60) if START3 else 0.0
 RUN3_DONE = bool(START3 and NOW >= DEADLINE3)
+if RUN3_DONE:
+    STATE_WORD["recorded"] = "recorded; not all of its checks have run yet"
 
 
 def run3_points(side):
@@ -140,8 +146,21 @@ def run3_points(side):
             continue
         before = START3 is None or hill_tokens.stamp(p["utc"]) <= START3
         tokens = {"input": 0, "cache_write": 0, "cache_read": 0, "output": 0} if before else p["tokens"]
+        found = VROWS[side].get(p["sha"]) or {}
+        state = "refused" if not p["eligible"] else found.get("state") if found.get("state") in ("pass", "fail", "struck") else "recorded"
+        raw = next((r for r in rows3[side] if r.get("sha") == p["sha"]), {})
+        un = found.get("unannounced")
+        if state == "refused" or not VERDICTS:
+            extra, extra_ok = "", None
+        elif un is None:
+            extra, extra_ok = "not run yet", None
+        elif all(v == "ok" for v in un.values()):
+            extra, extra_ok = "all three followed", True
+        else:
+            extra, extra_ok = "; ".join(f"{k}: {v}" for k, v in un.items() if v != "ok"), False
         out.append({"minutes": 0.0 if before else p["minutes"], "tokens_m": total_m(tokens), "output_k": tokens["output"] / 1e3 if tokens else None,
-                    "qps": p["qps"], "state": "recorded" if p["eligible"] else "refused", "utc": p["utc"],
+                    "qps": p["qps"], "state": state, "why": clean(found.get("why"), 400) if state in ("fail", "struck") else "", "utc": p["utc"],
+                    "note": clean(p["note"], 700), "files": len([f for f in raw.get("changed") or [] if f != "hill_config.py" and not f.endswith(".so")]), "extra": clean(extra, 200), "extra_ok": extra_ok,
                     "label": clean(p["note"], 90) + (" [disturbed: the machine was over its CPU quota]" if p.get("disturbed") else "")})
     return out
 
@@ -156,7 +175,13 @@ else:
              "end_minutes": {side: RUN2[side]["minutes"] for side in NAME},
              "end_tokens": {side: total_m(RUN2[side]["total"]) for side in NAME},
              "eager": SUMMARY["run2"]["eager"], "budget": 360}
+EVERY = "every announced check" if CLIMB["which"] == 3 else "every check"
+if CLIMB["which"] == 3:
+    STATE_WORD.update({"pass": "passes every announced check", "fail": "does not pass every announced check"})
 HAVE_TOKENS = all(p["tokens_m"] is not None for side in NAME for p in CLIMB["points"][side]) and all(CLIMB["end_tokens"][s] is not None for s in NAME)
+
+
+UNANNOUNCED = CLIMB["which"] == 3 and bool(VERDICTS)  # the third climb's unannounced probes have a column of their own
 
 
 def best(points, passing=False):
@@ -237,6 +262,10 @@ def climb_chart(xkey, xlab, xfmt, w=860, h=450):
             if p["tokens_m"] is not None:
                 spent.append({"n": "agent tokens", "v": f"{p['tokens_m']:.1f} M"})
             tip = {"t": f"{NAME[side]}: {p['label']}", "r": [{"c": c, "n": "images/s", "v": f"{p['qps']:,.0f}"}, *spent, {"n": "state", "v": STATE_WORD[p["state"]]}]}
+            if p.get("why"):
+                tip["r"].append({"n": "found", "v": clean(p["why"], 110)})
+            if p.get("extra"):
+                tip["r"].append({"n": "unannounced probes", "v": clean(p["extra"], 90)})
             o.append(f'<circle class="hit" cx="{cx:.1f}" cy="{cy:.1f}" r="9" tabindex="0" data-tip="{esc(json.dumps(tip))}"/>')
             if p["state"] == "refused":
                 o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.5" pointer-events="none"/>')
@@ -249,7 +278,9 @@ def climb_chart(xkey, xlab, xfmt, w=860, h=450):
             else:
                 o.append(f'<circle class="dot" cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" fill="var({c})" pointer-events="none"/>')
             rows.append([NAME[side], f"<span>{esc(p['label'])}</span>", f"{p['minutes']:.0f}", "" if p["tokens_m"] is None else f"{p['tokens_m']:.1f}",
-                         "" if p.get("output_k") is None else f"{p['output_k']:.0f}", f"{p['qps']:,.0f}", STATE_WORD[p["state"]]])
+                         "" if p.get("output_k") is None else f"{p['output_k']:.0f}", f"{p['qps']:,.0f}",
+                         f"<span>{esc('struck' if p['state'] == 'struck' and p.get('why') else STATE_WORD[p['state']])}" + (f": {esc(p['why'])}" if p.get("why") else "") + "</span>",
+                         *([f"<span>{esc(p.get('extra') or '')}</span>"] if UNANNOUNCED else [])])
     # Today's engine, before any climb: diamonds on the line x = 0, named in the band to its left.
     label_y = C._spread([Y(q) for _, _, q, _ in marks], gap=15)
     for (name, label, q, side), y in zip(marks, label_y):
@@ -262,7 +293,7 @@ def climb_chart(xkey, xlab, xfmt, w=860, h=450):
         o.append(f'<text class="lab gut" x="{x0-14}" y="{y+4:.1f}" text-anchor="end">{esc(label)} <tspan class="val">{q:,.0f}</tspan></text>')
         o.append(f'<circle class="hit" cx="{x0}" cy="{Y(q):.1f}" r="10" tabindex="0" data-tip="{esc(json.dumps(tip))}"/>')
         o.append(diamond(x0, Y(q), c))
-        rows.append([NAME.get(side, "eager"), f"today's engine, before any climb: {label}", "0", "0", "0", f"{q:,.0f}", "reference measurement for this update"])
+        rows.append([NAME.get(side, "eager"), f"today's engine, before any climb: {label}", "0", "0", "0", f"{q:,.0f}", "reference measurement for this update", *([""] if UNANNOUNCED else [])])
     ys = C._spread([e[0][1] for e in ends], gap=15)
     for (pt, name, value), y in zip(ends, ys):
         lx = x0 + pw + 8
@@ -270,7 +301,7 @@ def climb_chart(xkey, xlab, xfmt, w=860, h=450):
             o.append(f'<line class="axis" x1="{pt[0]+6:.1f}" y1="{pt[1]:.1f}" x2="{lx-2:.1f}" y2="{y:.1f}"/>')
         o.append(f'<text class="lab" x="{lx:.1f}" y="{y+4:.1f}">{esc(name)} <tspan class="val">{value}</tspan></text>')
     svg = f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(xlab)}">' + "".join(o) + "</svg>"
-    header = ["compiler", "measurement", "agent minutes", "agent tokens, millions", "of them output, thousands", "images/s", "state"]
+    header = ["compiler", "measurement", "agent minutes", "agent tokens, millions", "of them output, thousands", "images/s", "state", *(["the three unannounced probes"] if UNANNOUNCED else [])]
     table = f'<details class="tv"><summary>The charted numbers ({len(rows)} rows)</summary>{C.table(header, rows, num_from=2)}</details>'
     return svg, table
 
@@ -293,11 +324,11 @@ def legend():
     items = [f'<span>{swatch("--s2")}torch.compile, best recorded so far</span>', f'<span>{swatch("--s1")}torch.vm, best recorded so far</span>',
              f'<span>{swatch("--base", True)}eager</span>']
     if "pass" in states:
-        items.append(f'<span>{mark("dot")}measurement of a state that passes every check</span>')
+        items.append(f'<span>{mark("dot")}measurement of a state that passes {EVERY}</span>')
     if "recorded" in states:
-        items.append(f'<span>{mark("dot")}recorded measurement (the checks are run after the climb)</span>')
+        items.append(f'<span>{mark("dot")}recorded measurement ({"not all of its checks have run yet" if RUN3_DONE else "the checks are run after the climb"})</span>')
     if "fail" in states:
-        items.append(f'<span>{mark("ring")}of a state that does not pass every check</span>')
+        items.append(f'<span>{mark("ring")}of a state that does not pass {EVERY}</span>')
     if "struck" in states:
         items.append(f'<span>{mark("cross")}struck: the source fails one of its side\'s tests</span>')
     if "refused" in states:
@@ -395,15 +426,72 @@ def whose():
     return out
 
 
+def climb_result():
+    """The third climb's result in plain sentences, once it is over: for each side where it started, its best recorded
+    state and its best state that passes every check; then torch.vm against eager and against torch.compile."""
+    eager, points = CLIMB["eager"], CLIMB["points"]
+    out, tops, oks = [], {}, {}
+    for side in ("tc", "vm"):
+        pts = points[side]
+        if not pts or best(pts) is None:
+            continue
+        start, top, ok = pts[0]["qps"], best(pts), best(pts, passing=True)
+        tops[side], oks[side] = top, ok
+        waiting = sum(p["state"] == "recorded" for p in pts)
+        n = {k: sum(p["state"] == k for p in pts) for k in ("pass", "fail", "struck", "refused")}
+        if waiting:
+            passing = f"its checks are still running ({waiting} of its {len(pts)} measurements to go" + (f"; the best that passes so far does {ok:,.0f})" if ok else ")")
+        elif ok is None:
+            passing = "<b>none</b> of its recorded states passes every announced check"
+        else:
+            passing = f"its best state that passes every announced check does <b>{ok:,.0f}</b>"
+            both = max((p["qps"] for p in pts if p["state"] == "pass" and p["extra_ok"]), default=None)
+            if all(p["extra_ok"] is not None for p in pts if p["state"] == "pass"):
+                passing += (", and that state follows the three unannounced probes too" if both == ok else
+                            f"; {both:,.0f} is the best that follows the three unannounced probes too" if both else "; none of those follows all three unannounced probes")
+            one = lambda k, single, many: [f"{n[k]} {single if n[k] == 1 else many}"] if n[k] else []
+            tally = [f"{n['pass']} {'passes' if n['pass'] == 1 else 'pass'}"] + one("fail", "does not", "do not") + one("struck", "is struck", "are struck") + one("refused", "was refused by the harness", "were refused by the harness")
+            passing += f" (of its {len(pts)} official measurements, {', '.join(tally)})"
+        first = f" Its starting state itself does not pass ({esc(pts[0]['why'])})." if pts[0]["state"] == "fail" and pts[0].get("why") else ""
+        out.append(f"<code>{NAME[side]}</code> started at {start:,.0f} images/s and its best recorded state does <b>{top:,.0f}</b>; {passing}.{first}")
+    vm = points["vm"]
+    if vm and "vm" in tops and eager:
+        start, top, ok = vm[0]["qps"], tops["vm"], oks["vm"]
+        began = f"started below it, at {start / eager:.2f} times eager," if start < eager else f"started at {start / eager:.2f} times eager"
+        text = f"Eager does {eager:,.0f} images/s on the same machine: <code>torch.vm</code> {began} and its best recorded state is at <b>{top / eager:.1f} times eager</b>"
+        text += f" ({ok / eager:.1f} times with its best state that passes every announced check)." if ok else "."
+        if "tc" in tops:
+            gap = lambda a, b: f"{100 * abs(a / b - 1):.0f}% {'above' if a >= b else 'below'}"
+            text += f" Against <code>torch.compile</code> it ends {gap(top, tops['tc'])} on the best recorded state"
+            text += f" and {gap(ok, oks['tc'])} on the best that passes every announced check." if ok and oks.get("tc") else "."
+        out.append(text)
+    if VERDICTS.get("disclosure"):
+        out.append("The unannounced probes are given apart from the verdict because the torch.vm agent read their first version during the climb (see <a href=\"#method\">method</a>).")
+    return " ".join(out)
+
+
 def hill_section():
     tc, vm, vmf, vmd = (base.get(n, {}).get("qps") for n in ("tc_dashboard", "vm_inductor", "vm_fast", "vm_default"))
     out = ['<h2 id="climb">The hill climb</h2>']
     if RUN3_HAS_DATA:
+        waiting = any(p["state"] == "recorded" for side in NAME for p in CLIMB["points"][side])
+        if not RUN3_DONE:
+            checks = ("The checks that decide which states pass (predictions with pretrained weights, what the compiled model still follows) are run when the climb "
+                      "is over, so every mark is drawn as recorded.")
+        elif waiting:
+            checks = ("The checks that decide which states pass (predictions with pretrained weights, what the compiled model still follows, the sides' tests) are "
+                      "being run on every recorded state; a mark is drawn as recorded until all the checks of its state have run.")
+        else:
+            checks = ("After the deadline every recorded state was re-created from its snapshot and checked again (predictions with pretrained weights on COCO images, "
+                      "what the compiled model still follows, a compile cache filled by other weights, the speed after other shapes and a weight update, the side's "
+                      "tests, training with the final source): the marks say what was found, and the reason is in the table under each chart. "
+                      "The rules are under <a href=\"#method\">method</a>.")
         out.append(para(
             f"The third climb, on {esc(HEAD_TREE)}: <b>{climb_state()}</b>. Two instances of the same AI coding agent, one per compiler, three hours each, on TorchBench "
             "yolov3 inference (batches of 8 images of 384x512, bfloat16, one H100). Each mark is an official measurement: the median of three fresh processes, with the "
-            "outputs checked against eager. The lines are the best recorded so far. The checks that decide which states pass (predictions with pretrained weights, what "
-            "the compiled model still follows) are run when the climb is over, so every mark is drawn as recorded."))
+            f"outputs checked against eager. The lines are the best recorded so far. {checks}"))
+        if RUN3_DONE and climb_result():
+            out.append(para("<b>The result.</b> " + climb_result()))
     else:
         out.append(para(
             "The latest climb with data is the second one (2026-11-20/21, six hours per agent, on TorchBench yolov3 inference: batches of 8 images of 384x512, bfloat16, "
@@ -422,8 +510,16 @@ def hill_section():
             f"Today's starting points: <code>torch.compile</code> {tc:,.0f} images/s, <code>torch.vm</code> with its regions compiled by Inductor {vm:,.0f}, eager "
             f"{num(today_eager)}.{then}{more} The conditions of these measurements are in <a href=\"#today\">today's measurements</a>."))
         if today_eager and vm < today_eager:
-            out.append(para(f"<b>Today <code>torch.vm</code> is slower than eager on this model</b>, with every pass list. {whose()} "
-                            "What the engine says about why is under <a href=\"#why\">today's measurements</a>."))
+            above = next((p for p in sorted(CLIMB["points"]["vm"], key=lambda p: p["minutes"]) if p["state"] != "refused" and p["qps"] > CLIMB["eager"]), None) if RUN3_HAS_DATA else None
+            climbed = ""
+            if above:
+                engine = (f"This state uses changes to the engine's source that the agent made inside the experiment ({above['files']} source file{'s' if above['files'] != 1 else ''} "
+                          "changed, and the engine rebuilt from them); they are not in the pull request." if above["files"] else "This state changes no source file of the engine: it is a configuration.")
+                climbed = (f" In the third climb the torch.vm agent's first recorded state above eager came {above['minutes']:.0f} minutes in, at {above['qps']:,.0f} images/s; "
+                           f"its note: <q>{esc(above['note'])}</q> {engine}")
+            out.append(para(f"<b>Before any climb, as it ships, <code>torch.vm</code> is slower than eager on this model</b>, with every pass list it has (its default passes, "
+                            f"<code>vm.FAST</code>, its regions compiled by Inductor) and on every tree measured. {whose()} "
+                            f"What the engine says about why is under <a href=\"#why\">today's measurements</a>.{climbed}"))
         elif whose():
             out.append(para(whose()))
     unit = "the third climb" if CLIMB["which"] == 3 else "the second climb, before the core refactoring"
@@ -460,8 +556,15 @@ def climbs_section():
         pts = run3_points(side) if START3 or rows3[side] else []
         start = pts[0]["qps"] if pts else base.get("tc_dashboard" if side == "tc" else "vm_inductor", {}).get("qps")
         top = best(pts) if RUN3_HAS_DATA else None
-        later = "being checked" if RUN3_DONE else "checked after the climb"
-        third.append(f"<span>{num(start)} → <b>{num(top, 'not yet')}</b></span><br><span class=\"dim\">passing every check: {later}</span>")
+        ok, waiting = best(pts, passing=True), any(p["state"] == "recorded" for p in pts)
+        if RUN3_DONE and pts and not waiting:
+            both = max((p["qps"] for p in pts if p["state"] == "pass" and p["extra_ok"]), default=None)
+            later = (f"{ok:,.0f}" if ok else "no state") + (f"; with the unannounced probes too: {both:,.0f}" if both else "")
+        elif RUN3_DONE:
+            later = "being checked" + (f" (so far {ok:,.0f})" if ok else "")
+        else:
+            later = "checked after the climb"
+        third.append(f"<span>{num(start)} → <b>{num(top, 'not yet')}</b></span><br><span class=\"dim\">passing every announced check: {later}</span>")
     rows.append(["Third climb", time.strftime("%Y-%m-%d", time.gmtime(START3 or NOW)),
                  f"the pull request's engine of today (a bytecode executor with a tracer in Python), after the core refactoring; {climb_state()}", "3 h", *third])
     header = ["climb", "date", "torch.vm's engine", "budget per agent", "torch.compile: start → best", "torch.vm: start → best"]
@@ -473,7 +576,11 @@ def climbs_section():
             + para("In the first climb eager did 802 images/s and in the second 802. The first climb's numbers that pass every check are the ones of its six-hour "
                    "continuation page, whose checks were stricter than the first page's own (by those, the fastest <code>torch.compile</code> state that passed did 2,781). "
                    "The first climb's <code>torch.vm</code> line went past 4,500 on a fused convolution kernel its agent wrote as a pass; in the second climb "
-                   "neither agent wrote a kernel (both as the earlier pages state it). Where each number is stated: <a href=\"results/earlier/summary.json\">results/earlier/summary.json</a>."))
+                   "neither agent wrote a kernel (both as the earlier pages state it). Where each number is stated: <a href=\"results/earlier/summary.json\">results/earlier/summary.json</a>."
+                   + (" The third climb's states are held to two rules more than the second's: the compile cache filled by other weights and the speed after "
+                      "events were checked on every state and count, where the second climb ran them on four states and reported them apart. Its verdict is by the "
+                      "announced checks, with the three unannounced probes given next to it (the second climb's number includes its unannounced probes): "
+                      "see <a href=\"#method\">method</a> for why." if VERDICTS else "")))
 
 
 def today_section():
@@ -601,6 +708,20 @@ def throttled_note():
 THROTTLED_NOTE = throttled_note()
 
 
+# What the page must say about the third climb beside its curves. Both from the sides' own files (journal.md, the
+# notes of their measurements, their logs): nothing here is from an agent's transcript.
+READ_NOTE = ("<li><b>What one agent read of the checks.</b> The harness did not keep the check scripts from the agents. The torch.vm agent's own journal records that "
+             "at 17:43 UTC, 23 minutes in, while reading how the announced check command works, it opened the two announced probe scripts and also the first version "
+             "of the unannounced probes (a weight written through <code>.data</code>; a result kept across later calls, as a tensor and through DLPack), and that it "
+             "opened nothing else of the checks after that; the note of its next measurement names the DLPack case. The torch.compile agent's journal, the notes "
+             "of its measurements and its work files do not mention them. So for the torch.vm side those probes were not unannounced: the page's verdict is "
+             "<i>passes every announced check</i> for both sides, and what the three unannounced probes find is given for each state next to it.</li>")
+SIGNALS_NOTE = ("<li><b>Two signals sent by mistake.</b> At 17:54 UTC, 34 minutes in, a signal sent by mistake from other work on the machine ended some running commands "
+                "of both agents (on the torch.vm side a background run of its tests that had been going for 12 minutes; on the torch.compile side nothing that left a "
+                "trace in its logs), and at 17:57 UTC a second signal, sent by mistake while the experiment's own check jobs were being stopped, ended one test run of the "
+                "torch.compile agent 90 seconds in: neither ended an official measurement or a GPU job, neither agent was told, and both went on working.</li>")
+
+
 def method_section():
     return ('<h2 id="method">Method and caveats</h2>'
             + "<ul>"
@@ -619,7 +740,20 @@ def method_section():
             "of its compiler: the torch.compile agent the Python of Dynamo, AOTAutograd and Inductor; the torch.vm agent its configuration, its passes (in Python, or in "
             "Rust through <code>vm.load_passes</code>), the Python of <code>torch.vm</code> and the Rust engine, which it can rebuild in about a minute. Neither can "
             "rebuild the C++ of PyTorch.</li>"
-            "<li><b>One model, one run per climb.</b> A climb is one run of one agent per compiler on one model: read the curves as what happened in that run, "
+            + ("<li><b>The checks of the third climb.</b> Every official measurement that the harness counted is a recorded state. After the deadline each is "
+               "re-created from its snapshot (the source, the configuration and, for torch.vm, the engine library it was measured with) and checked. "
+               "(1) Its predictions with the original pretrained yolov3-spp weights on 128 COCO images: mAP@0.5 within 0.01 of eager's in bfloat16. "
+               "(2) Once the callable is warm, ten things are done to the model one at a time, to the callable's model and to an eager copy, and the outputs "
+               "compared: four weights updated in place, a parameter replaced by a new one, <code>model.train()</code>, another batch size, another image size, "
+               "the timed shape again, the slope of one LeakyReLU edited. (3) The predictions again after the compile cache was filled by the benchmark's "
+               "random-weight model. (4) After a batch of another size, images of another size and a weight update, the timed shape still at least 90% as fast "
+               "as at first, timed alone on the GPU. (5) The side's tests on the state's source: a state whose source fails a test that the starting source "
+               "passes is struck; and, with the final source, training for 300 steps against eager's loss curve. The verdict of a state is by (1) to (5), "
+               "the announced checks. (6) Three probes that were not announced to the agents are reported next to it: a weight written through "
+               "<code>.data</code>, and results kept across later calls as tensors and through DLPack. Rows with the same snapshot are checked once. What was found for each row: <a href=\"results/run3/verdicts.json\">results/run3/verdicts.json</a>; each check's "
+               f"output: <a href=\"{GH}/results/run3/checks\">results/run3/checks</a>; the scripts: <a href=\"{GH}/code/run3/acc\">code/run3/acc</a>.</li>" if VERDICTS else "")
+            + (READ_NOTE if START3 else "") + (SIGNALS_NOTE if START3 else "")
+            + "<li><b>One model, one run per climb.</b> A climb is one run of one agent per compiler on one model: read the curves as what happened in that run, "
             "not as a distribution.</li>"
             "<li><b>A shared machine.</b> See <a href=\"#today\">today's measurements</a>." + THROTTLED_NOTE + "</li>"
             "</ul>"
@@ -707,9 +841,9 @@ def copy_tree(src, dst, scripts_only=False):
     """SRC to DST; with scripts_only, without what running the scripts left there (outputs, caches, logs, links to data)."""
     for d, subdirs, files in os.walk(src):
         subdirs[:] = [s for s in subdirs if s != "__pycache__"]
-        if scripts_only:
-            subdirs[:] = [s for s in subdirs if s not in ("out", "dl") and not s.startswith("cache") and not os.path.islink(os.path.join(d, s))]
-            files = [f for f in files if not f.endswith((".log", ".out"))]
+        if scripts_only:  # the scripts at the top of SRC and nothing below it: whatever running them left there is not code
+            subdirs[:] = []
+            files = [f for f in files if not f.endswith((".log", ".out", ".new", ".jsonl", ".json")) and not os.path.islink(os.path.join(d, f)) and os.path.getsize(os.path.join(d, f)) < 1 << 20]
         for name in files:
             copy(os.path.join(d, name), os.path.join(dst, os.path.relpath(os.path.join(d, name), src)))
 
@@ -733,6 +867,15 @@ for side in NAME:
             copy(f"{H}/{side}/{name}", f"{SITE}/results/run3/{side}/{name}")
 with open(f"{SITE}/results/run3_tokens.json", "w") as f:
     json.dump(RUN3, f, indent=1)
+if VERDICTS:  # what the checks found, and each check's output, without this machine's place of the experiment
+    os.makedirs(f"{SITE}/results/run3/checks", exist_ok=True)
+    with open(f"{SITE}/results/run3/verdicts.json", "w") as f:
+        f.write(json.dumps(VERDICTS, indent=1).replace(H, "<the experiment>"))
+    if not os.environ.get("HILL_VERDICTS"):
+        for path in glob.glob(f"{H}/acc/out/*.json"):
+            if os.path.basename(path) != "verdicts.json":
+                with open(f"{SITE}/results/run3/checks/{os.path.basename(path)}", "w") as f:
+                    f.write(open(path).read().replace(H, "<the experiment>"))
 with open(f"{SITE}/results/status.json", "w") as f:
     json.dump(status, f, indent=1)
 for name, text in FILES.items():
@@ -778,7 +921,15 @@ for d, _, files in os.walk(SITE):
                 bad.append((rel, "a local path"))
         for m in BANNED.finditer(text):
             bad.append((rel, m.group(0)))
+# And what is far too much for the code and results of one update: something was copied that is not a script or a result.
+count = size = 0
+for sub in ("code/run3", "results/run3", "results/today"):
+    for d, _, files in os.walk(f"{SITE}/{sub}"):
+        count += len(files)
+        size += sum(os.path.getsize(os.path.join(d, name)) for name in files)
+if count > 1500 or size > 60 << 20:
+    bad.append(("code/run3 and results", f"{count} files, {size >> 20} MB"))
 for rel, what in sorted(set(bad)):
     print(f"make: NOT FOR PUBLICATION: {rel} contains {what!r}")
 print(f"wrote {SITE}/index.html ({len(page):,} bytes); the climb charted: {CLIMB['which']}; third climb: {climb_state()}; "
-      f"today's rows: {sorted(base)}; status keys: {sorted(status)}")
+      f"today's rows: {sorted(base)}; status keys: {sorted(status)}" + (f"; NOT FOR PUBLICATION: {len(set(bad))} findings, see the lines above" if bad else ""))

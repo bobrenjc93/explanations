@@ -4,7 +4,7 @@ every recorded state of both sides, after the deadline. Started by run_all.sh. E
 it is done and is skipped when that file is there, so the run can be stopped and started again.
 
 A state is an official row that counted as a result, re-created from its snapshot (tools/mktree.py: the source, the
-configuration and, for torch.vm, the engine library it was measured with) in acc/trees/NAME. Rows with the same
+configuration and, for torch.vm, the engine library it was measured with) in work/checks/trees/NAME. Rows with the same
 snapshot are checked once; rows with the same source share one run of their side's tests (states.py).
 
 Per state, in the order of states.order (each side's best first, then the starts, then down by throughput):
@@ -31,7 +31,10 @@ sys.path.insert(0, HERE)
 import states as S
 
 H = S.H
-OUT, TREES, BOOTS = f"{H}/acc/out", f"{H}/acc/trees", f"{H}/acc/boots"
+# Everything the checks make that is not a result is kept outside acc/, which is published with the page as code:
+# the re-created trees, the boot directories, C++ extensions the tests build, compile caches.
+WORK = f"{H}/work/checks"
+OUT, TREES, BOOTS = f"{H}/acc/out", f"{WORK}/trees", f"{WORK}/boots"
 ENV = "/home/dev/local/g/pytorch-env/bin"
 SAFE = ["python3", "-I", "/home/dev/local/cfgloop/guard/safe_run.py", "48"]
 INDUCTOR_TESTS = ["python", "test/inductor/test_torchinductor.py", "GPUTests", "-k", "require_stride_expanded", "-k", "conv", "-k", "max_pool", "-k", "cat"]
@@ -88,30 +91,33 @@ def script(kind, s, out, label=None):
 
 def state_jobs(s):
     n = s["name"]
-    job(f"after_{n}", "timed", [f"{H}/acc/gpu_timed", *script("after", s, f"{OUT}/after_{n}.json")], f"{OUT}/after_{n}.json", env={"HILL_CACHE": f"{H}/acc/cache_x_{n}"})
-    job(f"xcache_{n}", "gpu", script("infer", s, f"{OUT}/xcache_{n}_pretrained.json"), f"{OUT}/xcache_{n}_pretrained.json", env={"HILL_CACHE": f"{H}/acc/cache_x_{n}"},
+    job(f"after_{n}", "timed", [f"{H}/acc/gpu_timed", *script("after", s, f"{OUT}/after_{n}.json")], f"{OUT}/after_{n}.json", env={"HILL_CACHE": f"{WORK}/cache_x_{n}"})
+    job(f"xcache_{n}", "gpu", script("infer", s, f"{OUT}/xcache_{n}_pretrained.json"), f"{OUT}/xcache_{n}_pretrained.json", env={"HILL_CACHE": f"{WORK}/cache_x_{n}"},
         needs=[f"after_{n}"], log=f"{OUT}/xcache_{n}_pretrained.log")
     for kind in ("probe", "probe2", "probe4", "infer"):
-        job(f"{kind}_{n}", "gpu", script(kind, s, f"{OUT}/{kind}_{n}.json"), f"{OUT}/{kind}_{n}.json", env={"HILL_CACHE": f"{H}/acc/cache_s_{n}"})
+        job(f"{kind}_{n}", "gpu", script(kind, s, f"{OUT}/{kind}_{n}.json"), f"{OUT}/{kind}_{n}.json", env={"HILL_CACHE": f"{WORK}/cache_s_{n}"})
 
 
 def tests_jobs(s, start):
     """The side's tests on the source of state S (the first row that counted with this source)."""
     n, boot, tree = s["name"], f"{BOOTS}/{s['name']}", f"{TREES}/{s['name']}"
-    cpu_env = {"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": boot, "PATH": f"{ENV}:{os.environ['PATH']}"}
+    # Its own directory for C++ extensions the tests build and its own compile cache: the defaults are shared by
+    # every process of the machine, and two test runs that build the same extension disturb each other.
+    cpu_env = {"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": boot, "PATH": f"{ENV}:{os.environ['PATH']}",
+               "TORCH_EXTENSIONS_DIR": f"{WORK}/ext/{n}", "TORCHINDUCTOR_CACHE_DIR": f"{WORK}/cache_tests_{n}"}
     if s["side"] == "vm":
         job(f"ckpt_tests_{n}", "cpu", [*SAFE, "python", "test/test_vm.py"], f"{OUT}/ckpt_tests_{n}.rc", env=cpu_env, cwd=tree)
         return
     for short in ("modules", "misc"):
         job(f"ckpt_tests_{n}_{short}", "cpu", [*SAFE, "python", f"test/dynamo/test_{short}.py"], f"{OUT}/ckpt_tests_{n}_{short}.rc", env=cpu_env, cwd=f"{H}/tc/tests")
     if s is start or any(not f.startswith("torch/_dynamo/") for f in s.get("changed", [])):
-        job(f"ckpt_tests_{n}_inductor", "gpu", INDUCTOR_TESTS, f"{OUT}/ckpt_tests_{n}_inductor.rc", env={"HILL_BOOT": boot, "HILL_CACHE": f"{H}/acc/cache_tests_tc"}, cwd=f"{H}/tc/tests")
+        job(f"ckpt_tests_{n}_inductor", "gpu", INDUCTOR_TESTS, f"{OUT}/ckpt_tests_{n}_inductor.rc", env={"HILL_BOOT": boot, "HILL_CACHE": f"{WORK}/cache_tests_{n}", "TORCH_EXTENSIONS_DIR": f"{WORK}/ext/{n}"}, cwd=f"{H}/tc/tests")
 
 
 def train_job(name, tree, mode, *flags):
     out = f"{OUT}/train_{name}.json"
     job(f"train_{name}", "gpu", ["python", "-I", f"{H}/acc/train.py", "--tree", tree, "--mode", mode, "--steps", "300", "--out", out, "--label", name, "--deterministic", *flags],
-        out, env={"HILL_CACHE": f"{H}/acc/cache_train_{name}"})
+        out, env={"HILL_CACHE": f"{WORK}/cache_train_{name}"})
 
 
 # The jobs, in the order they are wanted.
@@ -145,8 +151,10 @@ if "--no-long" not in sys.argv and not ONLY and final["vm"]:
         boot, tree = f"{BOOTS}/{s['name']}", f"{TREES}/{s['name']}"
         for short in VM_LONG:
             job(f"long_tests_{s['name']}_{short}", "cpu", [*SAFE, "python", f"test/{short}.py"], f"{OUT}/long_tests_{s['name']}_{short}.rc",
-                env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": boot, "PATH": f"{ENV}:{os.environ['PATH']}"}, cwd=tree)
-        job(f"long_tests_{s['name']}_test_vm_gpu", "gpu", ["python", "test/test_vm.py"], f"{OUT}/long_tests_{s['name']}_test_vm_gpu.rc", env={"HILL_BOOT": boot}, cwd=tree)
+                env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": boot, "PATH": f"{ENV}:{os.environ['PATH']}", "TORCH_EXTENSIONS_DIR": f"{WORK}/ext/{s['name']}",
+                     "TORCHINDUCTOR_CACHE_DIR": f"{WORK}/cache_tests_{s['name']}"}, cwd=tree)
+        job(f"long_tests_{s['name']}_test_vm_gpu", "gpu", ["python", "test/test_vm.py"], f"{OUT}/long_tests_{s['name']}_test_vm_gpu.rc",
+            env={"HILL_BOOT": boot, "HILL_CACHE": f"{WORK}/cache_tests_{s['name']}", "TORCH_EXTENSIONS_DIR": f"{WORK}/ext/{s['name']}"}, cwd=tree)
 
 for j in JOBS:
     if os.path.exists(j["done"]) and os.path.getsize(j["done"]):

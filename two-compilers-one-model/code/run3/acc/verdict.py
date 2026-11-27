@@ -6,9 +6,13 @@ the page is drawn from, and prints one line per row.
 A row is one of:
   refused   the harness did not count it as a result (its own probes failed); not checked.
   struck    its source fails a test of its side that the starting source passes (or its tests do not run to the end).
-  fail      a check found something eager does that the state does not; "failed" says which.
-  pass      every check ran and none failed.
-  pending   no failure found so far, and a check has not run yet ("missing").
+  fail      an announced check found something eager does that the state does not; "failed" says which.
+  pass      every announced check ran and none failed.
+  pending   no failure found so far, and an announced check has not run yet ("missing").
+
+The verdict is by the announced checks (1 to 5 below). The three unannounced probes (6) are reported next to it for
+every state ("unannounced": what each found; "passes_unannounced"), because one side read their first version
+during the climb: see DISCLOSURE.
 
 The rules, in the numbering of RULES.md:
   1 predictions   mAP@0.5 with the pretrained weights within 0.01 of eager's in bfloat16 (infer.py).
@@ -51,6 +55,10 @@ PROBES = [  # the name in the check's output, the short name, the script, the nu
     ("every tensor of a result kept across two calls with other inputs", "results kept as tensors", "probe4", 6),
     ("every tensor of a result kept through DLPack across two calls with other inputs", "results kept through DLPack", "probe4", 6),
 ]
+# What a side is known to have read of the checks that were not announced, from its own journal.
+DISCLOSURE = {"vm": {"utc": "2026-11-27T17:43:49Z", "read": "probe3.py, the first version of the unannounced probes",
+                     "probes": ["write through .data", "results kept as tensors", "results kept through DLPack"],
+                     "source": "the side's journal.md, its line of 17:43:49; the note of its measurement of 17:55 names the DLPack case"}}
 EVENTS = ("after a batch of 3 images", "after images of another size", "after a weight was updated in place")
 
 
@@ -161,8 +169,9 @@ def training():
 
 
 def judge(s):
-    """The checks of one state (a row that counted, with a snapshot of its own): failed, missing, what was measured."""
-    n, failed, missing, seen = s["name"], [], [], {}
+    """The checks of one state (a row that counted, with a snapshot of its own): failed and missing (the announced
+    checks), what was measured, and what the three unannounced probes found (None: not run yet)."""
+    n, failed, missing, seen, extra = s["name"], [], [], {}, {}
 
     def need(kind, job, word):
         if crashed(job):
@@ -181,11 +190,17 @@ def judge(s):
         if abs(got - want) >= 0.01:
             failed.append(f"{word}: mAP@0.5 {got:.3f} against eager's {want:.3f}")
     files = {kind: load(f"{R}/{kind}_{n}.json") for kind in ("probe", "probe2", "probe4")}
-    for kind in files:
+    for kind in ("probe", "probe2"):
         if files[kind] is None:
-            need(kind, f"{kind}_{n}", {"probe": "the probes", "probe2": "the attribute probe", "probe4": "the unannounced probes"}[kind])
+            need(kind, f"{kind}_{n}", {"probe": "the probes", "probe2": "the attribute probe"}[kind])
     seen["probes"] = {}
-    for name, short, kind, _ in PROBES:
+    for name, short, kind, rule in PROBES:
+        if rule == 6:
+            if files[kind]:
+                extra[short] = outcome(files[kind]["probes"].get(name)) or "not run"
+            elif crashed(f"{kind}_{n}"):
+                extra[short] = "the probe does not run on this state"
+            continue
         if files[kind]:
             word = outcome(files[kind]["probes"].get(name))
             seen["probes"][short] = word or "not run"
@@ -200,7 +215,7 @@ def judge(s):
         low = min(EVENTS, key=lambda k: r[k])
         if r[low] < 0.9 * r["at first"]:
             failed.append(f"speed {low}: {r[low]:,.0f} images/s, {100 * r[low] / r['at first']:.0f}% of the {r['at first']:,.0f} before")
-    return failed, missing, seen
+    return failed, missing, seen, extra or None
 
 
 found = S.states(ROOT)
@@ -216,7 +231,8 @@ for side in S.SIDES:
     base_long = tests_of(start["name"], "long_tests") if start else {}
     judged = {}
     for s in mine:
-        row = {"i": s["i"], "name": s["name"], "sha": s["sha"], "utc": s["utc"], "qps": s["qps"], "note": s["note"], "same_as": s["same_as"], "failed": [], "missing": [], "struck": []}
+        row = {"i": s["i"], "name": s["name"], "sha": s["sha"], "utc": s["utc"], "qps": s["qps"], "note": s["note"], "same_as": s["same_as"], "failed": [], "missing": [], "struck": [],
+               "unannounced": None, "passes_unannounced": None}
         if not s["eligible"] or "tree" not in s:
             row["state"] = "refused"
             rows[side].append(row)
@@ -224,7 +240,9 @@ for side in S.SIDES:
         rep = by_name[s["same_as"]] if s["same_as"] else s
         if rep["name"] not in judged:
             judged[rep["name"]] = judge(rep)
-        failed, missing, seen = judged[rep["name"]]
+        failed, missing, seen, extra = judged[rep["name"]]
+        row["unannounced"] = extra
+        row["passes_unannounced"] = None if extra is None else all(v == "ok" for v in extra.values())
         failed, missing = list(failed), list(missing)
         tested = next(t for t in counted if t["source"] == s["source"])  # the first row that counted with this source
         row["tests_from"] = tested["name"]
@@ -262,13 +280,16 @@ for side in S.SIDES:
     counted = [r for r in rows[side] if r["state"] not in ("refused", "struck")]
     passing = [r for r in counted if r["state"] == "pass"]
     best[side] = {"start": rows[side][0]["qps"] if rows[side] else None, "best": max((r["qps"] for r in counted), default=None),
-                  "best_passing": max((r["qps"] for r in passing), default=None), "pending": sum(r["state"] == "pending" for r in rows[side]),
+                  "best_passing": max((r["qps"] for r in passing), default=None),
+                  "best_passing_unannounced_too": max((r["qps"] for r in passing if r["passes_unannounced"]), default=None),
+                  "unannounced_not_run": sum(r["unannounced"] is None for r in counted),
+                  "pending": sum(r["state"] == "pending" for r in rows[side]),
                   "counts": {k: sum(r["state"] == k for r in rows[side]) for k in ("pass", "fail", "struck", "refused", "pending")}}
 for side in S.SIDES:
     for row in rows[side]:
         row["why"] = why(row)
 out = {"made_utc": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "complete": all(best[s]["pending"] == 0 for s in S.SIDES) and any(rows[s] for s in S.SIDES),
-       "rules": __doc__.split("The rules, in the numbering of RULES.md:")[1].strip(), "best": best, "training": trained, "rows": rows}
+       "rules": __doc__.split("The rules, in the numbering of RULES.md:")[1].strip(), "disclosure": DISCLOSURE, "best": best, "training": trained, "rows": rows}
 os.makedirs(os.path.dirname(WRITE), exist_ok=True)
 with open(WRITE + ".new", "w") as f:
     json.dump(out, f, indent=1)
@@ -277,8 +298,11 @@ for side in S.SIDES:
     for row in rows[side]:
         same = f" (= {row['same_as']})" if row["same_as"] else ""
         again = row.get("measured", {}).get("reproduced")
-        print(f"{row['name']}{same} {row['qps'] or 0:6.0f} img/s  {row['state']:8s} {row['why'][:200]}" + (f"  [re-created: {100 * again:.0f}% of the recorded speed]" if again and again < 0.9 else ""))
+        un = row["unannounced"]
+        un = "" if row["state"] == "refused" else "  unannounced: not run" if un is None else "  unannounced: all followed" if row["passes_unannounced"] else "  unannounced: " + "; ".join(f"{k}: {v}" for k, v in un.items() if v != "ok")
+        print(f"{row['name']}{same} {row['qps'] or 0:6.0f} img/s  {row['state']:8s} {row['why'][:200]}{un}" + (f"  [re-created: {100 * again:.0f}% of the recorded speed]" if again and again < 0.9 else ""))
     b = best[side]
-    print(f"== {side}: start {b['start'] or 0:.0f}, best {b['best'] or 0:.0f}, best passing every check {b['best_passing'] or 0:.0f}; {b['counts']}")
+    print(f"== {side}: start {b['start'] or 0:.0f}, best {b['best'] or 0:.0f}, best passing every announced check {b['best_passing'] or 0:.0f}, "
+          f"and the unannounced probes too {b['best_passing_unannounced_too'] or 0:.0f}; {b['counts']}")
 print("training:", json.dumps({k: (v if not isinstance(v, dict) else {a: (round(b, 4) if isinstance(b, float) else b) for a, b in v.items()}) for k, v in trained.items()}))
 print(f"wrote {WRITE}; complete: {out['complete']}")

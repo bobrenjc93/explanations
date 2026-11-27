@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-27 17:57 UTC",
+ "updated_utc": "2026-11-27 18:11 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "69, 17:38 UTC",
  "head_sha": "b95d041d6dd673f87d651ade2ff79a4cdaace236",
@@ -21,7 +21,7 @@
   "Five units were stopped by independent review before they reached the pull request; each came back corrected or split."
  ],
  "known": [
-  "On this page's benchmark torch.vm is slower than eager today: about 670 images per second against about 790, and torch.compile about 1,980. No region covers the model's layer loop: the model's forward appends to Python lists and stores attributes on its modules between layers, which a region may not contain yet, and a single layer (convolution, batch norm, activation) is under the minimum size of a region. The same number was measured on the engine as it was before the core work began (687), so the core work did not cost it; it has not been addressed yet either. Capturing a model's own forward as one region is the work that was put aside for the core's reliability.",
+  "As shipped (its default passes, or its fast pass list) torch.vm is slower than eager on this page's benchmark: about 670 images per second against about 790, and torch.compile about 1,980. No region covers the model's layer loop: the model's forward appends to Python lists and stores attributes on its modules between layers, which a region does not contain by default, and a single layer (convolution, batch norm, activation) is under the minimum size of a region. The same number was measured on the engine as it was before the core work began (687), so the core work did not cost it; it had not been addressed either. In the third climb the agent got the whole forward into one region with two additions to its configuration and two changes to the engine; those changes are the agent's, made inside the experiment, and are not in the pull request.",
   "31 of the suite's 2,774 programs still differ from eager; each has a known cause, and none is in the four model checks.",
   "Under the opt-in fast pass list: a region lowered while the default dtype is float64 hands out float32 on its first run; on the GPU an in-place write to an input that is not 16-byte aligned is lost.",
   "A region can be the last holder of an object the program has let go of (a tensor it took as a constant), so that object's finalizer or weak-reference callback does not run while the region lives; a rule for it is being built.",

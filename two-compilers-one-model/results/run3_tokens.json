@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 92,
+  "responses": 129,
   "total": {
-   "input": 184,
-   "cache_write": 262109,
-   "cache_read": 15648500,
-   "output": 102873
+   "input": 258,
+   "cache_write": 322910,
+   "cache_read": 26649738,
+   "output": 146326
   },
-  "minutes": 37.080533333619435,
+  "minutes": 51.47839999993642,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -88,20 +88,46 @@
      66.3310546875
     ],
     "disturbed": false
+   },
+   {
+    "note": "+ no pointwise cat of long computations (max_complex_pointwise_cat_inputs=0) + separable max-pool graph pass",
+    "utc": "2026-11-27T18:00:25Z",
+    "qps": 2929.980187537999,
+    "eligible": true,
+    "best": 2929.980187537999,
+    "minutes": 40.0176777044932,
+    "tokens": {
+     "input": 204,
+     "cache_write": 273879,
+     "cache_read": 18382216,
+     "output": 109662
+    },
+    "follows_weights": true,
+    "changed": 2,
+    "sha": "8661d2322c42e32a0c35c5b6f507440e85bffbd2",
+    "error_ratio": 1.0000009502905114,
+    "n": 3,
+    "spread": 0.03491375493677445,
+    "load1": [
+     39.892578125,
+     41.29052734375,
+     35.71923828125
+    ],
+    "disturbed": false
    }
   ]
  },
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 73,
+  "responses": 96,
   "total": {
-   "input": 146,
-   "cache_write": 283811,
-   "cache_read": 13475302,
-   "output": 69113
+   "input": 192,
+   "cache_write": 354577,
+   "cache_read": 20955414,
+   "output": 109160
   },
-  "minutes": 34.829166666666666,
+  "minutes": 51.50915000041326,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -178,6 +204,32 @@
      38.904296875,
      37.17822265625,
      45.57080078125
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "CUDA graphs with results copied out of the graph's pool (Inductor pass): a result kept through DLPack stays; nothing given up that I know of",
+    "utc": "2026-11-27T18:03:47Z",
+    "qps": 2748.7600084385977,
+    "eligible": true,
+    "best": 2788.706492893153,
+    "minutes": 43.38722097078959,
+    "tokens": {
+     "input": 164,
+     "cache_write": 313093,
+     "cache_read": 16187156,
+     "output": 82109
+    },
+    "follows_weights": true,
+    "changed": 5,
+    "sha": "f9cf87eb7ae3902af9dbb1d60730fece022295cc",
+    "error_ratio": 1.0000008846524446,
+    "n": 3,
+    "spread": 0.002959659609118913,
+    "load1": [
+     30.384765625,
+     33.19677734375,
+     34.12353515625
     ],
     "disturbed": false
    }
