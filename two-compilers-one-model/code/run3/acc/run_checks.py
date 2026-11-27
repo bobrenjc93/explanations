@@ -214,7 +214,7 @@ def run(j, cores):
     env = dict(os.environ, **j["env"])
     env.pop("PYTHONPATH", None) if "PYTHONPATH" not in j["env"] else None
     if j["kind"] == "cpu":
-        argv = ["timeout", "2400", "taskset", "-c", cores, *j["argv"]]
+        argv = ["timeout", "7200", "taskset", "-c", cores, *j["argv"]]  # 2400 s cut test_vm.py off: it takes 40 minutes on three cores with a new compile cache
     elif j["kind"] == "gpu":
         argv = [f"{H}/acc/gpu_lane", *j["argv"]]
         env.update(HILL_CORES=cores, HILL_TIMEOUT="1500")

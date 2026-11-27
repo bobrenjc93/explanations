@@ -259,7 +259,7 @@ for side in S.SIDES:
             if s["source"] == final["source"]:
                 row["struck"] += [f"{t} (the longer files, on the final source)" for t in broken(tests_of(tested["name"], "long_tests"), base_long)]
                 t = trained.get(f"det_{side}_final")
-                if t is None and trained.get(f"det_{side}_start") and "train" not in NOT_REQUIRED:
+                if t is None and "train" not in NOT_REQUIRED:  # also while no training job has run at all
                     missing.append("training with the final source")
                 elif t and not t["ok"] and (trained.get(f"det_{side}_start") or {}).get("ok"):
                     failed.append("training with the final source: " + t["why"])

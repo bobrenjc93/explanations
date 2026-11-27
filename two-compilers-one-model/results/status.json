@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-27 20:27 UTC",
+ "updated_utc": "2026-11-27 21:11 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "71, 20:27 UTC",
  "head_sha": "2917b59e54c859b26bbf3bbd6c54916d2d2f007a",
@@ -30,7 +30,7 @@
   "43 of the 407 release-order statements still let go in another order than CPython in some call (7 in a function's first call), and a finalizer can see another frame state (a store not yet made, another line)."
  ],
  "next": [
-  "The third climb ran from 17:20 to 20:20 UTC on the tree of push 67. The checks that decide which recorded states pass (pretrained weights, what the compiled model still follows, each side's tests) are running now; this page is regenerated when they are done.",
+  "The third climb ran from 17:20 to 20:20 UTC on the tree of push 67. The checks that decide which recorded states pass are about 40% done; the page says which states are not checked yet and is regenerated when they are done.",
   "Core: the recorded reads of a call list run as its checks on later calls; rules for the instruction families (truth tests, attribute loads, subscripts, iteration); a region never the last holder of a program object; values dying where CPython pops them.",
   "Then the capture work this benchmark needs: list appends and attribute stores of a model's forward inside a region, and the model's forward as one region."
  ]
