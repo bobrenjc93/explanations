@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-27 21:31 UTC",
+ "updated_utc": "2026-11-27 22:20 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "72, 21:29 UTC",
  "head_sha": "4c134d245bad1ca621d088003f2393a25164baae",
@@ -22,7 +22,7 @@
   "Push 71 closes a wrong value: `is` between two floats, one of them an argument, was answered on stand-in objects during a traced call (z * (a is b) with one float passed twice gave 0 where plain Python gives z); such a trace is now no region. A Ctrl-C taken while code is being planned is raised in the program's call instead of being printed or dropped."
  ],
  "known": [
-  "As shipped (its default passes, or its fast pass list) torch.vm is slower than eager on this page's benchmark: about 670 images per second against about 790, and torch.compile about 1,980. No region covers the model's layer loop: the model's forward appends to Python lists and stores attributes on its modules between layers, which a region does not contain by default, and a single layer (convolution, batch norm, activation) is under the minimum size of a region. The same number was measured on the engine as it was before the core work began (687), so the core work did not cost it; it had not been addressed either. In the third climb the agent got the whole forward into one region with two additions to its configuration and two changes to the engine; those changes are the agent's, made inside the experiment, and are not in the pull request.",
+  "As shipped (its default passes, or its fast pass list) torch.vm is slower than eager on this page's benchmark: about 670 images per second against about 790, and torch.compile about 1,980. No region covers the model's layer loop: the model's forward stores attributes on its modules between layers, which a region holds only with a pass that is in no shipped list and that an independent reading has just sent back for corrections, and two reads of the forward are recorded more strictly than the code asked. The same number was measured on the engine as it was before the core work began (687), so the core work did not cost it; it had not been addressed either. In the third climb the agent got the whole forward into one region in 25 minutes with two additions to its configuration and two changes to the engine, and ended at 3,099 images per second with every announced check passing; those changes are the agent's, made inside the experiment, and are not in the pull request.",
   "Found by independent reviews today and being corrected, all on the published tree: a region traced with a tensor that has no attribute of some name runs with a tensor that has gained it (getattr(t, name, None) answers None); a check of a dict argument can call __eq__ of a key's class; a module whose __class__ is reassigned is not seen by a truth test in a region; the type of a tuple argument holding a float can be answered wrongly; a crash path for hand-made bytecode in which a handler is handed an operand of a set display or a star call.",
   "31 of the suite's 2,774 programs still differ from eager; each has a known cause, and none is in the four model checks.",
   "Under the opt-in fast pass list: a region lowered while the default dtype is float64 hands out float32 on its first run; on the GPU an in-place write to an input that is not 16-byte aligned is lost.",
@@ -30,7 +30,7 @@
   "43 of the 407 release-order statements still let go in another order than CPython in some call (7 in a function's first call), and a finalizer can see another frame state (a store not yet made, another line)."
  ],
  "next": [
-  "The third climb ran from 17:20 to 20:20 UTC on the tree of push 67. The checks that decide which recorded states pass are about 40% done; the page says which states are not checked yet and is regenerated when they are done.",
+  "The third climb is finished and every announced check has run on every recorded state (the numbers are at the top of this page). What the torch.vm agent had to change in the engine to capture this model is now being built into the pull request properly: reads that only ask whether a name is there, the read methods of an ordered dict, a rule for a factory that writes only what it made, and the corrections an independent reading of the write-holding pass asked for.",
   "Core: the recorded reads of a call list run as its checks on later calls; rules for the instruction families (truth tests, attribute loads, subscripts, iteration); a region never the last holder of a program object; values dying where CPython pops them.",
   "Then the capture work this benchmark needs: list appends and attribute stores of a model's forward inside a region, and the model's forward as one region."
  ]

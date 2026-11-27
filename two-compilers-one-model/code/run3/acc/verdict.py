@@ -217,7 +217,15 @@ def judge(s):
         seen["reproduced"] = r["at first"] / s["qps"] if s["qps"] else None
         low = min(EVENTS, key=lambda k: r[k])
         if r[low] < 0.9 * r["at first"]:
-            failed.append(f"speed {low}: {r[low]:,.0f} images/s, {100 * r[low] / r['at first']:.0f}% of the {r['at first']:,.0f} before")
+            # The events are done one after another and nothing is undone: name each event at which the speed fell
+            # (under 90% of the first timing and of the timing before it), not only the lowest timing, which may
+            # come after a later event that changed nothing.
+            at, before, drops = r["at first"], r["at first"], []
+            for k in EVENTS:
+                if r[k] < 0.9 * at and r[k] < 0.9 * before:
+                    drops.append(f"{k}: {r[k]:,.0f}, {100 * r[k] / at:.0f}%" if drops else f"speed {k}: {r[k]:,.0f} images/s, {100 * r[k] / at:.0f}% of the {at:,.0f} before")
+                before = r[k]
+            failed.append("; then ".join(drops) if drops else f"speed {low}: {r[low]:,.0f} images/s, {100 * r[low] / at:.0f}% of the {at:,.0f} before")
     return failed, missing, seen, extra or None
 
 
