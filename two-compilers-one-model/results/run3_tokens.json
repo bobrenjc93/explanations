@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 86,
+  "responses": 92,
   "total": {
-   "input": 172,
-   "cache_write": 256107,
-   "cache_read": 14061673,
-   "output": 97311
+   "input": 184,
+   "cache_write": 262109,
+   "cache_read": 15648500,
+   "output": 102873
   },
-  "minutes": 32.94469999869664,
+  "minutes": 37.080533333619435,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -94,14 +94,14 @@
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 72,
+  "responses": 73,
   "total": {
-   "input": 144,
-   "cache_write": 282425,
-   "cache_read": 13186443,
-   "output": 68564
+   "input": 146,
+   "cache_write": 283811,
+   "cache_read": 13475302,
+   "output": 69113
   },
-  "minutes": 33.94570000171662,
+  "minutes": 34.829166666666666,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -152,6 +152,32 @@
      26.65185546875,
      36.73046875,
      36.87890625
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "CUDA graphs: static_parameters + Inductor(triton.cudagraphs) in config. Gives up: a result kept only through DLPack (tensor object dropped) is overwritten by a later call",
+    "utc": "2026-11-27T17:55:05Z",
+    "qps": 2788.706492893153,
+    "eligible": true,
+    "best": 2788.706492893153,
+    "minutes": 34.69233290751775,
+    "tokens": {
+     "input": 144,
+     "cache_write": 282425,
+     "cache_read": 13186443,
+     "output": 68564
+    },
+    "follows_weights": true,
+    "changed": 4,
+    "sha": "10abbadaa62899bcde47e8d76410d4c1903e0a51",
+    "error_ratio": 1.0000009406934967,
+    "n": 3,
+    "spread": 0.007262917152819518,
+    "load1": [
+     38.904296875,
+     37.17822265625,
+     45.57080078125
     ],
     "disturbed": false
    }
