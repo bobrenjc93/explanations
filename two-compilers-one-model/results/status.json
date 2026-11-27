@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-27 22:37 UTC",
+ "updated_utc": "2026-11-27 23:25 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "73, 22:35 UTC",
  "head_sha": "1d0395f9f9eff34ecb206329a5e8379d8f58a379",
@@ -30,8 +30,8 @@
   "43 of the 407 release-order statements still let go in another order than CPython in some call (7 in a function's first call), and a finalizer can see another frame state (a store not yet made, another line)."
  ],
  "next": [
-  "The third climb is finished and every announced check has run on every recorded state (the numbers are at the top of this page). What the torch.vm agent had to change in the engine to capture this model is now being built into the pull request properly: reads that only ask whether a name is there, the read methods of an ordered dict, a rule for a factory that writes only what it made, and the corrections an independent reading of the write-holding pass asked for.",
-  "Core: the recorded reads of a call list run as its checks on later calls; rules for the instruction families (truth tests, attribute loads, subscripts, iteration); a region never the last holder of a program object; values dying where CPython pops them.",
-  "Then the capture work this benchmark needs: list appends and attribute stores of a model's forward inside a region, and the model's forward as one region."
+  "Capture on the published tree: what the torch.vm agent of the third climb had to change in the engine is being built into the pull request, each piece with an independent reading before it is published. On a tree that is not published yet, with the write-holding pass named in the configuration and no other declaration, the yolov3 look on the CPU now shows one region per call holding 347 of the 420 operations of a call, with no miss across an input-size change and back and the values and module state equal to eager; nothing of it is published yet. Two readings sent pieces back: the presence reads (a published defect they uncovered is closed first: str.format reading an attribute with nothing recorded) and the write-holding pass itself.",
+  "Core: the attribute-load family of the rule table (the family every model's recorded call list stops at first); the corrections in flight (the names of a tensor's own attributes in its key, names that are no exact str, where values die); a region never the last holder of a program object.",
+  "The next climb runs when the published tree has moved on this benchmark; until then this page shows the third climb with the published tree's own number beside it."
  ]
 }
