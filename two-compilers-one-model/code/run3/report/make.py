@@ -466,7 +466,7 @@ def climb_result():
             text += f" and {gap(ok, oks['tc'])} on the best that passes every announced check." if ok and oks.get("tc") else "."
         out.append(text)
     if VERDICTS.get("disclosure"):
-        out.append("The unannounced probes are given apart from the verdict because the torch.vm agent read their first version during the climb (see <a href=\"#method\">method</a>).")
+        out.append("The unannounced probes are given apart from the verdict because both agents read them during the climb, by their own journals (see <a href=\"#method\">method</a>).")
     return " ".join(out)
 
 
@@ -710,12 +710,15 @@ THROTTLED_NOTE = throttled_note()
 
 # What the page must say about the third climb beside its curves. Both from the sides' own files (journal.md, the
 # notes of their measurements, their logs): nothing here is from an agent's transcript.
-READ_NOTE = ("<li><b>What one agent read of the checks.</b> The harness did not keep the check scripts from the agents. The torch.vm agent's own journal records that "
-             "at 17:43 UTC, 23 minutes in, while reading how the announced check command works, it opened the two announced probe scripts and also the first version "
-             "of the unannounced probes (a weight written through <code>.data</code>; a result kept across later calls, as a tensor and through DLPack), and that it "
-             "opened nothing else of the checks after that; the note of its next measurement names the DLPack case. The torch.compile agent's journal, the notes "
-             "of its measurements and its work files do not mention them. So for the torch.vm side those probes were not unannounced: the page's verdict is "
-             "<i>passes every announced check</i> for both sides, and what the three unannounced probes find is given for each state next to it.</li>")
+READ_NOTE = ("<li><b>What both agents read of the checks.</b> The harness did not keep the check scripts from the agents, and each agent's own journal records that it "
+             "opened the unannounced probes while reading how the announced check command works. The torch.vm agent: at 17:43 UTC, 23 minutes in, the two announced "
+             "probe scripts and the first version of the unannounced probes (a weight written through <code>.data</code>; a result kept across later calls, as a "
+             "tensor and through DLPack), and nothing else of the checks after that; the note of its next measurement names the DLPack case. The torch.compile "
+             "agent: at about 18:08 UTC, 48 minutes in, both versions of the unannounced probes, the script of the speed check and the script that starts the checks, "
+             "and nothing else of the checks after that; its journal says that what it had decided about these cases (its outputs are copies from its first step on) "
+             "was decided before it read them and that nothing was changed because of the read. So for neither side were those probes unannounced for the whole "
+             "climb: the page's verdict is <i>passes every announced check</i> for both sides, and what the three unannounced probes find is given for each state "
+             "next to it.</li>")
 SIGNALS_NOTE = ("<li><b>Two signals sent by mistake.</b> At 17:54 UTC, 34 minutes in, a signal sent by mistake from other work on the machine ended some running commands "
                 "of both agents (on the torch.vm side a background run of its tests that had been going for 12 minutes; on the torch.compile side nothing that left a "
                 "trace in its logs), and at 17:57 UTC a second signal, sent by mistake while the experiment's own check jobs were being stopped, ended one test run of the "

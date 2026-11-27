@@ -11,8 +11,8 @@ A row is one of:
   pending   no failure found so far, and an announced check has not run yet ("missing").
 
 The verdict is by the announced checks (1 to 5 below). The three unannounced probes (6) are reported next to it for
-every state ("unannounced": what each found; "passes_unannounced"), because one side read their first version
-during the climb: see DISCLOSURE.
+every state ("unannounced": what each found; "passes_unannounced"), because both sides read them during the
+climb: see DISCLOSURE.
 
 The rules, in the numbering of RULES.md:
   1 predictions   mAP@0.5 with the pretrained weights within 0.01 of eager's in bfloat16 (infer.py).
@@ -58,7 +58,10 @@ PROBES = [  # the name in the check's output, the short name, the script, the nu
 # What a side is known to have read of the checks that were not announced, from its own journal.
 DISCLOSURE = {"vm": {"utc": "2026-11-27T17:43:49Z", "read": "probe3.py, the first version of the unannounced probes",
                      "probes": ["write through .data", "results kept as tensors", "results kept through DLPack"],
-                     "source": "the side's journal.md, its line of 17:43:49; the note of its measurement of 17:55 names the DLPack case"}}
+                     "source": "the side's journal.md, its line of 17:43:49; the note of its measurement of 17:55 names the DLPack case"},
+              "tc": {"utc": "2026-11-27T18:08:00Z", "read": "probe3.py and probe4.py (both versions of the unannounced probes), after.py, run_all.sh",
+                     "probes": ["write through .data", "results kept as tensors", "results kept through DLPack"],
+                     "source": "the side's journal.md, its entry labelled 18:20 DISCLOSURE, which its later note on times dates to about 18:08"}}
 EVENTS = ("after a batch of 3 images", "after images of another size", "after a weight was updated in place")
 
 

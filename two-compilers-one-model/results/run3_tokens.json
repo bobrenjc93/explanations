@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 253,
+  "responses": 275,
   "total": {
-   "input": 506,
-   "cache_write": 489920,
-   "cache_read": 78261377,
-   "output": 264737
+   "input": 550,
+   "cache_write": 532329,
+   "cache_read": 89594942,
+   "output": 295065
   },
-  "minutes": 114.83806666533152,
+  "minutes": 135.78415000041326,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -224,14 +224,14 @@
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 229,
+  "responses": 257,
   "total": {
-   "input": 458,
-   "cache_write": 584077,
-   "cache_read": 84780321,
-   "output": 256278
+   "input": 514,
+   "cache_write": 628038,
+   "cache_read": 101908689,
+   "output": 296361
   },
-  "minutes": 114.59453333218893,
+  "minutes": 136.1987333337466,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -412,6 +412,60 @@
      22.5830078125,
      20.7744140625,
      19.0
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "engine shim: a constant's address is read without the copy-on-write read check (0.27 us per guarded CUDA weight on every call); config as the 2949 state (FoldBatchNorm + split_max_pools + CUDA graphs + cat option)",
+    "utc": "2026-11-27T19:18:42Z",
+    "qps": 3098.5465597581087,
+    "eligible": true,
+    "best": 3098.5465597581087,
+    "minutes": 118.30742829640707,
+    "tokens": {
+     "input": 464,
+     "cache_write": 586330,
+     "cache_read": 86554321,
+     "output": 257830
+    },
+    "follows_weights": true,
+    "changed": 7,
+    "sha": "0bae784f6917bac4d9f83ded818c6a5418d9e3dc",
+    "error_ratio": 1.00000011731406,
+    "n": 5,
+    "spread": 0.2858623636660322,
+    "load1": [
+     37.91455078125,
+     30.8486328125,
+     30.453125,
+     32.859375,
+     29.24072265625
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "fold-free state again (split_max_pools + Inductor CUDA graphs + cat option, no FoldBatchNorm) on the final engine and with the tests as they now are; below the best on purpose: nothing derived from weights is kept, no known wart",
+    "utc": "2026-11-27T19:31:18Z",
+    "qps": 2843.3800478578933,
+    "eligible": true,
+    "best": 3098.5465597581087,
+    "minutes": 130.91031677325566,
+    "tokens": {
+     "input": 498,
+     "cache_write": 613996,
+     "cache_read": 96889750,
+     "output": 283876
+    },
+    "follows_weights": true,
+    "changed": 7,
+    "sha": "6b28335fb0985afc8082b1922e21129e61d440a4",
+    "error_ratio": 1.00000091928399,
+    "n": 3,
+    "spread": 0.004387789220007929,
+    "load1": [
+     37.16259765625,
+     41.43603515625,
+     42.3076171875
     ],
     "disturbed": false
    }
