@@ -751,7 +751,7 @@ def method_section():
                "passes is struck; and, with the final source, training for 300 steps against eager's loss curve. The verdict of a state is by (1) to (5), "
                "the announced checks. (6) Three probes that were not announced to the agents are reported next to it: a weight written through "
                "<code>.data</code>, and results kept across later calls as tensors and through DLPack. Rows with the same snapshot are checked once. What was found for each row: <a href=\"results/run3/verdicts.json\">results/run3/verdicts.json</a>; each check's "
-               f"output: <a href=\"{GH}/results/run3/checks\">results/run3/checks</a>; the scripts: <a href=\"{GH}/code/run3/acc\">code/run3/acc</a>.</li>" if VERDICTS else "")
+               f"output: <a href=\"results/run3/checks.json\">results/run3/checks.json</a>; the scripts: <a href=\"{GH}/code/run3/acc\">code/run3/acc</a>.</li>" if VERDICTS else "")
             + (READ_NOTE if START3 else "") + (SIGNALS_NOTE if START3 else "")
             + "<li><b>One model, one run per climb.</b> A climb is one run of one agent per compiler on one model: read the curves as what happened in that run, "
             "not as a distribution.</li>"
@@ -868,14 +868,19 @@ for side in NAME:
 with open(f"{SITE}/results/run3_tokens.json", "w") as f:
     json.dump(RUN3, f, indent=1)
 if VERDICTS:  # what the checks found, and each check's output, without this machine's place of the experiment
-    os.makedirs(f"{SITE}/results/run3/checks", exist_ok=True)
+    os.makedirs(f"{SITE}/results/run3", exist_ok=True)
     with open(f"{SITE}/results/run3/verdicts.json", "w") as f:
         f.write(json.dumps(VERDICTS, indent=1).replace(H, "<the experiment>"))
-    if not os.environ.get("HILL_VERDICTS"):
-        for path in glob.glob(f"{H}/acc/out/*.json"):
-            if os.path.basename(path) != "verdicts.json":
-                with open(f"{SITE}/results/run3/checks/{os.path.basename(path)}", "w") as f:
-                    f.write(open(path).read().replace(H, "<the experiment>"))
+    if not os.environ.get("HILL_VERDICTS"):  # every check's output in ONE file, by the name of the file the check wrote
+        outputs = {os.path.basename(path): load(path) for path in sorted(glob.glob(f"{H}/acc/out/*.json")) if os.path.basename(path) != "verdicts.json"}
+        text = json.dumps(outputs, separators=(",", ":")).replace(H, "<the experiment>")
+        if len(text) > 2500000:  # without the per-step parts of the training losses, which are most of it
+            for value in outputs.values():
+                if isinstance(value, dict):
+                    value.pop("giou_obj_cls_total", None)
+            text = json.dumps(outputs, separators=(",", ":")).replace(H, "<the experiment>")
+        with open(f"{SITE}/results/run3/checks.json", "w") as f:
+            f.write(text)
 with open(f"{SITE}/results/status.json", "w") as f:
     json.dump(status, f, indent=1)
 for name, text in FILES.items():

@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 129,
+  "responses": 195,
   "total": {
-   "input": 258,
-   "cache_write": 322910,
-   "cache_read": 26649738,
-   "output": 146326
+   "input": 390,
+   "cache_write": 415968,
+   "cache_read": 51614742,
+   "output": 213266
   },
-  "minutes": 51.47839999993642,
+  "minutes": 70.66134999990463,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -114,20 +114,72 @@
      35.71923828125
     ],
     "disturbed": false
+   },
+   {
+    "note": "+ dynamo source: Sequential blocks tag-safe roots for recursive dict-tag guards (guards.py: mod.__class__ / class __name__ accepted)",
+    "utc": "2026-11-27T18:14:54Z",
+    "qps": 2987.867915865145,
+    "eligible": true,
+    "best": 2987.867915865145,
+    "minutes": 54.50834995508194,
+    "tokens": {
+     "input": 280,
+     "cache_write": 339627,
+     "cache_read": 30346222,
+     "output": 158926
+    },
+    "follows_weights": true,
+    "changed": 2,
+    "sha": "b4685670ce754904b5ad4ed2733f7dcacb9b5736",
+    "error_ratio": 1.0000009287484772,
+    "n": 3,
+    "spread": 0.025350935105652957,
+    "load1": [
+     46.79248046875,
+     69.140625,
+     61.65478515625
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "+ conv channel padding pass (3->4 inputs, 255->256 outputs) + dynamic=False (timed shape keeps its static graph after other shapes)",
+    "utc": "2026-11-27T18:27:12Z",
+    "qps": 3088.298586458975,
+    "eligible": true,
+    "best": 3088.298586458975,
+    "minutes": 66.80786962509156,
+    "tokens": {
+     "input": 380,
+     "cache_write": 410944,
+     "cache_read": 49514576,
+     "output": 210587
+    },
+    "follows_weights": true,
+    "changed": 2,
+    "sha": "12356e84652ee1fff7e6c87236df7ae047aca77d",
+    "error_ratio": 1.0000009629717153,
+    "n": 3,
+    "spread": 0.02564316350164016,
+    "load1": [
+     38.748046875,
+     32.55419921875,
+     39.361328125
+    ],
+    "disturbed": false
    }
   ]
  },
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 96,
+  "responses": 152,
   "total": {
-   "input": 192,
-   "cache_write": 354577,
-   "cache_read": 20955414,
-   "output": 109160
+   "input": 304,
+   "cache_write": 450452,
+   "cache_read": 43865713,
+   "output": 166270
   },
-  "minutes": 51.50915000041326,
+  "minutes": 71.04163333177567,
   "points": [
    {
     "note": "start: the dashboard's configuration",

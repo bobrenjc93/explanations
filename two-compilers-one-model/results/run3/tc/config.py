@@ -6,7 +6,12 @@
   its dicts are unchanged (any attribute assignment changes them).
 - A cat is not fused into one pointwise kernel when its inputs are long computations (each output element would
   evaluate all of them under masks): the inputs are computed straight into their slices of the result instead.
+- dynamic=False: an input of another shape gets a graph of its own (static shapes), instead of one graph with
+  symbolic sizes that would then also serve the first shape: Inductor does not use channels-last for graphs with
+  symbolic sizes, which makes them a third slower here.
 - A custom Inductor graph pass splits large max-pool windows into two one-dimensional pools.
+- A custom Inductor graph pass pads the channel counts of half-precision CUDA convolutions that cudnn only has a
+  slow kernel for (3 input channels -> 4; an output channel count just below a multiple of 8, like 255 -> 256).
 """
 import operator
 
@@ -15,6 +20,7 @@ from torch._inductor.custom_graph_pass import CustomGraphPass, get_hash_for_file
 
 POINTWISE_CAT = False
 SEPARABLE_POOL = True
+PAD_CONV_CHANNELS = True
 
 
 class SeparableMaxPool(CustomGraphPass):
@@ -73,6 +79,58 @@ class SeparableMaxPool(CustomGraphPass):
             graph.erase_node(node)
 
 
+class PadConvChannels(CustomGraphPass):
+    """cudnn's channels-last float16/bfloat16 convolutions fall back to a slow kernel for 3 input channels and for
+    output channel counts that are not a multiple of 8 (measured on an H100 with work/conv_bench.py: 3 -> 4 inputs
+    100 -> 77 us, 255 -> 256 outputs 52 -> 22 us). An RGB input is zero-padded to 4 channels together with the
+    weight (the extra products are exact zeros); an output channel count is padded with zero filters, which are
+    sliced off again, when that adds at most one eighth more channels. Only for 2-D convolutions that are not
+    transposed, with groups == 1, on CUDA, in float16/bfloat16, with static channel counts."""
+
+    def uuid(self):
+        return get_hash_for_files((__file__,))
+
+    def __call__(self, graph):
+        aten = torch.ops.aten
+        for node in list(graph.nodes):
+            if node.op != "call_function" or node.target is not aten.convolution.default or node.kwargs:
+                continue
+            if len(node.args) != 9:
+                continue
+            x, w, bias, stride, padding, dilation, transposed, output_padding, groups = node.args
+            if transposed or groups != 1 or not isinstance(x, torch.fx.Node) or not isinstance(w, torch.fx.Node):
+                continue
+            xv, wv = x.meta.get("val"), w.meta.get("val")
+            if not isinstance(xv, torch.Tensor) or not isinstance(wv, torch.Tensor) or xv.dim() != 4 or wv.dim() != 4:
+                continue
+            if not all(type(s) is int for s in (xv.shape[1], *wv.shape)):
+                continue
+            if xv.device.type != "cuda" or xv.dtype not in (torch.float16, torch.bfloat16) or wv.dtype != xv.dtype:
+                continue
+            cout, cin = wv.shape[0], wv.shape[1]
+            pad_in = 1 if cin == 3 else 0
+            pad_out = (-cout) % 8
+            if pad_out * 8 > cout:
+                pad_out = 0
+            if not pad_in and not pad_out:
+                continue
+            with graph.inserting_before(node):
+                new_x, new_w, new_bias = x, w, bias
+                if pad_in:
+                    new_x = graph.call_function(aten.constant_pad_nd.default, (x, [0, 0, 0, 0, 0, pad_in], 0.0))
+                    new_w = graph.call_function(aten.constant_pad_nd.default, (w, [0, 0, 0, 0, 0, pad_in], 0.0))
+                if pad_out:
+                    new_w = graph.call_function(aten.constant_pad_nd.default, (new_w, [0, 0, 0, 0, 0, 0, 0, pad_out], 0.0))
+                    if bias is not None:
+                        new_bias = graph.call_function(aten.constant_pad_nd.default, (bias, [0, pad_out], 0.0))
+                args = (new_x, new_w, new_bias, stride, padding, dilation, transposed, output_padding, groups)
+                out = graph.call_function(aten.convolution.default, args)
+                if pad_out:
+                    out = graph.call_function(aten.slice.Tensor, (out, 1, 0, cout))
+            node.replace_all_uses_with(out)
+            graph.erase_node(node)
+
+
 def _own(out):
     if isinstance(out, torch.Tensor):
         return out.clone()
@@ -85,16 +143,18 @@ def _own(out):
 
 def build(model, example_inputs):
     torch._dynamo.config.use_recursive_dict_tags_for_guards = True
+    torch._dynamo.config.recompile_limit = 16  # every input shape is a graph of its own (dynamic=False)
     options = {"triton.cudagraphs": True}
     if not POINTWISE_CAT:
         options["max_complex_pointwise_cat_inputs"] = 0
-    if SEPARABLE_POOL:
-        options["post_grad_custom_pre_pass"] = SeparableMaxPool()
+    passes = ([SeparableMaxPool()] if SEPARABLE_POOL else []) + ([PadConvChannels()] if PAD_CONV_CHANNELS else [])
+    if passes:
+        options["post_grad_custom_pre_pass"] = passes
 
     def call(*args, **kwargs):
         return model(*args, **kwargs)
 
-    compiled = torch.compile(call, options=options)
+    compiled = torch.compile(call, dynamic=False, options=options)
 
     def fn(*args, **kwargs):
         return _own(compiled(*args, **kwargs))
