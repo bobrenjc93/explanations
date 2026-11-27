@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 275,
+  "responses": 312,
   "total": {
-   "input": 550,
-   "cache_write": 532329,
-   "cache_read": 89594942,
-   "output": 295065
+   "input": 624,
+   "cache_write": 579984,
+   "cache_read": 110485391,
+   "output": 328942
   },
-  "minutes": 135.78415000041326,
+  "minutes": 174.36506666739783,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -218,20 +218,46 @@
      24.37548828125
     ],
     "disturbed": false
+   },
+   {
+    "note": "final state = the safe configuration of the 19:00 row again (no change; measured last so that the last snapshot is the safe state)",
+    "utc": "2026-11-27T20:08:26Z",
+    "qps": 3170.7728088547256,
+    "eligible": true,
+    "best": 3369.427317083719,
+    "minutes": 168.04253590504328,
+    "tokens": {
+     "input": 616,
+     "cache_write": 576744,
+     "cache_read": 108147972,
+     "output": 327770
+    },
+    "follows_weights": true,
+    "changed": 3,
+    "sha": "7364592f479b2e8ebff8c3f12eaab1f39ee1620d",
+    "error_ratio": 1.0000009141894866,
+    "n": 3,
+    "spread": 0.005286437461667709,
+    "load1": [
+     26.25,
+     25.2958984375,
+     25.9912109375
+    ],
+    "disturbed": false
    }
   ]
  },
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 257,
+  "responses": 293,
   "total": {
-   "input": 514,
-   "cache_write": 628038,
-   "cache_read": 101908689,
-   "output": 296361
+   "input": 586,
+   "cache_write": 676567,
+   "cache_read": 125747011,
+   "output": 326688
   },
-  "minutes": 136.1987333337466,
+  "minutes": 175.85396666526793,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -466,6 +492,84 @@
      37.16259765625,
      41.43603515625,
      42.3076171875
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "engine: the count of traces refused for unseen code starts again after a trace that made a region (one model.train() call no longer closes the place: speed back to 2800 after train()/eval() instead of 580); same config as the 3099 state",
+    "utc": "2026-11-27T19:48:53Z",
+    "qps": 3097.7218199380486,
+    "eligible": true,
+    "best": 3098.5465597581087,
+    "minutes": 148.4980636159579,
+    "tokens": {
+     "input": 538,
+     "cache_write": 649437,
+     "cache_read": 109663719,
+     "output": 309865
+    },
+    "follows_weights": true,
+    "changed": 8,
+    "sha": "cf95fbad54e0aac5a8627909568279557cd0bd14",
+    "error_ratio": 1.0000001264772593,
+    "n": 3,
+    "spread": 0.0066814828293086555,
+    "load1": [
+     43.1416015625,
+     42.25341796875,
+     41.7880859375
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "config-level block pass pad_narrow_convs: the first convolution's 3 input channels padded to 4 with zeros (input and folded weight), inside FoldBatchNorm's passes; rest as the 3098 state",
+    "utc": "2026-11-27T20:03:21Z",
+    "qps": 3077.0679649140943,
+    "eligible": true,
+    "best": 3098.5465597581087,
+    "minutes": 162.9584657708804,
+    "tokens": {
+     "input": 564,
+     "cache_write": 665853,
+     "cache_read": 118290023,
+     "output": 321516
+    },
+    "follows_weights": true,
+    "changed": 8,
+    "sha": "ad91471233c1d97f9c99c39addd1b2ac6fd2794d",
+    "error_ratio": 1.000000124105372,
+    "n": 3,
+    "spread": 0.017065947555266005,
+    "load1": [
+     25.11376953125,
+     22.40087890625,
+     23.85546875
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "final state: the 3098 state again (FoldBatchNorm + split_max_pools + Inductor CUDA graphs + cat option; final engine), so that the last snapshot is what is left behind",
+    "utc": "2026-11-27T20:06:14Z",
+    "qps": 3037.5392002457656,
+    "eligible": true,
+    "best": 3098.5465597581087,
+    "minutes": 165.83802182674407,
+    "tokens": {
+     "input": 570,
+     "cache_write": 669997,
+     "cache_read": 120312925,
+     "output": 323081
+    },
+    "follows_weights": true,
+    "changed": 8,
+    "sha": "18936e7902c778f19449141a1ead63004d873670",
+    "error_ratio": 1.0000000856429834,
+    "n": 3,
+    "spread": 0.008421596185514068,
+    "load1": [
+     28.416015625,
+     28.326171875,
+     28.43115234375
     ],
     "disturbed": false
    }
