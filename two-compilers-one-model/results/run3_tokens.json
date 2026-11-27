@@ -2,14 +2,14 @@
  "tc": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 195,
+  "responses": 236,
   "total": {
-   "input": 390,
-   "cache_write": 415968,
-   "cache_read": 51614742,
-   "output": 213266
+   "input": 472,
+   "cache_write": 467378,
+   "cache_read": 70040869,
+   "output": 249363
   },
-  "minutes": 70.66134999990463,
+  "minutes": 94.33634999990463,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -172,14 +172,14 @@
  "vm": {
   "start": 1795800024.0,
   "transcript_found": true,
-  "responses": 152,
+  "responses": 197,
   "total": {
-   "input": 304,
-   "cache_write": 450452,
-   "cache_read": 43865713,
-   "output": 166270
+   "input": 394,
+   "cache_write": 537915,
+   "cache_read": 66578088,
+   "output": 224898
   },
-  "minutes": 71.04163333177567,
+  "minutes": 94.03148333231609,
   "points": [
    {
     "note": "start: the dashboard's configuration",
@@ -282,6 +282,58 @@
      30.384765625,
      33.19677734375,
      34.12353515625
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "block passes FoldBatchNorm (conv+batch norm folded, weights under vm.Unwritten, channels-last weights) and split_max_pools (SPP pools as 5x5 chains) before Inductor with CUDA graphs",
+    "utc": "2026-11-27T18:36:28Z",
+    "qps": 2831.7965237893454,
+    "eligible": true,
+    "best": 2831.7965237893454,
+    "minutes": 76.06751689513524,
+    "tokens": {
+     "input": 322,
+     "cache_write": 472550,
+     "cache_read": 48073101,
+     "output": 179212
+    },
+    "follows_weights": true,
+    "changed": 6,
+    "sha": "c71306deebe69d3369fa31580ee964192de65ff5",
+    "error_ratio": 1.0000001173044684,
+    "n": 3,
+    "spread": 0.004251665969444989,
+    "load1": [
+     40.87109375,
+     51.8076171875,
+     44.66259765625
+    ],
+    "disturbed": false
+   },
+   {
+    "note": "Inductor option max_complex_pointwise_cat_inputs=1 (detection-layer outputs computed per layer, then concatenated) on top of FoldBatchNorm + split_max_pools + CUDA graphs",
+    "utc": "2026-11-27T18:53:47Z",
+    "qps": 2949.3713098510943,
+    "eligible": true,
+    "best": 2949.3713098510943,
+    "minutes": 93.39365648825964,
+    "tokens": {
+     "input": 390,
+     "cache_write": 535448,
+     "cache_read": 65492563,
+     "output": 222143
+    },
+    "follows_weights": true,
+    "changed": 6,
+    "sha": "7fb4d0713ff5be80a55ddb28c64fa5ad599923d5",
+    "error_ratio": 1.0000001173044684,
+    "n": 3,
+    "spread": 0.009373258752722132,
+    "load1": [
+     45.48779296875,
+     80.435546875,
+     51.44580078125
     ],
     "disturbed": false
    }
