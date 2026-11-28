@@ -76,17 +76,22 @@ batch 4, in the same process); the timed shape again. A row that fails one of th
 lock, nothing recorded); `/home/dev/local/hill4/check llm SIDE --speed` runs 4 (about three minutes, the GPU to
 itself). The scripts are in `/home/dev/local/hill4/llm/acc/` (you may read them; you may not change them).
 
-## What is known about this task (the benchmark suite's own measurements, earlier builds of both compilers)
+## What was measured on this task, on the build both sides start from (nothing else is known)
 
-- Eager runs a step in about 35 ms (about 230 tokens/s) and the GPU is idle for most of it: a step is about
-  2,270 operator calls from Python (3,000 at the dispatcher), each small.
-- `torch.compile`: its default mode about 1,020 tokens/s, `mode="reduce-overhead"` about 2,880, `max-autotune`
-  about 3,130.
-- `torch.vm`: with Inductor behind its default passes about 670 tokens/s; its stock fast list (`vm.FAST`) 1,050
-  to 2,000 depending on the build (1,050 on the build you start from, which hands out copies of every region's
-  results). With the fast list a step runs 32 regions: the body of the loop over the 28 decoder layers is one
-  region that runs 28 times, and four more (the embedding and the mask, the rotary embedding, the last
-  normalization, the head). What stays outside regions, by the engine's own words: the block of the rotary
-  embedding under `with maybe_autocast(...)` ("it raises into a handler taking values it made"), the model
-  output's dataclass ("an output is a Field"), and one block of `Qwen3ForCausalLM.forward` that is found by
-  which object an argument is.
+- Eager: 231 to 236 tokens/s in this harness, 34 ms per step. A step is 2,267 operator calls from Python (2,997
+  at the dispatcher). By count: 368 `mul`, 256 `add`, 234 `to`, 197 `linear`, 113 each of `pow`, `mean` and
+  `rsqrt` (the normalizations), 112 `slice`, 56 `index_copy_` (the cache's writes), 28
+  `scaled_dot_product_attention`, 28 `silu`.
+- The start configurations (the rows above): `torch.compile` in its default mode and `torch.vm` with Inductor
+  behind its default passes are close to each other, and both far below the next line.
+- `torch.vm`'s stock fast list (`vm.FAST`: the default passes, then Inductor with CUDA graphs that read the
+  weights in place): 1,046 tokens/s in this harness, 7.6 ms per step, every probe of `measure` true. With it a
+  step runs 32 regions, and every operator of the step is in one of them: the body of the loop over the 28
+  decoder layers (`Qwen3Model.forward`, lines 412-415) is one region that runs 28 times, and four more run once
+  each (a span at the top of `Qwen3Model.forward`; `Qwen3RotaryEmbedding.forward`, lines 124-130;
+  `Qwen3Model.forward`, lines 423-426; one in `Module._wrapped_call_impl`). What the engine refused, in its own
+  words: `Qwen3RotaryEmbedding.forward`, lines 131-135 ("it raises into a handler taking values it made"); the
+  model output's dataclass ("an output is a Field"); `Qwen3ForCausalLM.forward`, lines 495-498 ("it is found by
+  which object (or value) an argument is, and that was another on every call").
+- Not measured on this build: `torch.compile` in any mode but its default; how a compiled step's time divides
+  between the host and the kernels, for either compiler; which operators the kernel time is in.

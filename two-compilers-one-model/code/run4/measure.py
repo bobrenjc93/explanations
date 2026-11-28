@@ -40,6 +40,7 @@ parser.add_argument("--name", help="base only: the name of the configuration")
 parser.add_argument("--config", help="base only: the configuration file")
 parser.add_argument("--boot", help="base only: the directory whose sitecustomize.py selects the tree")
 parser.add_argument("--foreign-tree", action="store_true", help="base only: the tree is somebody else's build, read in place: Python writes no bytecode into it")
+parser.add_argument("--give-way", type=float, default=0.0, metavar="SECONDS", help="between two processes the experiment's GPU lock is given back for SECONDS (a measurement taken beside a climb of another task)")
 args = parser.parse_args()
 task, side = args.task, args.side
 T, unit = os.path.join(H, task), UNIT[args.task]
@@ -192,6 +193,10 @@ stamp = time.strftime("%m%d_%H%M%S", time.gmtime())
 runs, n = [], 3 if args.official else 1
 t1 = time.time()
 for i in range(n):
+    if i and args.give_way:
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        time.sleep(args.give_way)
+        fcntl.flock(lock, fcntl.LOCK_EX)
     runs.append(kept_process(i, stamp, args.probes or (bool(args.official) and i == n - 1)))
 if args.official and all("qps" in r for r in runs) and spread([r["qps"] for r in runs]) > 0.05:
     for i in range(n, n + 2):

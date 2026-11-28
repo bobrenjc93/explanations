@@ -65,7 +65,12 @@ def collect(task):
     out = {}
     for side in ("tc", "vm"):
         log = os.path.join(H, task, side, "log.jsonl")
-        rows = [json.loads(line) for line in open(log) if line.strip()] if os.path.exists(log) else []
+        rows = []
+        for line in (open(log) if os.path.exists(log) else ()):
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                pass  # a line that is being written
         path = transcript(task, side)
         first, records = usage(path) if path else (None, [])
         start = first
@@ -73,14 +78,14 @@ def collect(task):
             start = float(open(f"{H}/{task}/start_time").read())
         points, best = [], 0.0
         for r in rows:
-            if r["kind"] != "official":
+            if r.get("kind") != "official" or "time" not in r:
                 continue
             minutes = max(0.0, (r["time"] - start) / 60) if start else 0.0
-            best = max(best, r["qps"] or 0.0) if r["eligible"] else best
+            best = max(best, r.get("qps") or 0.0) if r.get("eligible") else best
             points.append({
-                "note": r["note"], "utc": r["utc"], "qps": r["qps"], "eligible": r["eligible"], "best": best, "minutes": minutes,
+                "note": r.get("note", ""), "utc": r.get("utc", ""), "qps": r.get("qps"), "eligible": bool(r.get("eligible")), "best": best, "minutes": minutes,
                 "tokens": spent(records, r["time"]) if path else None, "probes_failed": r.get("probes_failed"), "unit": r.get("unit"),
-                "changed": len(r["changed"] or []), "sha": r["sha"], "error_ratio": r["error_over_eager_error"],
+                "changed": len(r.get("changed") or []), "sha": r.get("sha"), "error_ratio": r.get("error_over_eager_error"),
                 "n": r.get("n"), "spread": r.get("spread"), "load1": r.get("load1"), "disturbed": r.get("disturbed"),
             })
         end = records[-1][0] if records else None
