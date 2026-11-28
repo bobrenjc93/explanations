@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-28 09:12 UTC",
+ "updated_utc": "2026-11-28 09:58 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "80, 06:18 UTC",
  "head_sha": "89f8a764c0c987ec6acab25cd69bdf429b734ed8",
@@ -32,7 +32,7 @@
   "A region can be the last holder of an object the program has let go of (a tensor it took as a constant), so that object's finalizer or weak-reference callback does not run while the region lives; a rule for it is being built.",
   "43 of the 407 release-order statements still let go in another order than CPython in some call (7 in a function's first call), and a finalizer can see another frame state (a store not yet made, another line).",
   "The switches of a pass list are process-wide: after a function was compiled with the opt-in write-holding pass, a function compiled with the default list can be given a region that holds an attribute store. Regions can also be made that are never entered (on yolov3 one place makes 3 new variants on every call and none ever runs): no wrong value, but cost.",
-  "Under the opt-in write-holding pass, a trace that is given up after it stored an item into an OrderedDict takes the store back through dict's own methods and leaves the OrderedDict's order out of step: later reads of it raise KeyError."
+  "Under the opt-in write-holding pass: a region that stores a list (or a dict, a dataclass) holding a float computed from an argument stores the traced call's value again on later calls (o.k = [s * 3.0] stores 73.5 where eager stores 76.5, 79.5, ...); a trace that is given up after it stored an item into an OrderedDict takes the store back through dict's own methods and leaves the OrderedDict's order out of step (later reads raise KeyError). Both found by readings this morning; a line has them."
  ],
  "next": [
   "Capture on the published tree: what the torch.vm agent of the third climb had to change in the engine is being built into the pull request, each piece with an independent reading before it is published. The three pieces are rebased onto the published tree and the measurement holds there (unpublished): with the write-holding pass named in the configuration and no other declaration, the yolov3 look on the CPU is one region per call holding 347 of the 420 operations of a call (the other 73 are batch norm's own allocations), no miss across an input-size change and back, values and module state equal to eager. All three were sent back by their readings: the third (a tensor of plain numbers made in a helper) had no wrong value in 1,268 programs but makes the deadlock under threads likelier and loses regions for good after one refused call; the second cost regions in front of some loops (a narrow correction is built); the first waits for the str.format correction. Order from here: the deadlock, then the three pieces, then the write-holding pass into the fast list, then a timed number and the next climb.",
