@@ -15,6 +15,7 @@
 - A custom Inductor graph pass (reusable.cudnn_fused.FuseConvAffineAct) replaces convolution -> eval-mode batch
   norm -> LeakyReLU (-> + shortcut) chains with one fused cuDNN kernel (the custom operator
   reusable::conv_affine_act); scale and shift are computed in the graph from the batch norm's tensors per call.
+- Scale and shift of all the batch norms are computed by one kernel per call (reusable::batch_norm_scale_shift).
 - The convolutions' weights are kept in channels-last memory (module.to(memory_format=torch.channels_last) on
   each Conv2d of the model: same Parameter objects, same values), so no weight is copied to that layout per call.
 """
@@ -135,6 +136,8 @@ class PadConvChannels(CustomGraphPass):
                 out = graph.call_function(aten.convolution.default, args)
                 if pad_out:
                     out = graph.call_function(aten.slice.Tensor, (out, 1, 0, cout))
+                else:  # the same value as the node it replaces: later passes find its metadata
+                    out.meta.update(node.meta)
             node.replace_all_uses_with(out)
             graph.erase_node(node)
 
