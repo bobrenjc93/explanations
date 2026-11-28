@@ -12,6 +12,11 @@
 - A custom Inductor graph pass splits large max-pool windows into two one-dimensional pools.
 - A custom Inductor graph pass pads the channel counts of half-precision CUDA convolutions that cudnn only has a
   slow kernel for (3 input channels -> 4; an output channel count just below a multiple of 8, like 255 -> 256).
+- A custom Inductor graph pass (reusable.cudnn_fused.FuseConvAffineAct) replaces convolution -> eval-mode batch
+  norm -> LeakyReLU (-> + shortcut) chains with one fused cuDNN kernel (the custom operator
+  reusable::conv_affine_act); scale and shift are computed in the graph from the batch norm's tensors per call.
+- The convolutions' weights are kept in channels-last memory (module.to(memory_format=torch.channels_last) on
+  each Conv2d of the model: same Parameter objects, same values), so no weight is copied to that layout per call.
 """
 import operator
 
@@ -21,6 +26,9 @@ from torch._inductor.custom_graph_pass import CustomGraphPass, get_hash_for_file
 POINTWISE_CAT = False
 SEPARABLE_POOL = True
 PAD_CONV_CHANNELS = True
+FUSE_CONV = True
+FUSE_RESIDUAL = True
+CHANNELS_LAST_WEIGHTS = True
 
 
 class SeparableMaxPool(CustomGraphPass):
@@ -142,12 +150,23 @@ def _own(out):
 
 
 def build(model, example_inputs):
+    if CHANNELS_LAST_WEIGHTS:
+        # The model's 4-D parameters in channels-last memory (the layout cudnn runs them in): the same Parameter
+        # objects with the same values, so the caller's updates are followed as before; without it the compiled
+        # code copies every 3x3 convolution weight to channels-last on every call.
+        for module in model.modules():
+            if isinstance(module, torch.nn.modules.conv._ConvNd) and module.weight.dim() == 4:
+                module.to(memory_format=torch.channels_last)
     torch._dynamo.config.use_recursive_dict_tags_for_guards = True
     torch._dynamo.config.recompile_limit = 16  # every input shape is a graph of its own (dynamic=False)
     options = {"triton.cudagraphs": True}
     if not POINTWISE_CAT:
         options["max_complex_pointwise_cat_inputs"] = 0
     passes = ([SeparableMaxPool()] if SEPARABLE_POOL else []) + ([PadConvChannels()] if PAD_CONV_CHANNELS else [])
+    if FUSE_CONV:
+        from reusable.cudnn_fused import FuseConvAffineAct
+
+        passes.append(FuseConvAffineAct(residual=FUSE_RESIDUAL))
     if passes:
         options["post_grad_custom_pre_pass"] = passes
 
