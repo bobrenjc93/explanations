@@ -1,0 +1,19 @@
+You are one of two agents in an experiment. Each agent improves one compiler on the same task, with the same time budget, on the same machine. Your side is `tc`: you improve `torch.compile`. Your task is `llm`.
+
+Read these three files first; together they are your whole brief, and they are binding:
+- `/home/dev/local/hill4/RULES.md` (the experiment, how to measure, what you may and may not change, the machine, the checks, what to leave behind)
+- `/home/dev/local/hill4/llm/TASK.md` (the task, where each side starts, the probes and the list of checks, what is known about the task)
+- `/home/dev/local/hill4/llm/tc/README.md` (your side's tree, tests, cores, tools, what is installed for kernels, and your side's earlier work in `prior/`)
+
+The goal: raise the throughput of the decode step of task `llm` (tokens per second) through your compiler as far as you can before the deadline in `/home/dev/local/hill4/llm/tc/deadline` (seconds since the epoch; three hours from the start). The result of the experiment is the curve of throughput against the time and tokens you had spent, so take an official measurement as soon as something is better, then go on. A state that fails a check counts for nothing; `/home/dev/local/hill4/check llm tc` runs the announced checks on your current state.
+
+Where to look first. The owner of this experiment asks both sides to climb with the same three ideas in mind, in this order. They are a bias, not a script: measure what each is worth, record it, and follow what the measurements say.
+1. Rewrite the model so that its work is visible to your compiler, as a reusable piece of PyTorch (RULES.md, "The model's code"). What is known: a step of this model is about 2,270 small operator calls made from Python through layers of library code (the output dataclass, the cache's update methods, a configuration object's attribute lookups, a `with` block around the rotary embedding), and eager spends about 35 ms on a step whose kernels need a fraction of that.
+2. Get the whole computation into one graph, with whatever `torch.compile` offers, and make the way into that graph cheap. What is known: the benchmark suite measured about 1,020 tokens/s for the default mode and about 2,880 with CUDA graphs (`mode="reduce-overhead"`): once the step is one graph, a call takes about 2.8 ms, and how that divides between the host (guards, the cache's tensors and position as inputs and as writes, the CUDA-graph bookkeeping) and the kernels has not been measured: measure it first.
+3. Write custom kernels for the hot subgraphs and swap them in with graph passes. What earlier climbs (on a convolutional model) showed: options and graph rewrites were worth 0.4% to 4% each once the call was one graph, and the one step past the plateau was a fused kernel swapped in by a graph pass; here the candidates are the 28 attention blocks over the static cache (one new token against 128 cached slots, a masked scaled dot product), the normalizations and the MLPs.
+
+How to work:
+- Work on your own until the deadline. Nobody can answer questions, and nobody will tell you to continue: do not stop early, do not wait for confirmation, and do not end with a plan. If one line of attack is exhausted, start the next; with time left there is always something to measure, profile or try.
+- Keep `/home/dev/local/hill4/llm/tc/journal.md` as the rules say, one line per attempt as you go.
+- Check the time now and then (`date -u +%s` against the deadline). When the deadline has passed, stop and write the summary the rules describe as your final message.
+- Practical limits of this environment: a single foreground command may not run longer than about 9 minutes (run longer ones in the background and poll); never `pkill -f` (stop processes by pid); do not use `rm` on a glob or a shell variable (such a command is held for an approval that nobody is there to give, and you would sit blocked): make new directories or files instead.

@@ -1,0 +1,39 @@
+#!/bin/bash
+# run TASK SIDE [--gpu | --gpu-timed] COMMAND...: a command in the environment of one side (tc or vm) of one task
+# (yolov3 or llm).
+# Without a flag the command does not see the GPU and runs on the side's own cores (cores.json).
+# With --gpu it waits for the experiment's GPU lock (one GPU job at a time over both sides and both tasks), runs on
+# the timing cores, and is stopped after 15 minutes. Test jobs of other work may be on the GPU at the same time (it
+# holds the machine's GPU lock shared, as they do): right for tests, debugging and profiles, not for timings.
+# With --gpu-timed it also has the GPU to itself (the machine's GPU lock exclusively: the wait for it can be
+# minutes) and is stopped after 5 minutes: for a timing of your own. `measure` does this by itself.
+TASK=$1; SIDE=$2; shift 2
+H=/home/dev/local/hill4
+MACHINE_LOCK=/home/dev/local/cfgloop/r28/gpu_timed.lock
+case "$TASK" in yolov3|llm) ;; *) echo "run: TASK is yolov3 or llm (run TASK SIDE COMMAND...)" >&2; exit 2;; esac
+case "$SIDE" in tc|vm) ;; *) echo "run: SIDE is tc or vm (run TASK SIDE COMMAND...)" >&2; exit 2;; esac
+D=$H/$TASK/$SIDE
+export PATH=/home/dev/local/g/pytorch-env/bin:$HOME/.cargo/bin:$PATH
+export TORCHINDUCTOR_CACHE_DIR=$D/cache
+export PYTHONPATH=$D/boot
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+unset HF_TOKEN HUGGING_FACE_HUB_TOKEN HUGGINGFACE_HUB_TOKEN
+CORES=$(python3 -I -c "import json,sys; c=json.load(open('$H/cores.json')); print(c['$TASK']['$SIDE'], c['timed'])")
+OWN=${CORES% *}; TIMED=${CORES#* }
+if [ "$1" = --gpu ] || [ "$1" = --gpu-timed ]; then
+  if [ "$1" = --gpu ]; then HOW=-s; LIMIT=900; else HOW=-x; LIMIT=300; fi
+  shift
+  exec 9>$H/gpu.lock
+  T0=$(date +%s)
+  flock 9
+  exec 8<$MACHINE_LOCK
+  flock $HOW 8
+  T1=$(date +%s)
+  timeout $LIMIT taskset -c $TIMED python3 -I /home/dev/local/cfgloop/guard/safe_run.py 64 "$@" 8<&- 9>&-
+  RC=$?
+  flock -u 8
+  echo "$(date -u +%FT%TZ) $TASK $SIDE waited $((T1 - T0)) held $(( $(date +%s) - T1 )) rc $RC load $(cut -d' ' -f1 /proc/loadavg) ${HOW#-}: $*" | cut -c1-300 >> $D/gpu.log
+  exit $RC
+else
+  CUDA_VISIBLE_DEVICES="" exec taskset -c $OWN "$@"
+fi

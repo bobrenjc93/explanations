@@ -1,0 +1,19 @@
+You are one of two agents in an experiment. Each agent improves one compiler on the same task, with the same time budget, on the same machine. Your side is `tc`: you improve `torch.compile`. Your task is `yolov3`.
+
+Read these three files first; together they are your whole brief, and they are binding:
+- `/home/dev/local/hill4/RULES.md` (the experiment, how to measure, what you may and may not change, the machine, the checks, what to leave behind)
+- `/home/dev/local/hill4/yolov3/TASK.md` (the task, where each side starts, the probes and the list of checks, what earlier climbs showed)
+- `/home/dev/local/hill4/yolov3/tc/README.md` (your side's tree, tests, cores, tools, what is installed for kernels, and your side's earlier work in `prior/`)
+
+The goal: raise the throughput of TorchBench yolov3 inference through your compiler as far as you can before the deadline in `/home/dev/local/hill4/yolov3/tc/deadline` (seconds since the epoch; three hours from the start). The result of the experiment is the curve of throughput against the time and tokens you had spent, so take an official measurement as soon as something is better, then go on. A state that fails a check counts for nothing; `/home/dev/local/hill4/check yolov3 tc` runs the announced checks on your current state.
+
+Where to look first. The owner of this experiment asks both sides to climb with the same three ideas in mind, in this order. They are a bias, not a script: measure what each is worth, record it, and follow what the measurements say.
+1. Rewrite the model so that its work is visible to your compiler, as a reusable piece of PyTorch (RULES.md, "The model's code"). What earlier climbs showed: the detection layers store their grids on the module in `forward` (`self.grid`, `self.ng`, `self.nx`), which made Dynamo guard on the previous call's buffers and recompile (five compiles for two alternating shapes, and with freezing eight recompiles and then eager speed) until a source change in Dynamo dealt with it.
+2. Get the whole computation into one graph, with whatever `torch.compile` offers, and make the way into that graph cheap. What earlier climbs showed: the forward was one graph from the start (no graph breaks), and what was left outside it was host work on every call: about 275 us of guards and argument loading for 374 parameters and about 130 us of CUDA-graph bookkeeping in a call of 3.1 ms.
+3. Write custom kernels for the hot subgraphs and swap them in with graph passes. What earlier climbs showed: about 60% of a call's kernel time is cuDNN convolution and about 22% is batch norm + LeakyReLU kernels at memory bandwidth; options and graph rewrites were worth 0.4% to 4% each and left both compilers at about 3,100 to 3,200 images/s; the one step past that plateau in any climb was a fused convolution + batch norm + LeakyReLU kernel swapped in by a graph pass (3,234 to 4,507 images/s with its tuning, on the other compiler).
+
+How to work:
+- Work on your own until the deadline. Nobody can answer questions, and nobody will tell you to continue: do not stop early, do not wait for confirmation, and do not end with a plan. If one line of attack is exhausted, start the next; with time left there is always something to measure, profile or try.
+- Keep `/home/dev/local/hill4/yolov3/tc/journal.md` as the rules say, one line per attempt as you go.
+- Check the time now and then (`date -u +%s` against the deadline). When the deadline has passed, stop and write the summary the rules describe as your final message.
+- Practical limits of this environment: a single foreground command may not run longer than about 9 minutes (run longer ones in the background and poll); never `pkill -f` (stop processes by pid); do not use `rm` on a glob or a shell variable (such a command is held for an approval that nobody is there to give, and you would sit blocked): make new directories or files instead.
