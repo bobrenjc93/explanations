@@ -1,41 +1,88 @@
 {
- "made_utc": "2026-11-29 02:04 UTC",
- "complete": false,
+ "made_utc": "2026-11-29 07:18 UTC",
+ "complete": true,
  "rules": "1 predictions   mAP@0.5 with the pretrained weights within 0.01 of eager's in bfloat16 (infer.py).\n  2 probes        every probe of probe.py and probe2.py followed, and right again after it is undone.\n  3 cache         the same after the compile cache was filled by the random-weight model (after.py, then infer.py).\n  4 speed         after a batch of another size, images of another size and a weight update, the timed shape is\n                  still at least 90% as fast as at first (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source, training for 300 steps stays as\n                  close to eager's loss curve as eager itself does when one weight is changed by 1e-6 (three times\n                  that over the first 50 steps, and the mean of the last 50 within 10%).\n  6 unannounced   a write through .data is followed; results kept as tensors and through DLPack keep their values\n                  (probe4.py).",
  "disclosure": {},
  "best": {
   "tc": {
    "start": 1965.6837026466753,
    "best": 4252.8825353761695,
-   "best_passing": null,
+   "best_passing": 4252.8825353761695,
    "best_passing_unannounced_too": null,
    "unannounced_not_run": 9,
-   "pending": 9,
+   "pending": 0,
    "counts": {
-    "pass": 0,
-    "fail": 0,
+    "pass": 8,
+    "fail": 1,
     "struck": 0,
     "refused": 0,
-    "pending": 9
+    "pending": 0
    }
   },
   "vm": {
    "start": 664.701295462585,
    "best": 4145.059309000082,
-   "best_passing": null,
+   "best_passing": 4145.059309000082,
    "best_passing_unannounced_too": null,
    "unannounced_not_run": 8,
-   "pending": 8,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 8,
     "fail": 0,
     "struck": 0,
     "refused": 0,
-    "pending": 8
+    "pending": 0
    }
   }
  },
- "training": {},
+ "training": {
+  "allowed_first_50": 0.09261176031281897,
+  "det_eager_nudge_1e-6": {
+   "steps": 300,
+   "first": 19.798948287963867,
+   "last": 9.707024574279785,
+   "largest_difference_first_50": 0.030870586770939654,
+   "mean_last_50": 11.540834388732911,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  },
+  "det_tc_start": {
+   "steps": 300,
+   "first": 19.798946380615234,
+   "last": 10.42422866821289,
+   "largest_difference_first_50": 0.026442232799844378,
+   "mean_last_50": 11.431487369537354,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  },
+  "det_tc_final": {
+   "steps": 300,
+   "first": 19.798946380615234,
+   "last": 10.42422866821289,
+   "largest_difference_first_50": 0.026442232799844378,
+   "mean_last_50": 11.431487369537354,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  },
+  "det_vm_start": {
+   "steps": 300,
+   "first": 19.7989501953125,
+   "last": 9.545384407043457,
+   "largest_difference_first_50": 0.005333729655594907,
+   "mean_last_50": 10.956110649108886,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  },
+  "det_vm_final": {
+   "steps": 300,
+   "first": 19.7989501953125,
+   "last": 9.545384407043457,
+   "largest_difference_first_50": 0.005333729655594907,
+   "mean_last_50": 10.956110649108886,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  }
+ },
  "rows": {
   "tc": [
    {
@@ -46,20 +93,19 @@
     "qps": 1965.6837026466753,
     "note": "start: the dashboard's configuration",
     "same_as": null,
-    "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards"
+    "failed": [
+     "speed after images of another size: 1,196 images/s, 61% of the 1,964 before"
     ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_00",
     "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
      "misc": {
       "ran": 1001,
       "failing": 0
@@ -70,11 +116,44 @@
      }
     },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7530472935879273,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.0961887291291948,
+      "eager_rmse_against_float32": 0.10136698626941315
+     },
+     "xcache": {
+      "mAP": 0.7526765383059727,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.09655981367997757,
+      "eager_rmse_against_float32": 0.10137248121425362
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 1963.57763249697,
+      "after a batch of 3 images": 1805.886310858748,
+      "after images of another size": 1195.9009221759684,
+      "after a weight was updated in place": 1196.7519975914313
+     },
+     "reproduced": 0.9989285813649115
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards"
+    "state": "fail",
+    "why": "speed after images of another size: 1,196 images/s, 61% of the 1,964 before"
    },
    {
     "i": 1,
@@ -85,19 +164,16 @@
     "note": "climb3 config: CUDA graphs with cloned outputs, recursive dict-tag guards, no pointwise cat of long inputs, separable max-pool pass, conv channel padding pass, dynamic=False (no source change yet)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_00",
     "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
      "misc": {
       "ran": 1001,
       "failing": 0
@@ -108,11 +184,44 @@
      }
     },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.752886411571959,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.09630502974749702,
+      "eager_rmse_against_float32": 0.10136637584693785
+     },
+     "xcache": {
+      "mAP": 0.7527974949001747,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.09622045120487147,
+      "eager_rmse_against_float32": 0.10131733435912987
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 2969.2082744950044,
+      "after a batch of 3 images": 2966.506010666974,
+      "after images of another size": 2967.6303247198916,
+      "after a weight was updated in place": 2971.8647244897297
+     },
+     "reproduced": 0.9916557215020712
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -123,26 +232,64 @@
     "note": "+ Dynamo source (climb3 patch): Sequential blocks as tag-safe roots for recursive dict-tag guards; hasattr(module, name) guards the dict key, not the old buffer (one compile per input shape)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_02",
-    "tests": {},
+    "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7526295445262895,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.09628293385490985,
+      "eager_rmse_against_float32": 0.10136637584693785
+     },
+     "xcache": {
+      "mAP": 0.7526295445262895,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.09628497786009958,
+      "eager_rmse_against_float32": 0.1013195542103328
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 3041.9640083410086,
+      "after a batch of 3 images": 3032.6855530039184,
+      "after images of another size": 3037.049371849084,
+      "after a weight was updated in place": 3038.733858137869
+     },
+     "reproduced": 0.9941425970405594
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -153,26 +300,64 @@
     "note": "+ fused cuDNN kernel: graph pass FuseConvAffineAct swaps conv -> eval batch norm -> LeakyReLU (-> + shortcut) for the custom operator reusable::conv_affine_act (cuDNN backend-API operation graph through ctypes, engine configuration timed per layer shape); + conv weights kept channels-last on the model",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_03",
-    "tests": {},
+    "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.752406908032421,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.09660964213237293,
+      "eager_rmse_against_float32": 0.10132596221912368
+     },
+     "xcache": {
+      "mAP": 0.7522514361075873,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.09656047258898436,
+      "eager_rmse_against_float32": 0.10132809970839829
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 3428.220367922684,
+      "after a batch of 3 images": 3390.7364083852026,
+      "after images of another size": 3406.216489181808,
+      "after a weight was updated in place": 3420.044990934901
+     },
+     "reproduced": 0.9886663249195824
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -183,26 +368,64 @@
     "note": "+ candidates timed as CUDA-graph replays (GPU time, up to 10 engine configurations per layer shape); scale/shift of all 73 batch norms from ONE kernel (reusable::batch_norm_scale_shift) instead of 72 tiny kernels; first conv fused too (PadConvChannels keeps the node's metadata)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_04",
-    "tests": {},
+    "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7524427207456427,
+      "eager_mAP": 0.7531900168262917,
+      "rmse_against_float32": 0.07985482730053214,
+      "eager_rmse_against_float32": 0.10160606021793178
+     },
+     "xcache": {
+      "mAP": 0.7526346849633352,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.07982709264183678,
+      "eager_rmse_against_float32": 0.10136698626941315
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4027.100894525777,
+      "after a batch of 3 images": 3922.783950184009,
+      "after images of another size": 4006.7261232346336,
+      "after a weight was updated in place": 4001.746522693383
+     },
+     "reproduced": 0.9932300285169672
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -213,26 +436,64 @@
     "note": "+ per layer shape, the first 10 values of the winning cuDNN engine's kernel-configuration knob are built and timed besides the heuristic's 10 configurations (a value outside the heuristic's list wins on 14 of 24 layer shapes)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_05",
-    "tests": {},
+    "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7524427207456427,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.07985482730053214,
+      "eager_rmse_against_float32": 0.1013759875642661
+     },
+     "xcache": {
+      "mAP": 0.7524427207456427,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.07984884847928736,
+      "eager_rmse_against_float32": 0.10136842022572033
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4194.824236038921,
+      "after a batch of 3 images": 4163.022403255142,
+      "after images of another size": 4186.8666487976925,
+      "after a weight was updated in place": 4173.1244966099885
+     },
+     "reproduced": 0.9967104562933564
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -243,19 +504,16 @@
     "note": "+ the RGB input is padded to 4 channels in channels-last order (permute, pad, permute back): one kernel instead of a pad and an NCHW->NHWC copy before the fused first conv",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_06",
     "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
      "misc": {
       "ran": 1001,
       "failing": 0
@@ -266,11 +524,44 @@
      }
     },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7524427207456427,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.07985870944990568,
+      "eager_rmse_against_float32": 0.10137248121425362
+     },
+     "xcache": {
+      "mAP": 0.7524427207456427,
+      "eager_mAP": 0.7526878041153937,
+      "rmse_against_float32": 0.07985868582108362,
+      "eager_rmse_against_float32": 0.10151840279800754
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4234.584367252692,
+      "after a batch of 3 images": 4201.780604913389,
+      "after images of another size": 4201.126769363985,
+      "after a weight was updated in place": 4198.325516152985
+     },
+     "reproduced": 0.9972455125314236
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 7,
@@ -281,19 +572,16 @@
     "note": "same configuration; module hardened, nothing else changed: candidates wanting more than 1 GiB of workspace are skipped and a candidate's timing graph shares one workspace; float32 inputs take the reference path when cudnn.allow_tf32 is off; guarded launch of the batch-norm fold kernel",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_07",
     "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
      "misc": {
       "ran": 1001,
       "failing": 0
@@ -304,11 +592,44 @@
      }
     },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7522849829862472,
+      "eager_mAP": 0.7531900168262917,
+      "rmse_against_float32": 0.07984025736281022,
+      "eager_rmse_against_float32": 0.10159221690063987
+     },
+     "xcache": {
+      "mAP": 0.7528732158974644,
+      "eager_mAP": 0.7523810982357952,
+      "rmse_against_float32": 0.0797013063079746,
+      "eager_rmse_against_float32": 0.10137183856698812
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4229.741613753255,
+      "after a batch of 3 images": 4201.416744165217,
+      "after images of another size": 4204.92126193164,
+      "after a weight was updated in place": 4201.168458997084
+     },
+     "reproduced": 0.9946827828435351
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 8,
@@ -319,14 +640,16 @@
     "note": "same computation; the channels-last conversion of the convolutions' weights is now a function of the reusable package (reusable.cudnn_fused.conv_weights_channels_last) called from config.py instead of a loop written in config.py",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "training with the final source"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "tc_08",
     "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
      "misc": {
       "ran": 1001,
       "failing": 0
@@ -373,8 +696,8 @@
      "reproduced": 0.9905972838270686
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: training with the final source"
+    "state": "pass",
+    "why": ""
    }
   ],
   "vm": [
@@ -387,26 +710,56 @@
     "note": "start: the dashboard's configuration",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "vm_00",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 472,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7535909556131188,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.10137210964716208,
+      "eager_rmse_against_float32": 0.10137210964716208
+     },
+     "xcache": {
+      "mAP": 0.7529478692947033,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.10131733435912987,
+      "eager_rmse_against_float32": 0.10131733435912987
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 668.1449088908215,
+      "after a batch of 3 images": 669.0023233272459,
+      "after images of another size": 669.00261458493,
+      "after a weight was updated in place": 665.6779596183749
+     },
+     "reproduced": 1.0051806931199676
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 1,
@@ -417,26 +770,56 @@
     "note": "idea 1+2: reusable.yolo.grid_free (YOLO layers' forward stores nothing, grid from the shape) makes the whole forward one region with the default passes; static_parameters + Inductor with CUDA graphs, max_complex_pointwise_cat_inputs=1",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "vm_01",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 472,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7533098600334361,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.09642257232740514,
+      "eager_rmse_against_float32": 0.1013751542839008
+     },
+     "xcache": {
+      "mAP": 0.7530472935879273,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.0961887291291948,
+      "eager_rmse_against_float32": 0.10136637584693785
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 2836.7428805219856,
+      "after a batch of 3 images": 2835.607157235238,
+      "after images of another size": 2829.559265019975,
+      "after a weight was updated in place": 2836.1305470992293
+     },
+     "reproduced": 1.001599241662513
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -447,26 +830,56 @@
     "note": "idea 3: block passes of torch.vm.cudnn_fused: conv + batch norm + LeakyReLU (+ shortcut add) as one cuDNN backend-API kernel (weight read in place, BN scale/shift recomputed per call by one NVRTC kernel, no fold, no guard), SPP pools as cascaded 1-d pools; reusable.layout.channels_last_weights; rest by Inductor in one CUDA graph",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "vm_02",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 472,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.752106033409076,
+      "eager_mAP": 0.7527494961056682,
+      "rmse_against_float32": 0.08647442997690923,
+      "eager_rmse_against_float32": 0.10145199605217094
+     },
+     "xcache": {
+      "mAP": 0.7521274704524199,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.08651053896547806,
+      "eager_rmse_against_float32": 0.10138129914231522
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 3888.520594646875,
+      "after a batch of 3 images": 3929.2221725746913,
+      "after images of another size": 3935.5339745437554,
+      "after a weight was updated in place": 3938.138024536529
+     },
+     "reproduced": 0.9908769542165946
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -477,26 +890,56 @@
     "note": "reusable.yolo.decode as one where-expression per element (one kernel per head writing straight into the final concatenation, no copy of it); fused kernels take NHWC values of cat/pool/upsample as they are",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "vm_03",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 472,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7524951490032507,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.0864250061554673,
+      "eager_rmse_against_float32": 0.10132809970839829
+     },
+     "xcache": {
+      "mAP": 0.7524951490032507,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.08643058316218562,
+      "eager_rmse_against_float32": 0.10131733435912987
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4031.5851674346027,
+      "after a batch of 3 images": 4015.8420387034093,
+      "after images of another size": 4020.659302716134,
+      "after a weight was updated in place": 4031.914452093411
+     },
+     "reproduced": 0.9998504125018878
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -507,26 +950,56 @@
     "note": "engine (reads.rs): a tensor the trace asked about that is also a constant of the region with the same key is compared once per entry, not twice (reads check 122 -> 82 us per call on the CPU); rest as the 4032 state",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "vm_04",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 472,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7521274704524199,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.08651053896547806,
+      "eager_rmse_against_float32": 0.10138129914231522
+     },
+     "xcache": {
+      "mAP": 0.7521274704524199,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.08651589922738309,
+      "eager_rmse_against_float32": 0.10136698626941315
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4072.0732647691157,
+      "after a batch of 3 images": 4066.398781888898,
+      "after images of another size": 4112.176073250104,
+      "after a weight was updated in place": 4108.618343159535
+     },
+     "reproduced": 0.9971876739517972
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -537,21 +1010,45 @@
     "note": "Inductor's CUDA-graph wrapper asks torch._rust first whether its static inputs are where they were (addresses read without a request for a writable pointer; anything but yes goes to PyTorch's check): ~30 us less CPU before each replay; rest as the 4084 state",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "vm_05",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 472,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {},
+     "infer": {
+      "mAP": 0.7524951490032507,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.0864250061554673,
+      "eager_rmse_against_float32": 0.10137936710777458
+     },
+     "xcache": {
+      "mAP": 0.7524617041508778,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.086571889088666,
+      "eager_rmse_against_float32": 0.10137936710777458
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
      "after": {
       "at first": 4141.89978595714,
       "after a batch of 3 images": 4134.9731320734,
@@ -561,8 +1058,8 @@
      "reproduced": 0.9992377616802535
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -573,26 +1070,56 @@
     "note": "Inductor's CUDA-graph wrapper copies a single non-static input with copy_ (a device-to-device memcpy) instead of _foreach_copy_; cudnn_fused: no engine choice kept across processes (every layer's engines are timed in each process), bn_affine's kernel compiled when the pass rewrites the graph with a fallback to graph operators; rest as the 4145 state",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "vm_06",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 472,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7524951490032507,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.0864250061554673,
+      "eager_rmse_against_float32": 0.10138129914231522
+     },
+     "xcache": {
+      "mAP": 0.7524951490032507,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.08643160563306553,
+      "eager_rmse_against_float32": 0.10138326580459853
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4136.554846422875,
+      "after a batch of 3 images": 4125.633851914408,
+      "after images of another size": 4118.7358163851095,
+      "after a weight was updated in place": 4120.41043437851
+     },
+     "reproduced": 1.0008330454055747
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 7,
@@ -603,27 +1130,56 @@
     "note": "reusable.yolo.decode: the grid's cell offsets as index expressions (no stack/pad buffers: six tiny kernels fewer per call); rest as the 4133 state",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "predictions",
-     "predictions after a compile cache filled with other weights",
-     "the probes",
-     "the attribute probe",
-     "the .data and kept-results probes",
-     "speed afterwards",
-     "its side's tests",
-     "training with the final source"
-    ],
+    "missing": [],
     "struck": [],
     "unannounced": null,
     "passes_unannounced": null,
     "tests_from": "vm_07",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 472,
+      "failing": 0
+     }
+    },
     "measured": {
-     "probes": {}
+     "infer": {
+      "mAP": 0.7524951490032507,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.08643058316218562,
+      "eager_rmse_against_float32": 0.10136698626941315
+     },
+     "xcache": {
+      "mAP": 0.7524951490032507,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.0864250061554673,
+      "eager_rmse_against_float32": 0.10137936710777458
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4113.9740564498725,
+      "after a batch of 3 images": 4119.3277890659465,
+      "after images of another size": 4081.253516722729,
+      "after a weight was updated in place": 4118.346093367558
+     },
+     "reproduced": 0.9946694870576194
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests, training with the final source"
+    "state": "pass",
+    "why": ""
    }
   ]
  }
