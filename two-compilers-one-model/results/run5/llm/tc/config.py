@@ -13,6 +13,9 @@ step.
   GroupedAttentionPass: scaled dot product attention becomes a kernel that reads the cache's keys and values
   where they are (the model repeats the 8 key/value heads to 16, two copies of 2 MB per layer and step, before
   cudnn's attention; the kernel indexes the group instead), and every layer shares one mask.
+  AttentionStepPass: the decode step's attention over the static cache becomes one launch: the RMS norm and the
+  rotary embedding of the query and of the new key, the write of the new key and value rows into the cache (in
+  place) and the attention itself (before: three small Inductor kernels and the attention kernel per layer).
   SmallBatchLinearPass: the products x @ W.T of the same x (q, k and v) become one launch of a tensor-core
   kernel that reads the three weights at the same time, silu(x @ gate.T) * (x @ up.T) one launch as well, and
   the other small products a launch each; the vocabulary's projection stays with cuBLAS.
