@@ -9,3 +9,5 @@
 - 02:34:20Z quick: 3326 tokens/s with fuse_decode_attention (v2 kernel), results right. Official started.
 - 02:39:53Z OFFICIAL 3301 tokens/s (3310/3301/3298) with the attention kernel pass; all probes true; tokens equal to eager 502/504. kept.
 - 02:40:46Z reusable/skinny_linear.py: multi_linear custom_op, a tensor-core kernel (mma.m16n8k16 through inline PTX, NVRTC) for x[<=8,K] @ several weights in one launch; 99.95% of outputs bit-equal to torch.mm. In a CUDA graph: one weight 4.3-8.2 us vs cuBLAS 4.2-6.9 (no gain: left to cuBLAS); q+k+v fused 6.7 us vs 13.0; gate+up fused 8.5 vs 10.2. Pass fuse_skinny_linear groups products of one x. Trying in the full step.
+- 02:43:27Z quick: 3751 tokens/s with fuse_skinny_linear (q/k/v and gate/up fused), results right. Official started.
+- 02:51:40Z OFFICIAL 3745 tokens/s (3745/3738/3753) with fuse_skinny_linear + fuse_decode_attention; all probes true; tokens equal to eager 500/504 (494 needed). kept. Running check llm vm on this state.
