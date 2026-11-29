@@ -1401,7 +1401,7 @@ if "--no-png" not in sys.argv:
 
 # What must not be on a public page: checked over everything this update wrote (the first climb's files were public
 # already). Each pattern is written in two halves so that this file, which is published, does not contain it.
-BANNED = re.compile("|".join(a + b for a, b in (("core-", "v2"), ("are", "as/"), ("int_", "wt"), ("hf_", "[A-Za-z0-9]{8}"), ("coordi", "nator"), ("buil", "der"), ("kee", "per"),
+BANNED = re.compile("|".join(a + b for a, b in (("core-", "v2"), ("are", "as/"), ("int_", "wt"), ("(?<![A-Za-z0-9_])hf_", "[A-Za-z0-9]{30,}"), ("coordi", "nator"), ("buil", "der"), ("kee", "per"),
                                                 (r"\.hf_", "token"), (r"hill\d+_", "[a-z]"), (r"\.clau", "de/"), ("ghp_", "[A-Za-z0-9]{20}"), ("gho_", "[A-Za-z0-9]{20}"),
                                                 ("github_", "pat_"))), re.I)
 PLACES = [value for value in list(LOCAL4.values()) + list(LOCAL3.values()) if len(value) >= 6]  # what local.env names must be nowhere
