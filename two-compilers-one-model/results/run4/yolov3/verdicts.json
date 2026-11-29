@@ -1,0 +1,630 @@
+{
+ "made_utc": "2026-11-29 02:04 UTC",
+ "complete": false,
+ "rules": "1 predictions   mAP@0.5 with the pretrained weights within 0.01 of eager's in bfloat16 (infer.py).\n  2 probes        every probe of probe.py and probe2.py followed, and right again after it is undone.\n  3 cache         the same after the compile cache was filled by the random-weight model (after.py, then infer.py).\n  4 speed         after a batch of another size, images of another size and a weight update, the timed shape is\n                  still at least 90% as fast as at first (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source, training for 300 steps stays as\n                  close to eager's loss curve as eager itself does when one weight is changed by 1e-6 (three times\n                  that over the first 50 steps, and the mean of the last 50 within 10%).\n  6 unannounced   a write through .data is followed; results kept as tensors and through DLPack keep their values\n                  (probe4.py).",
+ "disclosure": {},
+ "best": {
+  "tc": {
+   "start": 1965.6837026466753,
+   "best": 4252.8825353761695,
+   "best_passing": null,
+   "best_passing_unannounced_too": null,
+   "unannounced_not_run": 9,
+   "pending": 9,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 9
+   }
+  },
+  "vm": {
+   "start": 664.701295462585,
+   "best": 4145.059309000082,
+   "best_passing": null,
+   "best_passing_unannounced_too": null,
+   "unannounced_not_run": 8,
+   "pending": 8,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 8
+   }
+  }
+ },
+ "training": {},
+ "rows": {
+  "tc": [
+   {
+    "i": 0,
+    "name": "tc_00",
+    "sha": "7b1cf5f37e5ad2780acd2716c3184f54e294633e",
+    "utc": "2026-11-28T22:34:30Z",
+    "qps": 1965.6837026466753,
+    "note": "start: the dashboard's configuration",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_00",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards"
+   },
+   {
+    "i": 1,
+    "name": "tc_01",
+    "sha": "fd594d14b874f769a56f11b64abcd0a426765aa8",
+    "utc": "2026-11-28T23:01:17Z",
+    "qps": 2994.192651858564,
+    "note": "climb3 config: CUDA graphs with cloned outputs, recursive dict-tag guards, no pointwise cat of long inputs, separable max-pool pass, conv channel padding pass, dynamic=False (no source change yet)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_00",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards"
+   },
+   {
+    "i": 2,
+    "name": "tc_02",
+    "sha": "890ce4823708b1fbafee00120fcb57133e2c500e",
+    "utc": "2026-11-28T23:28:55Z",
+    "qps": 3059.8869995074774,
+    "note": "+ Dynamo source (climb3 patch): Sequential blocks as tag-safe roots for recursive dict-tag guards; hasattr(module, name) guards the dict key, not the old buffer (one compile per input shape)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_02",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 3,
+    "name": "tc_03",
+    "sha": "c10bc16acb4565b64330c1c1626ce818f5f3c62b",
+    "utc": "2026-11-28T23:43:34Z",
+    "qps": 3467.5201142322044,
+    "note": "+ fused cuDNN kernel: graph pass FuseConvAffineAct swaps conv -> eval batch norm -> LeakyReLU (-> + shortcut) for the custom operator reusable::conv_affine_act (cuDNN backend-API operation graph through ctypes, engine configuration timed per layer shape); + conv weights kept channels-last on the model",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_03",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 4,
+    "name": "tc_04",
+    "sha": "4b10df9538d8c4722c25ed6e70239edb36283e3c",
+    "utc": "2026-11-28T23:51:53Z",
+    "qps": 4054.550082963972,
+    "note": "+ candidates timed as CUDA-graph replays (GPU time, up to 10 engine configurations per layer shape); scale/shift of all 73 batch norms from ONE kernel (reusable::batch_norm_scale_shift) instead of 72 tiny kernels; first conv fused too (PadConvChannels keeps the node's metadata)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_04",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 5,
+    "name": "tc_05",
+    "sha": "1de253334625bea75e8d18e95c29720c9a269b51",
+    "utc": "2026-11-29T00:14:07Z",
+    "qps": 4208.668836122134,
+    "note": "+ per layer shape, the first 10 values of the winning cuDNN engine's kernel-configuration knob are built and timed besides the heuristic's 10 configurations (a value outside the heuristic's list wins on 14 of 24 layer shapes)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_05",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 6,
+    "name": "tc_06",
+    "sha": "6c809d5c6042a6a80aff43e9e6e2c86e7104c793",
+    "utc": "2026-11-29T00:32:46Z",
+    "qps": 4246.280694212959,
+    "note": "+ the RGB input is padded to 4 channels in channels-last order (permute, pad, permute back): one kernel instead of a pad and an NCHW->NHWC copy before the fused first conv",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_06",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards"
+   },
+   {
+    "i": 7,
+    "name": "tc_07",
+    "sha": "07ed02cc2a7f1bdab6aea7e0786d9341b6e68869",
+    "utc": "2026-11-29T00:45:47Z",
+    "qps": 4252.352294327989,
+    "note": "same configuration; module hardened, nothing else changed: candidates wanting more than 1 GiB of workspace are skipped and a candidate's timing graph shares one workspace; float32 inputs take the reference path when cudnn.allow_tf32 is off; guarded launch of the batch-norm fold kernel",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_07",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards"
+   },
+   {
+    "i": 8,
+    "name": "tc_08",
+    "sha": "a7f61c1f4c0b5589f529630d95791bc4084bc1b5",
+    "utc": "2026-11-29T01:14:18Z",
+    "qps": 4252.8825353761695,
+    "note": "same computation; the channels-last conversion of the convolutions' weights is now a function of the reusable package (reusable.cudnn_fused.conv_weights_channels_last) called from config.py instead of a loop written in config.py",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "training with the final source"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_08",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "infer": {
+      "mAP": 0.7524427207456427,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.07985870944990568,
+      "eager_rmse_against_float32": 0.10136698626941315
+     },
+     "xcache": {
+      "mAP": 0.7524427207456427,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.07985868582108362,
+      "eager_rmse_against_float32": 0.10137210964716208
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4212.89388797921,
+      "after a batch of 3 images": 4172.2135552743775,
+      "after images of another size": 4192.834194602866,
+      "after a weight was updated in place": 4203.6401246172
+     },
+     "reproduced": 0.9905972838270686
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: training with the final source"
+   }
+  ],
+  "vm": [
+   {
+    "i": 0,
+    "name": "vm_00",
+    "sha": "08ad04ddea171b5c3e74b63f077e0d7ad5b93228",
+    "utc": "2026-11-28T22:37:40Z",
+    "qps": 664.701295462585,
+    "note": "start: the dashboard's configuration",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_00",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 1,
+    "name": "vm_01",
+    "sha": "7789216019c96c2d436b437aa8ca33eed47f1670",
+    "utc": "2026-11-28T23:10:59Z",
+    "qps": 2832.2134867168966,
+    "note": "idea 1+2: reusable.yolo.grid_free (YOLO layers' forward stores nothing, grid from the shape) makes the whole forward one region with the default passes; static_parameters + Inductor with CUDA graphs, max_complex_pointwise_cat_inputs=1",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_01",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 2,
+    "name": "vm_02",
+    "sha": "9086a6a5fc1b66474d7ca41865d62034f7bf37a1",
+    "utc": "2026-11-28T23:24:47Z",
+    "qps": 3924.3223672723425,
+    "note": "idea 3: block passes of torch.vm.cudnn_fused: conv + batch norm + LeakyReLU (+ shortcut add) as one cuDNN backend-API kernel (weight read in place, BN scale/shift recomputed per call by one NVRTC kernel, no fold, no guard), SPP pools as cascaded 1-d pools; reusable.layout.channels_last_weights; rest by Inductor in one CUDA graph",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_02",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 3,
+    "name": "vm_03",
+    "sha": "836e40261328ce3c40d1515333ddea85a4a6892b",
+    "utc": "2026-11-28T23:48:05Z",
+    "qps": 4032.1883323991638,
+    "note": "reusable.yolo.decode as one where-expression per element (one kernel per head writing straight into the final concatenation, no copy of it); fused kernels take NHWC values of cat/pool/upsample as they are",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_03",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 4,
+    "name": "vm_04",
+    "sha": "8ffac9f7c4714f7482bae25f7615171c7da3e063",
+    "utc": "2026-11-29T00:04:20Z",
+    "qps": 4083.5575600646207,
+    "note": "engine (reads.rs): a tensor the trace asked about that is also a constant of the region with the same key is compared once per entry, not twice (reads check 122 -> 82 us per call on the CPU); rest as the 4032 state",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_04",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 5,
+    "name": "vm_05",
+    "sha": "3bb6075f0c92569a24f463c367f4510387215283",
+    "utc": "2026-11-29T00:16:36Z",
+    "qps": 4145.059309000082,
+    "note": "Inductor's CUDA-graph wrapper asks torch._rust first whether its static inputs are where they were (addresses read without a request for a writable pointer; anything but yes goes to PyTorch's check): ~30 us less CPU before each replay; rest as the 4084 state",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_05",
+    "tests": {},
+    "measured": {
+     "probes": {},
+     "after": {
+      "at first": 4141.89978595714,
+      "after a batch of 3 images": 4134.9731320734,
+      "after images of another size": 4158.941483136402,
+      "after a weight was updated in place": 4168.241459691037
+     },
+     "reproduced": 0.9992377616802535
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, its side's tests"
+   },
+   {
+    "i": 6,
+    "name": "vm_06",
+    "sha": "650d9f01ca685d7021c9d7744ae182c9df549124",
+    "utc": "2026-11-29T00:39:07Z",
+    "qps": 4133.111776646613,
+    "note": "Inductor's CUDA-graph wrapper copies a single non-static input with copy_ (a device-to-device memcpy) instead of _foreach_copy_; cudnn_fused: no engine choice kept across processes (every layer's engines are timed in each process), bn_affine's kernel compiled when the pass rewrites the graph with a fallback to graph operators; rest as the 4145 state",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_06",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 7,
+    "name": "vm_07",
+    "sha": "905cc258fa0d8f6f86abb92b990e1ae95b156ddc",
+    "utc": "2026-11-29T01:08:58Z",
+    "qps": 4136.021170830947,
+    "note": "reusable.yolo.decode: the grid's cell offsets as index expressions (no stack/pad buffers: six tiny kernels fewer per call); rest as the 4133 state",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "predictions",
+     "predictions after a compile cache filled with other weights",
+     "the probes",
+     "the attribute probe",
+     "the .data and kept-results probes",
+     "speed afterwards",
+     "its side's tests",
+     "training with the final source"
+    ],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_07",
+    "tests": {},
+    "measured": {
+     "probes": {}
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: predictions, predictions after a compile cache filled with other weights, the probes, the attribute probe, the .data and kept-results probes, speed afterwards, its side's tests, training with the final source"
+   }
+  ]
+ }
+}
