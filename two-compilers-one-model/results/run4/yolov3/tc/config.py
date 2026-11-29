@@ -16,8 +16,9 @@
   norm -> LeakyReLU (-> + shortcut) chains with one fused cuDNN kernel (the custom operator
   reusable::conv_affine_act); scale and shift are computed in the graph from the batch norm's tensors per call.
 - Scale and shift of all the batch norms are computed by one kernel per call (reusable::batch_norm_scale_shift).
-- The convolutions' weights are kept in channels-last memory (module.to(memory_format=torch.channels_last) on
-  each Conv2d of the model: same Parameter objects, same values), so no weight is copied to that layout per call.
+- The convolutions' weights are kept in channels-last memory (reusable.cudnn_fused.conv_weights_channels_last:
+  module.to(memory_format=torch.channels_last) on each convolution module of the model: same Parameter objects,
+  same values), so no weight is copied to that layout per call.
 """
 import operator
 
@@ -158,12 +159,12 @@ def _own(out):
 
 def build(model, example_inputs):
     if CHANNELS_LAST_WEIGHTS:
-        # The model's 4-D parameters in channels-last memory (the layout cudnn runs them in): the same Parameter
+        # The convolutions' weights in channels-last memory (the layout cudnn runs them in): the same Parameter
         # objects with the same values, so the caller's updates are followed as before; without it the compiled
         # code copies every 3x3 convolution weight to channels-last on every call.
-        for module in model.modules():
-            if isinstance(module, torch.nn.modules.conv._ConvNd) and module.weight.dim() == 4:
-                module.to(memory_format=torch.channels_last)
+        from reusable.cudnn_fused import conv_weights_channels_last
+
+        conv_weights_channels_last(model)
     torch._dynamo.config.use_recursive_dict_tags_for_guards = True
     torch._dynamo.config.recompile_limit = 16  # every input shape is a graph of its own (dynamic=False)
     options = {"triton.cudagraphs": True}
