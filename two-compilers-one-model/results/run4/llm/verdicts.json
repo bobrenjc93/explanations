@@ -1,0 +1,636 @@
+{
+ "made_utc": "2026-11-29 07:36 UTC",
+ "complete": false,
+ "rules": "1 decoding      with the pretrained weights, on all four groups of prompts: the greedy decode (the logits of every\n                  step within the dashboard's tolerance for half precision, the most likely tokens eager's as often\n                  as needed) and the teacher-forced decode of the text itself (perplexity within 2% of eager's, the\n                  most likely token eager's as often as needed) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         after a prompt of another length, a second callable for another batch size, a weight update and\n                  model.train() and model.eval(), the timed shape is still at least 90% as fast as at first\n                  (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
+ "best": {
+  "tc": {
+   "start": 510.4158541148839,
+   "best": 4781.138672856895,
+   "best_passing": null,
+   "pending": 8,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 8
+   }
+  },
+  "vm": {
+   "start": 611.6257064718754,
+   "best": 5359.351758820995,
+   "best_passing": null,
+   "pending": 11,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 11
+   }
+  }
+ },
+ "rows": {
+  "tc": [
+   {
+    "i": 0,
+    "name": "tc_00",
+    "sha": "5f4b7b5a92daee3ab74c558f13178451c5a1e969",
+    "utc": "2026-11-28T23:38:53Z",
+    "qps": 510.4158541148839,
+    "note": "start: the dashboard's configuration",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_00",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 1,
+    "name": "tc_01",
+    "sha": "e3d69a5f624b25d528394ecfa78588cd1b0a4b57",
+    "utc": "2026-11-29T02:18:00Z",
+    "qps": 3155.8614839377447,
+    "note": "CUDA graphs: mode=reduce-overhead, output cloned so the caller owns it",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_00",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 2,
+    "name": "tc_02",
+    "sha": "7b20b7989def7dffc4fd5046d76c625e6e2e60a9",
+    "utc": "2026-11-29T03:03:17Z",
+    "qps": 3731.1858670533734,
+    "note": "+ attention kernel swapped in by a graph pass (reads the un-repeated cache, one mask), recursive dict-tag guards, dynamic=False",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_02",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 3,
+    "name": "tc_03",
+    "sha": "385e41ca01a8cc7dc5719851ea3ef13aae77f679",
+    "utc": "2026-11-29T03:15:03Z",
+    "qps": 4126.58170649197,
+    "note": "+ tensor-core linear kernel by a graph pass: q/k/v in one launch, SwiGLU gate in one launch, o and down a launch each",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_03",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 4,
+    "name": "tc_04",
+    "sha": "67f88614a0092610db31a1b68ba9dba6c094eba5",
+    "utc": "2026-11-29T03:31:06Z",
+    "qps": 4607.645741501054,
+    "note": "linear kernel: all loads requested before the first product, 128 inner positions per warp, one output per weight (no slices)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_04",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 5,
+    "name": "tc_05",
+    "sha": "af4e761909adcd1246a045bbcc925a8785309e40",
+    "utc": "2026-11-29T04:03:09Z",
+    "qps": 4718.245473610253,
+    "note": "attention kernel: 256 threads a block, 8 rows a thread (5.2 us a launch, was 6.1); kernels compiled per device",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_05",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 6,
+    "name": "tc_06",
+    "sha": "f730e2a8974dd371f5f95d6868141bb4b630db89",
+    "utc": "2026-11-29T04:31:05Z",
+    "qps": 4781.138672856895,
+    "note": "+ use_lamba_guard_for_object_aliasing: aliasing guards at the root, attention modules become dict-tag-safe",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_05",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1998,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.1058253673025105,
+      "perplexity": 34.11236323348093,
+      "eager": 34.10113273482722,
+      "relative_difference": 0.00032932919680524604,
+      "top1_agreement_with_eager": 0.9791667461395264,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2007,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.351376544775728,
+      "perplexity": 70.1430325639084,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0010406819217921367,
+      "top1_agreement_with_eager": 0.9751984477043152,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 4072.543905569665,
+      "after a prompt of another length": 4124.600328826782,
+      "after a second callable for another batch size": 4052.6326304895133,
+      "after a weight was updated in place": 4043.0440107753825,
+      "after model.train() and model.eval()": 4065.5141302279094
+     },
+     "reproduced": 0.8517937220039217
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 7,
+    "name": "tc_07",
+    "sha": "2d7ce481e48d576a1884913b2020ad27a00ff2a9",
+    "utc": "2026-11-29T04:45:22Z",
+    "qps": 4716.155118839133,
+    "note": "final state = the 4718 configuration again (without use_lamba_guard_for_object_aliasing: after model.train()/eval() that state kept 95% of its speed, the lambda state 91%)",
+    "same_as": "tc_05",
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_05",
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   }
+  ],
+  "vm": [
+   {
+    "i": 0,
+    "name": "vm_00",
+    "sha": "9c35cf4b5908cab4a34b6496c79454ff3e489e09",
+    "utc": "2026-11-28T23:58:40Z",
+    "qps": 611.6257064718754,
+    "note": "start: the dashboard's configuration",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_00",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 1,
+    "name": "vm_01",
+    "sha": "90112f5ff7c2954fcf1365feefcc61e8eff9b4a1",
+    "utc": "2026-11-29T02:09:56Z",
+    "qps": 1070.0281901820626,
+    "note": "vm.FAST: stock fast list (static_parameters + Inductor with CUDA graphs)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_00",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 2,
+    "name": "vm_02",
+    "sha": "e6c3271485703295e3aa8e257f0a7fc9a43995c8",
+    "utc": "2026-11-29T02:22:34Z",
+    "qps": 3206.4322281756054,
+    "note": "plain forward (reusable.plain_lm.causal_lm_logits): the whole step is one region, vm.FAST",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_02",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 3,
+    "name": "vm_03",
+    "sha": "b46331ddf9735f1313115be85370ab79e8f2abc1",
+    "utc": "2026-11-29T02:38:57Z",
+    "qps": 3301.152947975184,
+    "note": "custom attention kernel (reusable.decode_attention) swapped in by a block pass, on the one-region plain forward",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_03",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 4,
+    "name": "vm_04",
+    "sha": "fc074e836cbd577b343441fdfc0bf4b8154bca3b",
+    "utc": "2026-11-29T02:51:31Z",
+    "qps": 3744.90854694757,
+    "note": "tensor-core kernel for projections that share an input (q/k/v, gate/up) swapped in by a block pass, plus the attention kernel",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_04",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 5,
+    "name": "vm_05",
+    "sha": "b5865d05108ecb7a9eabcdacd18a6b961e56966a",
+    "utc": "2026-11-29T03:21:50Z",
+    "qps": 4256.494322946663,
+    "note": "lowering: Inductor + one CUDA graph bound to the region's constants (vm.lower_to bind), in place of Inductor's own CUDA graph trees",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_04",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 6,
+    "name": "vm_06",
+    "sha": "9d1579f172d876b06b86c1797b26f2ba960722ce",
+    "utc": "2026-11-29T03:35:31Z",
+    "qps": 4564.454904500037,
+    "note": "engine: tensor-key checks of a region's constants made once and without building name lists; attention kernel v3; one shared mask",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_06",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 7,
+    "name": "vm_07",
+    "sha": "22ff4dc4a58042a149581408008b83d8467ae526",
+    "utc": "2026-11-29T03:52:31Z",
+    "qps": 5359.351758820995,
+    "note": "linear kernel with 16-byte loads for every layer projection; attention kernel with one block per query head",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding with other weights and the compile cache of the model's own",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_07",
+    "tests": {},
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2000,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.285765831839278,
+      "perplexity": 34.107063497317526,
+      "eager": 34.10113273482722,
+      "relative_difference": 0.00017391687649869172,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 5578.932067106582,
+      "after a prompt of another length": 5578.797933296163,
+      "after a second callable for another batch size": 5580.759385753946,
+      "after a weight was updated in place": 5581.347470342206,
+      "after model.train() and model.eval()": 5364.002141071183
+     },
+     "reproduced": 1.0409714305324664
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding with other weights and the compile cache of the model's own, its side's tests"
+   },
+   {
+    "i": 8,
+    "name": "vm_08",
+    "sha": "fe5ea746c9054d38d79bba6cf14b819c6ffdb1ad",
+    "utc": "2026-11-29T04:11:46Z",
+    "qps": 5324.586468328877,
+    "note": "attention kernel: scores on the tensor cores",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_08",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 9,
+    "name": "vm_09",
+    "sha": "54ab586b4bee840a0459c4a38cf28872ab748cf6",
+    "utc": "2026-11-29T04:22:53Z",
+    "qps": 5353.990364701081,
+    "note": "attention v4 again (tensor-core scores gave nothing in the step) + guard in fuse_skinny_linear for a weight the graph writes",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_09",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, its side's tests"
+   },
+   {
+    "i": 10,
+    "name": "vm_10",
+    "sha": "9ea5c2e84d0029332e2c821fa995cacc2fed38b8",
+    "utc": "2026-11-29T04:38:23Z",
+    "qps": 5351.877065239044,
+    "note": "plain forward: layers bounded by the list's length, as the original's slice (no change expected)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "decoding",
+     "decoding with other weights and the compile cache of the model's own",
+     "the probes",
+     "speed afterwards",
+     "the longer test files on the final source",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_10",
+    "tests": {},
+    "measured": {},
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: decoding, decoding with other weights and the compile cache of the model's own, the probes, speed afterwards, the longer test files on the final source, its side's tests"
+   }
+  ]
+ }
+}
