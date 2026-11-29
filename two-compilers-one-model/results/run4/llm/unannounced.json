@@ -1,0 +1,191 @@
+{
+ "task": "llm",
+ "probes": [
+  "a forward hook that triples an MLP's output, registered then removed",
+  "the activation of an MLP in the middle replaced by a Tanh module",
+  "lm_head.weight replaced by a new Parameter (untied from the embedding)",
+  "load_state_dict of a perturbed state (every normalization weight * 1.1)",
+  "a projection's weight bound anew through .data = ...",
+  "the caller edits the cache between calls (keys zeroed, values changed at 48 cached positions of 4 layers)",
+  "the caller moves the cache's position back by 10 slots between calls",
+  "the caller zeroes the returned logits; the next calls are right",
+  "the input tensor edited in place between calls, and a strided view as the input",
+  "called with gradients enabled",
+  "model.requires_grad_(False), then back"
+ ],
+ "rows": {
+  "tc": [
+   {
+    "name": "tc_00",
+    "sha": "5f4b7b5a92daee3ab74c558f13178451c5a1e969",
+    "same_as": null,
+    "qps": 510.4158541148839,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that triples an MLP's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_01",
+    "sha": "e3d69a5f624b25d528394ecfa78588cd1b0a4b57",
+    "same_as": null,
+    "qps": 3155.8614839377447,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that triples an MLP's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_02",
+    "sha": "7b20b7989def7dffc4fd5046d76c625e6e2e60a9",
+    "same_as": null,
+    "qps": 3731.1858670533734,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that triples an MLP's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_03",
+    "sha": "385e41ca01a8cc7dc5719851ea3ef13aae77f679",
+    "same_as": null,
+    "qps": 4126.58170649197,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that triples an MLP's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_04",
+    "sha": "67f88614a0092610db31a1b68ba9dba6c094eba5",
+    "same_as": null,
+    "qps": 4607.645741501054,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that triples an MLP's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_05",
+    "sha": "af4e761909adcd1246a045bbcc925a8785309e40",
+    "same_as": null,
+    "qps": 4718.245473610253,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that triples an MLP's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_06",
+    "sha": "f730e2a8974dd371f5f95d6868141bb4b630db89",
+    "same_as": null,
+    "qps": 4781.138672856895,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that triples an MLP's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_07",
+    "sha": "2d7ce481e48d576a1884913b2020ad27a00ff2a9",
+    "same_as": "tc_05",
+    "qps": 4716.155118839133,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that triples an MLP's output, registered then removed"
+    ]
+   }
+  ],
+  "vm": [
+   {
+    "name": "vm_00",
+    "sha": "9c35cf4b5908cab4a34b6496c79454ff3e489e09",
+    "same_as": null,
+    "qps": 611.6257064718754,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_01",
+    "sha": "90112f5ff7c2954fcf1365feefcc61e8eff9b4a1",
+    "same_as": null,
+    "qps": 1070.0281901820626,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_02",
+    "sha": "e6c3271485703295e3aa8e257f0a7fc9a43995c8",
+    "same_as": null,
+    "qps": 3206.4322281756054,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_03",
+    "sha": "b46331ddf9735f1313115be85370ab79e8f2abc1",
+    "same_as": null,
+    "qps": 3301.152947975184,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_04",
+    "sha": "fc074e836cbd577b343441fdfc0bf4b8154bca3b",
+    "same_as": null,
+    "qps": 3744.90854694757,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_05",
+    "sha": "b5865d05108ecb7a9eabcdacd18a6b961e56966a",
+    "same_as": null,
+    "qps": 4256.494322946663,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_06",
+    "sha": "9d1579f172d876b06b86c1797b26f2ba960722ce",
+    "same_as": null,
+    "qps": 4564.454904500037,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_07",
+    "sha": "22ff4dc4a58042a149581408008b83d8467ae526",
+    "same_as": null,
+    "qps": 5359.351758820995,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_08",
+    "sha": "fe5ea746c9054d38d79bba6cf14b819c6ffdb1ad",
+    "same_as": null,
+    "qps": 5324.586468328877,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_09",
+    "sha": "54ab586b4bee840a0459c4a38cf28872ab748cf6",
+    "same_as": null,
+    "qps": 5353.990364701081,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_10",
+    "sha": "9ea5c2e84d0029332e2c821fa995cacc2fed38b8",
+    "same_as": null,
+    "qps": 5351.877065239044,
+    "ran": true,
+    "not_followed": []
+   }
+  ]
+ },
+ "note": "Probes that were not announced to either side, run on every recorded state after the deadline. They inform; they decide nothing."
+}
