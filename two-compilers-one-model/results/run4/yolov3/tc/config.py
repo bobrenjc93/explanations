@@ -126,7 +126,11 @@ class PadConvChannels(CustomGraphPass):
             with graph.inserting_before(node):
                 new_x, new_w, new_bias = x, w, bias
                 if pad_in:
-                    new_x = graph.call_function(aten.constant_pad_nd.default, (x, [0, 0, 0, 0, 0, pad_in], 0.0))
+                    # The padded copy is made in channels-last order (permute, pad the last dimension, permute
+                    # back): one kernel writes it in the memory layout the convolution takes it in.
+                    nhwc = graph.call_function(aten.permute.default, (x, [0, 2, 3, 1]))
+                    padded = graph.call_function(aten.constant_pad_nd.default, (nhwc, [0, pad_in], 0.0))
+                    new_x = graph.call_function(aten.permute.default, (padded, [0, 3, 1, 2]))
                     new_w = graph.call_function(aten.constant_pad_nd.default, (w, [0, 0, 0, 0, 0, pad_in], 0.0))
                 if pad_out:
                     new_w = graph.call_function(aten.constant_pad_nd.default, (new_w, [0, 0, 0, 0, 0, 0, 0, pad_out], 0.0))

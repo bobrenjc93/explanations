@@ -59,7 +59,7 @@ batch 4, in the same process); the timed shape again. A row that fails one of th
    of the text itself: the perplexity of the 63 predicted tokens per window within 2% of eager's, the most likely
    token eager's as often as needed.
 2. What the callable still follows once it is warm, each against eager: weights updated in place (the last
-   normalization, a query projection and a normalization in the middle, the embedding of one token); a projection
+   normalization, an attention's output projection and a normalization in the middle, the embedding of one token); a projection
    written through `.data`; a parameter replaced by a new one; attributes of modules that are not tensors edited
    (the scaling of an attention, the epsilon of a normalization); `model.train()` and back; prompts of 24 and of
    100 tokens; the cache put back after another number of new tokens; a result kept across later calls, as a
@@ -84,10 +84,10 @@ itself). The scripts are in `/home/dev/local/hill4/llm/acc/` (you may read them;
   `scaled_dot_product_attention`, 28 `silu`.
 - The start configurations (the rows above): `torch.compile` in its default mode 510 tokens/s (15.7 ms per step)
   and `torch.vm` with Inductor behind its default passes 612 (13.1 ms per step): close to each other, and both
-  far below the next line. One more observation, not
-  explained: the three processes of `torch.compile`'s row found its compile cache filled (first call 6 s) and
-  measured 516, 510 and 493; one earlier process that compiled afresh (first call 50 s) measured 591, with the
-  same eager speed. `torch.vm` measured the same both ways (618 afresh, 612).
+  far below the next line.
+- `torch.compile`'s start number depends on its compile state (measured, not explained): 591 tokens/s compiled
+  afresh against 510 from a filled compile cache; 543, then 939 after a second callable was built for another
+  batch size. (`torch.vm`: 618 afresh, 612 from a filled cache.)
 - `torch.vm`'s stock fast list (`vm.FAST`: the default passes, then Inductor with CUDA graphs that read the
   weights in place): 1,046 tokens/s in this harness, 7.6 ms per step, every probe of `measure` true. With it a
   step runs 32 regions, and every operator of the step is in one of them: the body of the loop over the 28
