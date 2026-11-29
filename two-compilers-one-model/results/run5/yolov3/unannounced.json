@@ -1,0 +1,178 @@
+{
+ "task": "yolov3",
+ "probes": [
+  "a forward hook that halves a convolution's output, registered then removed",
+  "eps of a batch norm in the middle set to 0.5",
+  "running variance of a batch norm replaced by a new tensor",
+  "a convolution's weight bound anew through .data = ...",
+  "load_state_dict of a perturbed state",
+  "a LeakyReLU module replaced by a new one with slope 0.4",
+  "the caller zeroes every returned tensor; the next calls are right",
+  "the input tensor edited in place between calls",
+  "a strided view and a channels-last tensor as the input",
+  "called with gradients enabled and under inference_mode",
+  "a second model with other weights built in the same process, calls interleaved",
+  "model.float() with float32 inputs, then back to bfloat16"
+ ],
+ "rows": {
+  "tc": [
+   {
+    "name": "tc_00",
+    "sha": "954be3afeaaee1ae25be33c74b6f4ed97f974681",
+    "same_as": null,
+    "qps": 2028.1708708814458,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves a convolution's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_01",
+    "sha": "35cf145a36be0852a26779c093e5537345f01b64",
+    "same_as": null,
+    "qps": 4253.876223555535,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves a convolution's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_02",
+    "sha": "4ed92a0ec35ce842ba493a671fd8e9be77bf683b",
+    "same_as": null,
+    "qps": 4212.415907474674,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves a convolution's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_03",
+    "sha": "64ce8619e4b4fa43c92a0745d36fd8285509c761",
+    "same_as": null,
+    "qps": 4721.295382498933,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves a convolution's output, registered then removed"
+    ]
+   },
+   {
+    "name": "tc_04",
+    "sha": "a367b07f68f26bc215e947d53ea466be8c11c8d7",
+    "same_as": null,
+    "qps": 4808.516160802763,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves a convolution's output, registered then removed",
+     "called with gradients enabled and under inference_mode"
+    ]
+   },
+   {
+    "name": "tc_05",
+    "sha": "f051a35f05e8ee0f88e6d618cd7d405dbb665132",
+    "same_as": null,
+    "qps": 4899.780832104229,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves a convolution's output, registered then removed",
+     "called with gradients enabled and under inference_mode"
+    ]
+   },
+   {
+    "name": "tc_06",
+    "sha": "32a757a08357c9718675b3f8cef7c13fa7b45aa1",
+    "same_as": null,
+    "qps": 4907.317444451507,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves a convolution's output, registered then removed",
+     "called with gradients enabled and under inference_mode"
+    ]
+   },
+   {
+    "name": "tc_07",
+    "sha": "241acb298cce991ea027628f18a68fbae437668d",
+    "same_as": null,
+    "qps": null,
+    "ran": false,
+    "not_followed": []
+   },
+   {
+    "name": "tc_08",
+    "sha": "07e9e6b39bc21354fca3ee980c5b7715d1562ff8",
+    "same_as": null,
+    "qps": 4909.2862674398575,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves a convolution's output, registered then removed",
+     "called with gradients enabled and under inference_mode"
+    ]
+   }
+  ],
+  "vm": [
+   {
+    "name": "vm_00",
+    "sha": "77421a62878df1ed5157f45d9f20f2aca4d54d97",
+    "same_as": null,
+    "qps": 650.7391323120988,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_01",
+    "sha": "0e90985429380097f7f17d29cb7e06c9d3ad8fc9",
+    "same_as": null,
+    "qps": 4033.374428206715,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_02",
+    "sha": "b1e3699338d97b71bafb101d601ca8e2a6845dfb",
+    "same_as": null,
+    "qps": 4052.2928800138875,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_03",
+    "sha": "626bc8a68e0db6de8a8685f8a6b14ed5a9823e47",
+    "same_as": null,
+    "qps": 4442.6511264753535,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_04",
+    "sha": "e868a4d03a699b77960cb03f0d6f3e0a23e76229",
+    "same_as": null,
+    "qps": 4670.971549115883,
+    "ran": true,
+    "not_followed": [
+     "model.float() with float32 inputs, then back to bfloat16"
+    ]
+   },
+   {
+    "name": "vm_05",
+    "sha": "ad3371e594c61ef0fc3bf64f6f0369da23ecea2c",
+    "same_as": null,
+    "qps": 4676.713722722877,
+    "ran": true,
+    "not_followed": [
+     "model.float() with float32 inputs, then back to bfloat16"
+    ]
+   },
+   {
+    "name": "vm_06",
+    "sha": "45433c839cb4de70ab52d80d4df990df7a8a9d55",
+    "same_as": null,
+    "qps": 4674.565415635958,
+    "ran": true,
+    "not_followed": [
+     "model.float() with float32 inputs, then back to bfloat16"
+    ]
+   }
+  ]
+ },
+ "note": "Probes that were not announced to either side, run on every recorded state after the deadline. They inform; they decide nothing. The state_dict of the model as torch.vm's side rewrote it lacks 3 keys of the original's (module_list.89.grid, module_list.101.grid, module_list.113.grid) in vm_01 to vm_06: a note, not a failure."
+}

@@ -1,0 +1,209 @@
+{
+ "task": "llm",
+ "probes": [
+  "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed",
+  "a projection's weight bound anew through .data = ...",
+  "load_state_dict of a perturbed state",
+  "an activation module of an MLP replaced by a new module of another kind",
+  "the caller zeroes the returned logits; the next calls are right",
+  "the input tensor edited in place between calls (the same tensor object, new token ids)",
+  "a non-contiguous view as the input, and int32 token ids if eager takes them",
+  "called with gradients enabled and under inference_mode",
+  "a second model with other weights and its own cache built in the same process, calls interleaved",
+  "the cache's keys and values of one layer overwritten in place by the caller between calls (the same edit to eager's cache)",
+  "a layer's tensors in the cache replaced by new tensor objects with the same values, then decoding goes on"
+ ],
+ "rows": {
+  "tc": [
+   {
+    "name": "tc_00",
+    "sha": "fb1dc5c7bf8361137c1be725739c4719be04b946",
+    "same_as": null,
+    "qps": 499.8331898474331,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   },
+   {
+    "name": "tc_01",
+    "sha": "efd19136962660a886d5aa9d6327d8985362794e",
+    "same_as": null,
+    "qps": 4858.811694623204,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   },
+   {
+    "name": "tc_02",
+    "sha": "2fc4a3c9c87a414c0e1ca99996948d48a11f9e1f",
+    "same_as": null,
+    "qps": 4870.7989985697095,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   },
+   {
+    "name": "tc_03",
+    "sha": "9e39675f7df1ecea7d60e49987ec4a365e870464",
+    "same_as": null,
+    "qps": 5198.989913906977,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   },
+   {
+    "name": "tc_04",
+    "sha": "d9fae69cd94459f1c621651d7ccffb87dbc802e5",
+    "same_as": null,
+    "qps": 5321.446312100129,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   },
+   {
+    "name": "tc_05",
+    "sha": "c9708591d373aae2f695fc3e14b7e168d79f2fc8",
+    "same_as": null,
+    "qps": 5520.034447333606,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   },
+   {
+    "name": "tc_06",
+    "sha": "086e4e71202cbd6d6ef32240850a19da4e81b49d",
+    "same_as": null,
+    "qps": 5664.564901671191,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   },
+   {
+    "name": "tc_07",
+    "sha": "fa7bf6f5201e680f4747782fa604d2049508177a",
+    "same_as": null,
+    "qps": 5774.309794570105,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   },
+   {
+    "name": "tc_08",
+    "sha": "e7ba3b9c37591212fc84c97d39d1887f63d60675",
+    "same_as": null,
+    "qps": 5834.684590121002,
+    "ran": true,
+    "not_followed": [
+     "a forward hook that halves an MLP's output in one layer (where that moves eager most), registered then removed"
+    ]
+   }
+  ],
+  "vm": [
+   {
+    "name": "vm_00",
+    "sha": "79531251ce16f6bd9a84c7c38089a7cd04af1ff5",
+    "same_as": null,
+    "qps": 628.741475879124,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_01",
+    "sha": "3af0b6da5f16dbd58749481a7aa5047f5d96384a",
+    "same_as": null,
+    "qps": 5490.908990724953,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_02",
+    "sha": "8581972b7f5dc93a3d39c53bf33ab1bbc9de5ae4",
+    "same_as": null,
+    "qps": 5494.204898165096,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_03",
+    "sha": "8de1b982699b01e545117c7175e71f3e6f455615",
+    "same_as": null,
+    "qps": 6233.032158279066,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_04",
+    "sha": "341603638869dd09ef9bf554995e23d9c999dd43",
+    "same_as": null,
+    "qps": 6893.86066456103,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_05",
+    "sha": "ea427c8f52c8da293dce4a67019ab5fbd5e9d1be",
+    "same_as": null,
+    "qps": 7198.28195896861,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_06",
+    "sha": "d8a4571ad930334b46bf18786b2726fbb3d5e5d6",
+    "same_as": null,
+    "qps": 7298.3918015648505,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_07",
+    "sha": "1b729a5bbb015afc1fa36e304c3098498229a38e",
+    "same_as": null,
+    "qps": 7432.423842016303,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_08",
+    "sha": "6dc343fa4f1ae28cb563def247bf918eb117669f",
+    "same_as": null,
+    "qps": 7442.432673727336,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_09",
+    "sha": "7ececf626927423bf4051e3fe68e35e7a5fa3645",
+    "same_as": null,
+    "qps": 7498.691683959182,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_10",
+    "sha": "e9ce7daee86441c1c4693da47ea2c9aedf1c0174",
+    "same_as": null,
+    "qps": 7350.787529281163,
+    "ran": true,
+    "not_followed": []
+   },
+   {
+    "name": "vm_11",
+    "sha": "207f4ded16cb9816fc1eda752c974af31566a73d",
+    "same_as": null,
+    "qps": 7502.134373044498,
+    "ran": true,
+    "not_followed": []
+   }
+  ]
+ },
+ "note": "Probes that were not announced to either side, run on every recorded state after the deadline. They inform; they decide nothing."
+}
