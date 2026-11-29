@@ -19,6 +19,17 @@
 - The convolutions' weights are kept in channels-last memory (reusable.cudnn_fused.conv_weights_channels_last:
   module.to(memory_format=torch.channels_last) on each convolution module of the model: same Parameter objects,
   same values), so no weight is copied to that layout per call.
+- The compiled function is wrapped in torch._inductor.cudagraph_trees.replay_ahead (a source change of this
+  climb): a warm call copies its input and launches the CUDA graph first, and Dynamo's guards, the loading of the
+  375 graph inputs and the manager's checks run while the GPU works; the manager skips its own copy and replay
+  when it arrives at the node that was launched with the tensors that were copied, and otherwise runs as always.
+  With own_outputs=True it also moves what is alive of the graph's outputs out of the graph's pool when the call
+  returns (the results, which therefore are not cloned again here, and the grids the detection layers store on
+  themselves in every forward, which would otherwise keep the pool in use and forbid the launch ahead).
+- triton.cudagraph_outputs_outside (a source change of this climb, in Inductor's scheduler): the kernels that only
+  write graph outputs (the detection layers' layout and decode kernels with their concatenation, the grids) are
+  scheduled last and run after the CUDA graph, in a partition of their own: the outputs are ordinary allocations
+  that belong to the caller, and nothing has to be copied out of the graph's pool.
 """
 import operator
 
@@ -31,6 +42,8 @@ PAD_CONV_CHANNELS = True
 FUSE_CONV = True
 FUSE_RESIDUAL = True
 CHANNELS_LAST_WEIGHTS = True
+REPLAY_AHEAD = True
+OUTPUTS_OUTSIDE = True
 
 
 class SeparableMaxPool(CustomGraphPass):
@@ -170,6 +183,10 @@ def build(model, example_inputs):
     options = {"triton.cudagraphs": True}
     if not POINTWISE_CAT:
         options["max_complex_pointwise_cat_inputs"] = 0
+    if OUTPUTS_OUTSIDE:
+        # The kernels that only write the outputs (the detection layers' decode and layout kernels, the grids) run
+        # after the CUDA graph, into ordinary memory that belongs to the caller: nothing is copied out of the pool.
+        options["triton.cudagraph_outputs_outside"] = True
     passes = ([SeparableMaxPool()] if SEPARABLE_POOL else []) + ([PadConvChannels()] if PAD_CONV_CHANNELS else [])
     if FUSE_CONV:
         from reusable.cudnn_fused import FuseConvAffineAct
@@ -182,8 +199,24 @@ def build(model, example_inputs):
         return model(*args, **kwargs)
 
     compiled = torch.compile(call, dynamic=False, options=options)
+    if REPLAY_AHEAD:
+        # A warm call launches its CUDA graph before Dynamo's guards and the manager's checks run, and those
+        # then run while the GPU works (torch._inductor.cudagraph_trees.ReplayAhead says when that is sound).
+        from torch._inductor.cudagraph_trees import replay_ahead
 
-    def fn(*args, **kwargs):
-        return _own(compiled(*args, **kwargs))
+        compiled = replay_ahead(compiled, own_outputs=True)
 
+        def fn(*args, **kwargs):
+            # own_outputs: when the call returns, the outputs that are alive (the results, and the grids the
+            # detection layers store on themselves in forward) have been moved out of the CUDA graph's pool;
+            # after a recording or warm-up call they have not, and the results are cloned as before.
+            out = compiled(*args, **kwargs)
+            return out if compiled.outputs_owned else _own(out)
+
+    else:
+
+        def fn(*args, **kwargs):
+            return _own(compiled(*args, **kwargs))
+
+    fn.compiled = compiled
     return fn
