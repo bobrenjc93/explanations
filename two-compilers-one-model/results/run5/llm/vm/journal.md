@@ -1,0 +1,1 @@
+- 11:55:39 UTC: start. First official measurement: the prior configuration, unchanged (running).
