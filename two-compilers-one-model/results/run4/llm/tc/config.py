@@ -1,19 +1,32 @@
 """What is timed for the torch.compile side: build(model, example_inputs, cache) returns the callable of one decode
 step.
 
-- torch.compile with the inductor backend and CUDA graphs (mode="reduce-overhead"). The cache's tensors are
-  marked as static addresses by transformers' StaticLayer, so their in-place writes are replayed in the graph.
+- torch.compile with the inductor backend and CUDA graphs. The cache's tensors are marked as static addresses by
+  transformers' StaticLayer, so their in-place writes are replayed in the graph.
 - The output of a CUDA graph lives in memory the next call overwrites, so it is cloned on the way out: the
   caller gets a tensor of its own, as from eager.
+- dynamic=False: another batch size gets a graph of its own with static shapes, instead of one graph with symbolic
+  sizes that would then also serve the first shape (the graph pass below wants static shapes).
+- Dynamo's recursive dict-tag check: the guards below an nn.Module are skipped while the version tags of its
+  dicts are unchanged (any attribute assignment changes them).
+- An Inductor graph pass (reusable.small_batch.GroupedAttentionPass) swaps scaled dot product attention for a
+  kernel of this side's own that reads the cache's keys and values where they are: the model repeats the 8
+  key/value heads to 16 (two copies of 2 MB per layer and step) before cudnn's attention; the kernel indexes
+  the group instead, and every layer shares one mask.
 """
 import torch
+from reusable import small_batch
 
 
 def build(model, example_inputs, cache):
+    torch._dynamo.config.use_recursive_dict_tags_for_guards = True
+    torch._dynamo.config.recompile_limit = 32
+
     def step(input_ids):
         return model(input_ids=input_ids, past_key_values=cache, use_cache=True).logits[:, -1]
 
-    compiled = torch.compile(step, mode="reduce-overhead")
+    options = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": small_batch.passes()}
+    compiled = torch.compile(step, dynamic=False, options=options)
 
     def fn(input_ids):
         return compiled(input_ids).clone()
