@@ -23,6 +23,7 @@ from reusable import small_batch
 
 def build(model, example_inputs, cache):
     torch._dynamo.config.use_recursive_dict_tags_for_guards = True
+    torch._dynamo.config.use_lamba_guard_for_object_aliasing = True
     torch._dynamo.config.recompile_limit = 32
 
     def step(input_ids):
