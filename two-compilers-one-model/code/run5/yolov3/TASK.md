@@ -13,11 +13,11 @@ number; RULES.md, "Measuring"). `/home/dev/local/hill5/yolov3/bench.py` is the w
 <!-- start rows: written by tools/fill_start.py -->
 Where each side starts (official measurements on this machine, taken before the start; images/s with a
 synchronization after every call / without one):
-- eager: about 795 / 788 (770 to 814 in the processes of the four measurements).
+- eager: about 793 / 788 (770 to 814 in the processes of the four measurements).
 - `torch.compile`: the dashboard's configuration 2,028 / 2,048 (the curve's origin); its final configuration of the fourth
   climb, on this build, 4,254 / 4,920 (the state its tree and `config.py` are in at the start).
-- `torch.vm`: the dashboard's configuration 642 / 647 (the curve's origin); its final configuration of the fourth
-  climb, on this build, 3,519 / 3,997 (the state its tree and `config.py` are in at the start).
+- `torch.vm`: the dashboard's configuration 651 / 656 (the curve's origin); its final configuration of the fourth
+  climb, on this build, 4,033 / 4,680 (the state its tree and `config.py` are in at the start).
 <!-- end of start rows -->
 
 ## The probes of `measure --official` (the benchmark's random weights; each against the original under eager)

@@ -55,7 +55,8 @@
   - `tree/torch/vm/cudnn_fused.py`: the block passes `fuse_convolutions` (convolution [-> batch norm on its
     running statistics] [-> LeakyReLU or ReLU] [-> + shortcut] as ONE cuDNN kernel; which of cuDNN's engines
     computes a layer is searched once per process for each layer shape, every candidate timed as the replay of a
-    CUDA graph) and `cascade_pools` (stride-1 max pools of one tensor as a cascade of one-dimensional pools).
+    CUDA graph; every batch norm's scale and shift come from one kernel launch per call, `tree/torch/vm/_bn_affine.py`,
+    and the pads and layout copies around a kernel are nodes of the graph) and `cascade_pools` (stride-1 max pools of one tensor as a cascade of one-dimensional pools).
     In a config: `import torch.vm.cudnn_fused as fused` and `passes = (*vm.DEFAULT_PASSES, fused.cascade_pools,
     fused.fuse_convolutions, vm.passes.static_parameters, vm.passes.Inductor({...}))`. `tree/torch/vm/_cudnn.py`
     is the binding to cuDNN and the search under it.
