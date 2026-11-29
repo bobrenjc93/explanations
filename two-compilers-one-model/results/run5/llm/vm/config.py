@@ -3,12 +3,16 @@ step. The model's forward is called through `reusable.plain_lm.causal_lm_logits`
 order, without the output dataclasses, decorators and context managers), so the whole step is one region. Three
 block passes swap kernels in: `fuse_decode_attention` (one kernel for each attention over the cache),
 `fuse_skinny_linear` (one tensor-core kernel for the projections of a layer that share an input) and
-`fuse_decode_layer` (`reusable.decode_layer`), which widens those kernels over the nodes around them: the
-attention's launch also normalizes and rotates the query and the new key and writes the new key and value into
-the cache; the gate and up products' launch also computes silu(gate) * up; the cache's counters advance in one
-launch. The region is lowered by `reusable.one_cuda_graph.InductorOneGraph`: Inductor compiles the graph, and one
-CUDA graph bound to the region's constants (the weights and the cache, read and written where they are) runs it;
-a region that is not of that kind goes to the stock Inductor pass with CUDA graphs."""
+`fuse_decode_layer` (`reusable.decode_layer`), which widens those kernels over the nodes around them, so that a
+layer is five launches: the attention's launch also normalizes and rotates the query and the new key and writes
+the new key and value into the cache; the gate and up products' launch also computes silu(gate) * up; the
+product in front of a normalization (the attention's output projection, the MLP's down projection) also adds
+the residual and leaves what the normalization needs, and the products behind it (gate and up; query, key and
+value) scale their rows themselves; the cache's counters advance in one launch. The region is lowered by
+`reusable.one_cuda_graph.InductorOneGraph`: Inductor compiles the graph, and one CUDA graph bound to the
+region's constants (the weights and the cache, read and written where they are) runs it, reading inputs that
+come back at the same address where they are; a region that is not of that kind goes to the stock Inductor pass
+with CUDA graphs."""
 import torch
 from reusable.decode_attention import fuse_decode_attention
 from reusable.decode_layer import fuse_decode_layer
