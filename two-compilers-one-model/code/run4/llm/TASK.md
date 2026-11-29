@@ -35,7 +35,7 @@ gave you: it empties and refills it through the original model in eager mode, an
 `/home/dev/local/hill4/llm/bench.py` is the whole of it.
 
 Where each side starts (official measurements on this machine, the dashboard's configuration):
-START_ROWS
+eager about 230 tokens/s (229 and 233 in the two measurements); `torch.compile` 510 tokens/s; `torch.vm` 612 tokens/s.
 
 ## What `measure` checks in every process, and the probes of `measure --official`
 
@@ -82,8 +82,12 @@ itself). The scripts are in `/home/dev/local/hill4/llm/acc/` (you may read them;
   at the dispatcher). By count: 368 `mul`, 256 `add`, 234 `to`, 197 `linear`, 113 each of `pow`, `mean` and
   `rsqrt` (the normalizations), 112 `slice`, 56 `index_copy_` (the cache's writes), 28
   `scaled_dot_product_attention`, 28 `silu`.
-- The start configurations (the rows above): `torch.compile` in its default mode and `torch.vm` with Inductor
-  behind its default passes are close to each other, and both far below the next line.
+- The start configurations (the rows above): `torch.compile` in its default mode 510 tokens/s (15.7 ms per step)
+  and `torch.vm` with Inductor behind its default passes 612 (13.1 ms per step): close to each other, and both
+  far below the next line. One more observation, not
+  explained: the three processes of `torch.compile`'s row found its compile cache filled (first call 6 s) and
+  measured 516, 510 and 493; one earlier process that compiled afresh (first call 50 s) measured 591, with the
+  same eager speed. `torch.vm` measured the same both ways (618 afresh, 612).
 - `torch.vm`'s stock fast list (`vm.FAST`: the default passes, then Inductor with CUDA graphs that read the
   weights in place): 1,046 tokens/s in this harness, 7.6 ms per step, every probe of `measure` true. With it a
   step runs 32 regions, and every operator of the step is in one of them: the body of the loop over the 28
