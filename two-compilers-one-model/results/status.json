@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-29 23:39 UTC",
+ "updated_utc": "2026-11-30 00:16 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "92, 23:38 UTC on 29 November",
  "head_sha": "ada9455c1274dab690f8adce7c85125616fc60ba",
@@ -7,7 +7,7 @@
   "test/test_rust.py": "Ran 102 tests, OK",
   "test/test_vm.py": "CPU: Ran 473 tests, OK (expected failures=6)",
   "test/test_vm_modes.py": "CPU: Ran 1006 tests, OK (skipped=3)",
-  "test/test_vm_gate.py": "CPU: Ran 2853 tests, OK (skipped=96, expected failures=2)"
+  "test/test_vm_gate.py": "CPU: Ran 2853 tests, FAILED (failures=1, skipped=96, expected failures=2): the one failure is the test that no two test classes share a name (two test files each gained a class of one name with push 92; renamed in the next push)"
  },
  "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 92 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
  "changes": [
