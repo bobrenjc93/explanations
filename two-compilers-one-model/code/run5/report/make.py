@@ -1133,6 +1133,22 @@ def simple_section():
 
 
 
+def so_what_section():
+    """Under the charts: what the latest climb taught, and what is fixed for the next round with what each fix is
+    expected to yield (the status file's "so_what"). Short by design: one line per point."""
+    so = status.get("so_what")
+    if not isinstance(so, dict) or not (so.get("learned") or so.get("fixes")):
+        return ""
+    out = ['<h2 id="sowhat">So what</h2>']
+    if so.get("learned"):
+        out.append("<h3>What we learned</h3><ul>" + "".join(f"<li>{marked(str(x))}</li>" for x in so["learned"]) + "</ul>")
+    if so.get("fixes"):
+        rows = "".join(f"<tr><td>{marked(str(fix))}</td><td>{marked(str(expect))}</td></tr>" for fix, expect in so["fixes"])
+        out.append('<h3>Next round: what we fix and what we expect from it</h3><div class="scroll"><table class="result"><thead><tr><th>Fix</th><th>Expected</th></tr></thead>'
+                   f"<tbody>{rows}</tbody></table></div>")
+    return "".join(out)
+
+
 def latest_section():
     """Under the title: the latest climb. What it shows (the status file's climb_notes for it, or else where each of
     its tasks stands), its result table, the charts of the latest climb that has any and, folded, that climb's
@@ -1832,7 +1848,7 @@ LEAD = lead()
 FOLDED = [about_section()] + [later_section(K, tasks) for K, tasks in reversed(CLIMBS[1:-1])] + [fourth_section(), third_section(), climbs_section(), before_section(),
                                                                                            method_section(), first_section()]
 DETAIL = latest_section().replace('<h2 id="latest">The latest hill climb: the ' + KNEW["word"] + "</h2>", '<h2 id="detail">The latest climb in detail</h2>', 1)
-body = (simple_section() + '<h2 id="earlier">More</h2>' + "".join(fold(section) for section in [log_section(), state_section(), DETAIL] + FOLDED))
+body = (simple_section() + so_what_section() + '<h2 id="earlier">More</h2>' + "".join(fold(section) for section in [log_section(), state_section(), DETAIL] + FOLDED))
 TITLE = "One model, two compilers: the hill climb, updated every six hours"
 SUB = ("A living progress report on torch.vm, an experimental compiler for PyTorch programs: how fast an AI coding agent makes one model under torch.compile and under "
        f"torch.vm, as throughput against the tokens and time it spent, then the progress log, newest first, and the state of the pull request. Updated {UPDATED}.")  # the page's description

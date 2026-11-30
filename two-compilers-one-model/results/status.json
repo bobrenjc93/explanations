@@ -426,5 +426,36 @@
   "The canonical list: the rule for a with-statement over an exact torch manager is accepted by its reading; the rules for objects a call makes and drops and for the grad mode set to what it is are being corrected after theirs. Then the decoding step as written is 2 regions instead of 32 and is timed on the pushed tree.",
   "Shapes: the lookup of a place's regions by shape is being read; regions that hold for a family of sizes come as an opt-in pass.",
   "Then the sixth climb, both sides from the models as written: yolov3, the LLM decoding step, and a greedy decoding loop with early exit, the task where the time is in Python and neither compiler is ahead of eager."
- ]
+ ],
+ "so_what": {
+  "learned": [
+   "With an agent tuning it, `torch.vm` is ahead on two of three tasks so far (LLM step, decoding loop) and behind on yolov3.",
+   "As written, with no agent, `torch.vm` starts behind: 0.8x eager on yolov3 and 0.5x on the decoding loop. The default does too little by itself.",
+   "Shapes that change every step are its weak spot: one compiled region per shape. Both agents rewrote the loop to fixed shapes.",
+   "Every wrong result found on plain regions has one cause: a region runs a rebuilt graph, not the calls the program made.",
+   "Six agents on one GPU was too many: measurements waited up to an hour, and unevenly between the two sides."
+  ],
+  "fixes": [
+   [
+    "A region runs the calls the program made",
+    "The wrong results on plain regions go: 18 of 18 failing programs become equal to eager (measured)."
+   ],
+   [
+    "The default merges across `with`, `no_grad` and throwaway objects",
+    "LLM step as written: 2 regions per call instead of 32 (counted); about 2x on its start row (estimate)."
+   ],
+   [
+    "Regions are found by shape, and can hold for a range of sizes",
+    "Decoding loop as written: 0.5x to 0.64x eager from the lookup (measured once); toward 1x with size ranges (estimate)."
+   ],
+   [
+    "Python between regions runs at CPython's speed",
+    "Up to 100 of the decoding loop's 350 ms per call as written (estimate)."
+   ],
+   [
+    "Two tasks at a time, and an order at the GPU",
+    "Measurements land when a state is ready, not up to an hour later."
+   ]
+  ]
+ }
 }
