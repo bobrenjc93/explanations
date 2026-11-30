@@ -1,0 +1,41 @@
+#!/bin/bash
+# run TASK SIDE [--gpu | --gpu-timed] COMMAND...: a command in the environment of one side (tc or vm) of one task
+# (a task of tasks.json: yolov3, llm, generate).
+# Without a flag the command does not see the GPU and runs on the side's own cores (cores.json), under the guard
+# (48 GB, three hours: the whole session of the command is stopped then, or when the container is over half its memory).
+# With --gpu it waits for the experiment's GPU lock (one GPU job at a time over both sides and all tasks), runs on
+# the timing cores, and is stopped after 15 minutes. Test jobs of other work may be on the GPU at the same time (it
+# holds the machine's GPU lock shared, as they do): right for tests, debugging and profiles, not for timings.
+# With --gpu-timed it also has the GPU to itself (the machine's GPU lock exclusively: the wait for it can be
+# minutes) and is stopped after 5 minutes: for a timing of your own. `measure` does this by itself.
+TASK=$1; SIDE=$2; shift 2
+H=/home/dev/local/hill6
+MACHINE_LOCK=/home/dev/local/cfgloop/r28/gpu_timed.lock
+CORES_JSON=${HILL_CORES_JSON:-$H/cores.json}
+[ -n "$TASK" ] && [ -d "$H/$TASK" ] && grep -q "\"$TASK\"" $H/tasks.json || { echo "run: TASK is yolov3, llm or generate (run TASK SIDE COMMAND...)" >&2; exit 2; }
+case "$SIDE" in tc|vm) ;; *) echo "run: SIDE is tc or vm (run TASK SIDE COMMAND...)" >&2; exit 2;; esac
+D=$H/$TASK/$SIDE
+export PATH=/home/dev/local/g/pytorch-env/bin:$HOME/.cargo/bin:$PATH
+export TORCHINDUCTOR_CACHE_DIR=$D/cache
+export PYTHONPATH=$D/boot
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+unset HF_TOKEN HUGGING_FACE_HUB_TOKEN HUGGINGFACE_HUB_TOKEN
+CORES=$(python3 -I -c "import json,sys; c=json.load(open('$CORES_JSON')); print(c['$TASK']['$SIDE'], c['timed'])")
+OWN=${CORES% *}; TIMED=${CORES#* }
+if [ "$1" = --gpu ] || [ "$1" = --gpu-timed ]; then
+  if [ "$1" = --gpu ]; then HOW=-s; LIMIT=900; else HOW=-x; LIMIT=300; fi
+  shift
+  exec 9>$H/gpu.lock
+  T0=$(date +%s)
+  flock 9
+  # The machine's protocol (/home/dev/local/cfgloop/r28/gpu_excl.sh, gpu_shared.sh): a timed job says that it waits,
+  # an untimed job lets a waiting timed job go first; so neither starves the other.
+  if [ $HOW = -x ]; then PROTOCOL=/home/dev/local/cfgloop/r28/gpu_excl.sh; else PROTOCOL=/home/dev/local/cfgloop/r28/gpu_shared.sh; fi
+  T1=$(date +%s)
+  bash $PROTOCOL taskset -c $TIMED python3 -I /home/dev/local/hill6/tools/guard.py 64 $LIMIT "$@" 9>&-
+  RC=$?
+  echo "$(date -u +%FT%TZ) $TASK $SIDE waited $((T1 - T0)) for the experiment's lock, then $(( $(date +%s) - T1 )) s with the wait for the machine's, rc $RC load $(cut -d' ' -f1 /proc/loadavg) ${HOW#-}: $*" | cut -c1-300 >> $D/gpu.log
+  exit $RC
+else
+  CUDA_VISIBLE_DEVICES="" exec taskset -c $OWN python3 -I /home/dev/local/hill6/tools/guard.py 48 10800 "$@"
+fi

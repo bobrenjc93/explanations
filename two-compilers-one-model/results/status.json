@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-30 20:09 UTC",
+ "updated_utc": "2026-11-30 23:34 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "101, 19:47 UTC on 30 November",
  "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
@@ -10,9 +10,10 @@
   "test/test_vm_gate.py": "CPU: Ran 3217 tests, OK (skipped=121, expected failures=2)"
  },
  "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 100 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
- "latest_climb": 5,
+ "latest_climb": 6,
  "climb_notes": {
-  "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory)."
+  "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
+  "6": "The sixth climb is a restart: both agents begin from the models as they are written, on push 101, with three tasks; the third is new: greedy decoding with early exit, where neither compiler is ahead of eager as written (torch.compile 0.98 times eager, torch.vm 0.51). Six agents share one GPU behind one lock that has no order, so measurements wait a long time and unevenly (so far the torch.vm sides waited about 50 minutes each, the torch.compile sides 5 to 30): a mark on a chart stands at the minute it was measured, which can be much later than the minute its state was ready. Every recorded state is checked again after the deadline."
  },
  "log": [
   {
@@ -376,6 +377,13 @@
    "utc": "2026-11-30 20:09",
    "title": "Found: NaN gradients in half-precision training on a GPU",
    "body": "The published tree has a wrong gradient under the default pass list. A region whose input has autograd history from outside it had its graph built on stand-ins that do not require grad, so a kernel that asks took another path than in eager: in half precision on a GPU, where PyTorch takes cuDNN's attention, a backward through `F.scaled_dot_product_attention` gives NaN gradients from the region's first run, with no exception. A training step of a small GPT-2 under autocast had 34 of 60 losses NaN; a 30-line program shows it on push 101. On the CPU, `a @ b` with history on `b` gets a gradient that differs in its last bits. Under the fast pass list the same step raises instead. The cause was found while the fast list's raise was being reduced; the line that looked for a wrong value behind the raise found this one. A correction is built (the stand-ins say what the run's tensors said, and a place whose graph answers otherwise than its run is no region) and is being read before it is pushed. Inference is not touched. None of the gate's training checks had attention in half precision; the operator scan gets a variant for inputs with history from outside the region.",
+   "push": null,
+   "head": ""
+  },
+  {
+   "utc": "2026-11-30 23:34",
+   "title": "The sixth climb is under way: three tasks, from the models as written",
+   "body": "Started 21:20 UTC on push 101, three hours per agent, both sides on the same model (Claude Fable 5.2). After 133 of 180 minutes, best measurements that count so far: yolov3 torch.compile 4,888 images/s, torch.vm 4,542 (eager 789); LLM decoding step torch.compile 5,842 tokens/s, torch.vm 7,637 (eager 227); greedy decoding with early exit torch.compile 6,603 new tokens/s, torch.vm 7,150 (eager 1,053). Both sides on the new task rewrote the loop as a reusable piece with a cache of fixed size. A mistake in the setup: with three tasks at once six agents share one GPU, and every GPU job of the experiment waits behind one lock with no order; for an hour hardly any measurement got through, and the waits fell unevenly on the two sides. Measurements queued before the deadline still count; the final charts will also be drawn against the minute a state was handed in.",
    "push": null,
    "head": ""
   }
