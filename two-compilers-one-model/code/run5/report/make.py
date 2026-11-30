@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
-"""make.py [--root DIR] [--site DIR] [--status PATH] [--fourth DIR] [--third DIR] [--no-png]: regenerates the living
-page of the hill climbs into ROOT/site/ (index.html, the page as first published as first-climb.html, code/,
-results/). ROOT is the directory of the fifth climb: by default the directory this file's directory is in, so the
-page is made by `python3 -I ROOT/report/make.py`. With --root (and --site) the same code renders another directory
-of the same layout, for trying the page out on invented data: such a page says so and is marked NOT FOR
-PUBLICATION, and so is a page made with another --fourth than the fourth climb's own directory.
+"""make.py [--root DIR] [--site DIR] [--status PATH] [--fourth DIR] [--third DIR] [--climb N] [--later DIR] [--no-png]:
+regenerates the living page of the hill climbs into ROOT/site/ (index.html, the page as first published as
+first-climb.html, code/, results/). ROOT is the directory of the fifth climb: by default the directory this file's
+directory is in, so the page is made by `python3 -I ROOT/report/make.py`. With --root (and --site) the same code
+renders another directory of the same layout, for trying the page out on invented data: such a page says so and is
+marked NOT FOR PUBLICATION, and so is a page made with another --fourth than the fourth climb's own directory, or
+with --later (another place for the climbs after the fifth).
 
-The page, in this order: the title and two lines; the fifth climb's charts (per task, yolov3 first: throughput
-against the minutes since the start, then against the tokens the agent had spent, torch.compile and torch.vm, with
-the fourth climb's curves as thin lines behind; then the throughput without a synchronization after every call
-against the minutes, and under it the fourth climb's final states measured the same way); the fifth climb's state,
-tables and what is new in it; the fourth climb as its own page had it (its charts, state and tables, with what
-the checks found for each state); the state of the pull request; the third climb; every climb so far; the third
-climb's reference measurements; method; the first climb as first published. A task of the fifth climb that has
-nothing to chart yet says so and shows the fourth climb's curves alone. While neither the fifth climb nor the
-fourth has anything to draw, the third climb's two charts stand under the title instead of in their own section,
-so that the page always begins with the curves of the latest climb that has any.
+The page is a progress log in reverse, in this order: the title, one line that says what it is and when it was
+updated; the latest hill climb (what it shows in two or three sentences, its result table, then its charts per
+task, yolov3 first: throughput against the minutes since the start, then against the tokens the agent had spent,
+torch.compile and torch.vm, with the curves of the climb before it as thin lines behind; its charts without a
+synchronization after every call and every official measurement are folded under them); the progress log, newest
+first (the status file's "log": dated entries, the newest open and the older ones folded); the current state of
+the pull request (its head, the test lines, the known limits as a list, what is next); then, each folded until a
+reader opens it or follows a link into it: what this page is, the climbs before the latest, every climb so far,
+the third climb's reference measurements, method, the first climb as first published. Which climb is the latest:
+--climb N, or the status file's "latest_climb", or the fifth; a climb after the fifth has the fifth's layout and is
+read from the directory hill<N> next to this climb's, and one whose directory is not there is not taken. A task
+of the latest climb that has nothing to chart yet says so and shows the curves of the climb before it alone;
+while no climb of this layout has anything to draw, the third climb's two charts stand there, so that the page
+always begins with the curves of the latest climb that has any.
 
 Reads, of the fifth climb (ROOT) and of the fourth (FOURTH, read only), which have the same layout:
 TASK/start_time, TASK/SIDE/deadline, TASK/SIDE/log.jsonl, tools/tokens.py (imported: what each agent had spent at
@@ -29,8 +34,9 @@ climb4_final_SIDE_NN: the fourth climb's final states measured again through the
 them may be missing: a task that is not prepared, not started, under way or finished is rendered as what it is.
 Reads, of the third climb (THIRD, read only; it is over, so all of it is final): its logs, tokens and verdicts,
 base/log.jsonl (its reference measurements), report/earlier/ (the first and second climbs), report/first_climb/
-(the page as first published) and status.json (the state of the pull request, which is still maintained there;
-every key optional; --status PATH reads another file)."""
+(the page as first published) and status.json (which is still maintained there: the state of the pull request, the
+progress log, which climb is the latest and what stands under its heading; every key optional; --status PATH reads
+another file)."""
 import datetime, glob, importlib.util, json, math, os, re, shutil, statistics, subprocess, sys, time
 
 sys.dont_write_bytecode = True  # the earlier climbs' directories are read only: importing their tools leaves nothing there
@@ -44,12 +50,13 @@ def option(name, default):
 
 
 OWN = os.path.dirname(HERE)  # the fifth climb: where this generator lives
-FOURTH_DIR = "/home/dev/local/hill4"  # the fourth climb: where it ran
+BASE = os.path.dirname(OWN)  # where the climbs' directories stand next to each other: hill3, hill4, this one, and a later climb's hill<N>
+FOURTH_DIR = f"{BASE}/hill4"  # the fourth climb: where it ran
 H = os.path.abspath(option("--root", OWN))  # the fifth climb's directory, or a directory of invented data
 H4 = os.path.abspath(option("--fourth", FOURTH_DIR))  # the fourth climb, read only
-H3 = os.path.abspath(option("--third", "/home/dev/local/hill3"))  # the third climb, read only
+H3 = os.path.abspath(option("--third", f"{BASE}/hill3"))  # the third climb, read only
+LATER = os.path.abspath(option("--later", BASE))  # where a climb after the fifth is looked for, as LATER/hill<N>
 SITE = os.path.abspath(option("--site", f"{H}/site"))
-DRY = [word for word, root, real in (("fifth", H, OWN), ("fourth", H4, FOURTH_DIR)) if root != real]  # the climbs of a dry run on another root: never for publication
 PR = "https://github.com/pytorch/pytorch/pull/205251"
 GH = "https://github.com/bobrenjc93/explanations/tree/main/two-compilers-one-model"  # directories are linked there: the site serves files only
 NAME = {"tc": "torch.compile", "vm": "torch.vm"}
@@ -107,7 +114,34 @@ def local_env(root):
     return out
 
 
-LOCAL3, LOCAL4, LOCAL5 = local_env(H3), local_env(H4), local_env(H)
+# The status file: the state of the pull request, the progress log, and which climb is the latest.
+STATUS_PATH = option("--status", f"{H3}/status.json")
+status = load(STATUS_PATH, {})
+status = status if isinstance(status, dict) else {}
+ORDINAL = {3: "third", 4: "fourth", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth", 11: "eleventh", 12: "twelfth"}
+OWN_N = 5  # the climb this generator's directory is: the first with two rows before the start and a second throughput
+
+
+def whole(value, default):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+# Which climb is the latest: the one asked for (--climb N, or the status file's "latest_climb"), as far as the
+# directories of the climbs after the fifth are there, one after the other; the fifth when nothing is asked.
+ASKED = whole(option("--climb", status.get("latest_climb")), OWN_N)
+ROOTS = {4: H4, OWN_N: H}  # where each climb of this layout is
+LATEST = OWN_N
+while LATEST < ASKED and LATEST + 1 in ORDINAL and os.path.isdir(f"{LATER}/hill{LATEST + 1}"):
+    LATEST += 1
+    ROOTS[LATEST] = f"{LATER}/hill{LATEST}"
+if LATEST != ASKED:
+    print(f"make: the latest climb asked for is number {ASKED}: the page is made with the {ORDINAL[LATEST]} climb as the latest (the newest of this layout whose directory is there)")
+DRY = [word for word, root, real in (("fifth", H, OWN), ("fourth", H4, FOURTH_DIR)) if root != real]  # the climbs of a dry run on another root: never for publication
+DRY += [ORDINAL[n] for n in range(OWN_N + 1, LATEST + 1) if LATER != BASE]
+LOCAL3, LOCALS = local_env(H3), {n: local_env(root) for n, root in ROOTS.items()}
 WORDS = {"HILL_BUILD_SRC": "<the build the climb starts from>", "HILL_SRC_REPO": "<the repository the build was made from>", "HILL_SRC_COMMIT": "<the commit the build was made from>",
          "HILL_CPP_INCLUDE": "<the headers of the build's C++>", "HILL_CARGO_HOME": "<the crates the engine is built with>"}
 
@@ -118,7 +152,7 @@ def scrub_of(*local):
     return sorted({(value, WORDS.get(key, f"<{key}>")) for places in local for key, value in places.items() if len(value) >= 6}, key=lambda pair: (-len(pair[0]), pair))
 
 
-SCRUB = scrub_of(LOCAL4, LOCAL5)  # for an agent's note and for a published file, whichever of the two climbs it is from
+SCRUB = scrub_of(*LOCALS.values())  # for an agent's note and for a published file, whichever of these climbs it is from
 
 
 def clean(text, limit=120):
@@ -143,9 +177,6 @@ def fq(v):
 
 
 # ---------------------------------------------------------------- the data: the pull request, the earlier climbs
-STATUS_PATH = option("--status", f"{H3}/status.json")
-status = load(STATUS_PATH, {})
-status = status if isinstance(status, dict) else {}
 NOW = float(os.environ.get("HILL_NOW") or time.time())  # HILL_NOW: another moment, for trying the page out
 UPDATED = str(status.get("updated_utc") or time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(NOW)))
 HEAD = str(status.get("head_sha") or "")
@@ -274,11 +305,22 @@ COUNT_WORD = {"pass": "yes: passes every check", "recorded": "yes, so far", "fai
               "refused": "no", "failed": "no number"}  # the "counts?" column of the tables
 TIP_WORD = {"pass": "counts: passes every check", "recorded": "counts so far", "fail": "counts for nothing", "struck": "counts for nothing: struck",
             "refused": "counts for nothing", "failed": "no number"}  # the same, in a mark's tooltip
-# The rows a side of the fifth climb has before the start, in their order: what a chart calls each next to its mark
-# on x = 0, what the tables call it and, for the one whose mark is ringed, what the legend says.
-STARTS5 = {"origin": ("dashboard", "Start row 1 of 2, the curve's origin.", ""),
-           "prior": ("climb 4's end", "Start row 2 of 2, where the side stands at minute 0.",
-                     "ringed, at the start: the side's final state of the fourth climb, measured on this climb's build")}
+def tasks_of(root):
+    """The tasks of the climb in ROOT in the page's order, each with its unit: from its tasks.json where it has one
+    ({TASK: {"unit": ...}}), or else the two tasks of the fourth and the fifth climb."""
+    listed = load(f"{root}/tasks.json")
+    listed = listed if isinstance(listed, dict) else {}
+    found = {str(task): str(what.get("unit") or UNIT.get(task) or "per second") for task, what in listed.items() if isinstance(what, dict) and re.fullmatch(r"[A-Za-z0-9_]+", str(task))}
+    return found or dict(UNIT)
+
+
+def starts_of(n):
+    """The rows a side of the climb N (the fifth, or a later one) has before the start, in their order: what a chart
+    calls each next to its mark on x = 0, what the tables call it and, for the one whose mark is ringed, what the
+    legend says."""
+    return {"origin": ("dashboard", "Start row 1 of 2, the curve's origin.", ""),
+            "prior": (f"climb {n - 1}'s end", "Start row 2 of 2, where the side stands at minute 0.",
+                      f"ringed, at the start: the side's final state of the {ORDINAL[n - 1]} climb, measured on this climb's build")}
 
 
 def climb_of(n, word, root, report, starts=None):
@@ -286,7 +328,8 @@ def climb_of(n, word, root, report, starts=None):
     page calls it, where its files are (ROOT, and REPORT: what made its page) and where they go under site/.
     STARTS: the rows each side has before the start, in a climb that has more than the one of the fourth climb;
     such a climb's rows also carry the throughput without the synchronization."""
-    K = {"n": n, "word": word, "root": root, "report": report, "run": f"run{n}", "id": f"climb{n}", "starts": starts, "unsynced": bool(starts)}
+    K = {"n": n, "word": word, "before": ORDINAL.get(n - 1, "earlier"), "root": root, "report": report, "run": f"run{n}", "id": f"climb{n}", "starts": starts, "unsynced": bool(starts),
+         "tasks": tasks_of(root), "fresh": set()}  # FRESH: its tasks that the climb before did not have
     try:
         K["spent_of"] = module(f"{word}_tokens", f"{root}/tools/tokens.py").collect
     except Exception as e:  # a root without the tool: the page is made without tokens
@@ -310,12 +353,12 @@ def why_refused(r):
 
 
 def reference_of(T):
-    """The fourth climb's final states measured again through the fifth climb's bench (on the fourth climb's build):
-    per side the last row with a number among those named climb4_final_SIDE_NN in TASK/base/log.jsonl, NN being the
-    row of the fourth climb's log whose state it is."""
+    """The final states of the climb before, measured again through this climb's bench (on the earlier climb's
+    build): per side the last row with a number among those named climbN_final_SIDE_NN in TASK/base/log.jsonl, NN
+    being the row of the earlier climb's log whose state it is."""
     out = {}
     for r in rows_of(f"{T}/base/log.jsonl"):
-        m = re.fullmatch(r"climb4_final_(tc|vm)_(\d+)", str(r.get("name") or ""))
+        m = re.fullmatch(r"climb\d+_final_(tc|vm)_(\d+)", str(r.get("name") or ""))
         if m and (r.get("qps") or r.get("qps_unsynced")):
             out[m.group(1)] = {**r, "row": int(m.group(2))}
     return out
@@ -327,9 +370,10 @@ def task_of(K, task):
     spent_of = K["spent_of"]
     logs = {side: rows_of(f"{T}/{side}/log.jsonl") for side in NAME}
     official = {side: [r for r in logs[side] if r.get("kind") == "official"] for side in NAME}
-    t = {"task": task, "name": TASK_NAME[task], "dir": T, "exists": os.path.isdir(T), "quick": sum(r.get("kind") == "quick" for side in NAME for r in logs[side]),
-         "unit": next((r["unit"] for side in NAME for r in logs[side] if r.get("unit")), UNIT[task]), "start": number_in(f"{T}/start_time"),
-         "start_rows": len(K["starts"] or [0]), "reference": reference_of(T)}
+    starts = [kind for kind in K["starts"] or [] if kind != "prior" or task not in K["fresh"]]  # a task the climb before did not have has no final state of it to start from
+    t = {"task": task, "name": TASK_NAME.get(task, task), "dir": T, "exists": os.path.isdir(T), "quick": sum(r.get("kind") == "quick" for side in NAME for r in logs[side]),
+         "unit": next((r["unit"] for side in NAME for r in logs[side] if r.get("unit")), K["tasks"][task]), "start": number_in(f"{T}/start_time"),
+         "start_rows": len(starts or [0]), "reference": reference_of(T)}
     ends = [d for d in (number_in(f"{T}/{side}/deadline") for side in NAME) if d]
     t["deadline"] = max(ends) if ends else (t["start"] + 60 * BUDGET if t["start"] else None)
     t["budget"] = (t["deadline"] - t["start"]) / 60 if t["start"] else BUDGET
@@ -365,7 +409,7 @@ def task_of(K, task):
         raw = {(r.get("utc"), r.get("sha")): r for r in official[side]}
         source = spent[side]["points"] if spent else [{"note": r.get("note"), "utc": r.get("utc"), "qps": r.get("qps"), "eligible": r.get("eligible"), "tokens": None,
                                                        "sha": r.get("sha"), "disturbed": r.get("disturbed")} for r in official[side]]
-        points, kinds = [], list(K["starts"] or [])  # KINDS: what the rows before the start are, in their order, as far as they are still to come
+        points, kinds = [], list(starts)  # KINDS: what the rows before the start are, in their order, as far as they are still to come
         for p in source:
             r = raw.get((p.get("utc"), p.get("sha"))) or {}
             when = r.get("time") or stamp(p["utc"])
@@ -432,17 +476,25 @@ def behind_of(t, xkey, word):
 
 
 K4 = climb_of(4, "fourth", H4, f"{H4}/report")
-K5 = climb_of(5, "fifth", H, HERE, STARTS5)
-FOURTH = [task_of(K4, task) for task in UNIT]
-FIFTH = [task_of(K5, task) for task in UNIT]
+K5 = climb_of(OWN_N, ORDINAL[OWN_N], H, HERE, starts_of(OWN_N))
+CLIMBS = [(K4, [task_of(K4, task) for task in K4["tasks"]]), (K5, [task_of(K5, task) for task in K5["tasks"]])]  # the climbs of this layout with their tasks, the oldest first
+for n in range(OWN_N + 1, LATEST + 1):  # a climb after the fifth: the fifth's layout, in its own directory, with the tasks its tasks.json lists
+    K = climb_of(n, ORDINAL[n], ROOTS[n], f"{ROOTS[n]}/report", starts_of(n))
+    K["fresh"] = set(K["tasks"]) - set(CLIMBS[-1][0]["tasks"])
+    CLIMBS.append((K, [task_of(K, task) for task in K["tasks"]]))
+FOURTH, FIFTH = CLIMBS[0][1], CLIMBS[1][1]
 ANY4 = any(t["charted"] for t in FOURTH)
-for t, earlier in zip(FIFTH, FOURTH):  # the same task of the fourth climb: its curves behind the fifth climb's, its rows next to the reference rows
-    t["earlier"], earlier["drawn"] = earlier, earlier["charted"]
-    if earlier["unit"] == t["unit"]:
-        t["climb"]["behind"] = {xkey: behind_of(earlier, xkey, "fourth climb") for xkey in ("minutes", "tokens_m")}
-    t["drawn"] = bool(any(p["qps"] for side in NAME for p in t["points"][side]) or any(t["climb"]["behind"].values()))  # a row of its own, or the fourth climb's curves
-ANY5 = any(t["drawn"] for t in FIFTH)
-TOP_CLIMB = "fifth" if ANY5 else "fourth" if ANY4 else "third"  # the climb whose charts stand under the title
+for t in FOURTH:
+    t["drawn"] = t["charted"]
+for (K, tasks), (_, before) in zip(CLIMBS[1:], CLIMBS):  # the same task of the climb before: its curves behind this climb's, its rows next to the reference rows
+    for t in tasks:
+        earlier = t["earlier"] = next((e for e in before if e["task"] == t["task"]), None)
+        if earlier and earlier["unit"] == t["unit"]:
+            t["climb"]["behind"] = {xkey: behind_of(earlier, xkey, f"{K['before']} climb") for xkey in ("minutes", "tokens_m")}
+        t["drawn"] = bool(any(p["qps"] for side in NAME for p in t["points"][side]) or any(t["climb"]["behind"].values()))  # a row of its own, or the earlier climb's curves
+KNEW, NEW = CLIMBS[-1]  # the latest climb, whatever it has so far
+KTOP, TOP_TASKS = next(((K, tasks) for K, tasks in reversed(CLIMBS) if any(t["drawn"] for t in tasks)), (None, []))  # the latest climb with something to draw
+TOP_CLIMB = KTOP["word"] if KTOP else "third"  # the climb whose charts stand at the top of the page
 
 
 def task_state(t):
@@ -767,7 +819,7 @@ def headline(K, t):
     if not t["charted"]:
         if not any(t["prior"].values()):
             return " Where each side starts: " + ", ".join(f"<code>{NAME[s]}</code> {fq(t['first'][s])}" for s in sides) + f" {esc(unit)}{eager}."
-        began = lambda s: fq(t["first"][s]) + (f" with the dashboard's configuration and {fq(t['prior'][s])} with its final state of the fourth climb" if t["prior"][s] else "")
+        began = lambda s: fq(t["first"][s]) + (f" with the dashboard's configuration and {fq(t['prior'][s])} with its final state of the {K['before']} climb" if t["prior"][s] else "")
         return f" Where each side starts, in {esc(unit)}: " + "; ".join(f"<code>{NAME[s]}</code> {began(s)}" for s in sides) + f"{eager}."
     word = "The result" if t["done"] and t["checked"] else "Best that counts so far"
     start = lambda s: t["prior"][s] or t["first"][s]  # where the side stood at minute 0
@@ -814,7 +866,7 @@ def nothing_yet(K, t):
     return f"<b>The {K['word']} climb has not started on this task and has no measurement of it yet.</b> "
 
 
-def reference_table(t):
+def reference_table(K, t):
     """Under a task's chart without the synchronization: the earlier climb's final states measured again through
     this climb's bench, both ways, and next to each what the earlier climb recorded for that state."""
     rows, earlier = [], t.get("earlier")
@@ -828,9 +880,9 @@ def reference_table(t):
                      share(r.get("spread_unsynced")), fq(then[r["row"]]["qps"]) if r["row"] < len(then) and then[r["row"]]["qps"] else ""])
     if not rows:
         return ""
-    header = ["final state of", f"{t['unit']}, synced", "spread", f"{t['unit']}, unsynced", "spread", "as the fourth climb recorded it"]
-    return ('<div class="ref"><p class="cap"><b>The fourth climb\'s final states, measured the same two ways.</b> Each side\'s last recorded state of the fourth climb, on the '
-            "fourth climb's build, through this climb's bench: with a synchronization after every call (synced), and back to back with one per block (unsynced). "
+    header = ["final state of", f"{t['unit']}, synced", "spread", f"{t['unit']}, unsynced", "spread", f"as the {K['before']} climb recorded it"]
+    return (f'<div class="ref"><p class="cap"><b>The {K["before"]} climb\'s final states, measured the same two ways.</b> Each side\'s last recorded state of the {K["before"]} climb, on the '
+            f"{K['before']} climb's build, through this climb's bench: with a synchronization after every call (synced), and back to back with one per block (unsynced). "
             "<i>Spread</i> is the largest minus the smallest of a row's processes over their median.</p>" + C.table(header, rows, num_from=1) + "</div>")
 
 
@@ -838,7 +890,7 @@ def unsynced_figure(K, t, having):
     """A task's throughput without the synchronization against minutes, both compilers (the earlier climb did not
     take this number: nothing is behind), and under the chart the reference table."""
     points = {side: [{**p, "qps": p["unsynced"], "also": ("with the synchronization", fq(p["qps"]))} for p in t["points"][side] if p["qps"] and p["unsynced"]] for side in NAME}
-    sides, ref, name = tuple(side for side in having if points[side]), reference_table(t), f"{K['run']}/{t['task']}_unsynced"
+    sides, ref, name = tuple(side for side in having if points[side]), reference_table(K, t), f"{K['run']}/{t['task']}_unsynced"
     title = f"The {K['word']} climb, {t['name']}: throughput without the synchronization, against the agent's minutes"
     what = ("the same calls made back to back, the caller synchronizing with the GPU once per block and keeping every result until then, where the charts above have a "
             "synchronization after every call. It is how a caller that does not wait for each result sees the compiled model")
@@ -849,9 +901,13 @@ def unsynced_figure(K, t, having):
         return C.figure(title, cap, ref).replace("<figure>", '<figure id="fig-' + re.sub(r"\W", "-", name) + '">', 1)
     climb = {**t["climb"], "points": points, "eager": t["eager_unsynced"], "behind": {}, "line_word": "best so far without the synchronization, among the measurements that count"}
     svg, _ = climb_chart(climb, "minutes", "minutes since the agents started", lambda v: f"{v:g}", sides=sides)
+    took = bool(t.get("earlier") and any(t["earlier"]["best_unsynced"].values()))  # whether the climb before took this number too
+    thin = f"The {K['before']} climb did not have this task, so no thin lines here." if not t.get("earlier") else (
+            ("No thin lines here" if took else f"The {K['before']} climb did not take this number, so no thin lines here")
+            + ("." if not ref else f"; the {K['before']} climb's final states measured this way are in the table under the chart." if took
+               else "; its final states measured this way are in the table under the chart."))
     cap = (f"{nothing_yet(K, t)}The second number of every official measurement: {what}. A line is its compiler's best so far among the measurements that count, and "
-           "eager is timed the same way. The fourth climb did not take this number, so no thin lines here; its final states measured this way are in the table under "
-           f"the chart. <a href=\"#{K['id']}-{t['task']}\">The tables</a> have both numbers of every row.")
+           f"eager is timed the same way. {thin} <a href=\"#{K['id']}-{t['task']}\">The tables</a> have both numbers of every row.")
     return figure(name, title, cap, svg, (legend(climb, sides), ref))
 
 
@@ -859,11 +915,11 @@ def task_figures(K, t):
     """A task of the climb K: throughput against minutes, then against tokens, with an earlier climb's curves thin
     behind when the climb has them; and of a climb that takes it, the throughput without the synchronization."""
     task, unit, climb, word = t["task"], t["unit"], t["climb"], K["word"]
-    what = "Images" if unit == "images/s" else "Decoded tokens" if unit == "tokens/s" else unit
+    what = "Images" if unit == "images/s" else "Decoded tokens" if unit == "tokens/s" else unit[:-2].capitalize() if unit.endswith("/s") else unit
     having = tuple(side for side in NAME if any(p["qps"] for p in t["points"][side]))  # a side without a row yet has no curve and no key
     ringed = any(p["start"] == "prior" for side in having for p in t["points"][side])
     twice = ((" At minute 0 each compiler has two marks, named on the left: the dashboard's configuration, where its curve begins, and, ringed, its own final state "
-              "of the fourth climb on this climb's build, where it starts.") if ringed else
+              f"of the {K['before']} climb on this climb's build, where it starts.") if ringed else
              " The mark at minute 0, named on the left, is the dashboard's configuration, where the curve begins.") if K["starts"] and having else ""
     thin = lambda xkey: f" The thin lines are the {climb['behind'][xkey]['word']}'s curves." if climb["behind"].get(xkey) else ""
     rows = f" Hover over a mark for what it is; <a href=\"#{K['id']}-{task}\">the tables</a> have every row." if having else ""
@@ -907,49 +963,80 @@ def task_tables(K, t):
     return "".join(out)
 
 
-def top_figures():
-    """What stands directly under the title and its two lines: the fifth climb's charts, task by task (minutes,
-    tokens, without the synchronization), a task that has nothing of its own yet with the fourth climb's curves
-    alone; while neither climb has anything to draw, the third climb's two charts."""
-    if TOP_CLIMB == "third":
-        return "".join(third_figures())
-    K, tasks = (K5, FIFTH) if TOP_CLIMB == "fifth" else (K4, FOURTH)
-    out = []
-    for t in tasks:
-        out += task_figures(K, t) if t["drawn"] else [para(f"<i>{esc(t['name'])}: the {K['word']} climb has nothing to chart yet.</i>")]
-    return "".join(out)
+def top_charts():
+    """The charts under the latest climb's heading, and those folded under them: of the latest climb with something
+    to draw, task by task, the throughput against minutes and against tokens (a task that has nothing of its own
+    yet with the curves of the climb before it alone), and apart from them its charts without the synchronization.
+    While no climb of this layout has anything to draw, the third climb's two charts."""
+    if not KTOP:
+        return "".join(third_figures()), ""
+    first, more = [], []
+    for t in TOP_TASKS:
+        figures = task_figures(KTOP, t) if t["drawn"] else [para(f"<i>{esc(t['name'])}: the {KTOP['word']} climb has nothing to chart yet.</i>")]
+        first += figures[:2]
+        more += figures[2:]
+    return "".join(first), "".join(more)
 
 
 def lead():
-    """The two lines under the title: what the charts under them are, and where each task is."""
-    states = "; ".join(f"{t['task']} {short_state(t)}" for t in FIFTH)
+    """The line under the title: what this page is, and when it was updated."""
     dry = f"<b>A dry run on invented data: the {' and the '.join(DRY)} climb's measurements on this page are made up. Not for publication.</b> " if DRY else ""
-    thin = " Thin lines: the fourth climb." if any(any(t["climb"]["behind"].values()) for t in FIFTH) else ""
-    what = f"The fifth hill climb: an AI coding agent tunes <code>torch.compile</code> and <code>torch.vm</code>, three hours each.{thin}"
-    if TOP_CLIMB == "fifth":
-        return f"{dry}{what} Now: {esc(states)}. Updated {esc(UPDATED)}."
-    return f"{dry}{what} Now: {esc(states)}. Until it has curves, the charts are the {TOP_CLIMB} climb's" + (f" ({DAY3})." if TOP_CLIMB == "third" else ".")
+    return (f"{dry}A progress log of <code>torch.vm</code>, an experimental compiler for PyTorch programs that lives in one draft pull request "
+            f"(<a href=\"{PR}\">pytorch/pytorch#205251</a>): first the latest hill climb, in which an AI coding agent tunes <code>torch.compile</code> and "
+            f"<code>torch.vm</code> for three hours each, then the log, newest first, and the current state. Updated {esc(UPDATED)}.")
 
 
-def given(K, tasks):
-    """The files the agents of the climb K got, as links: the rules, the tasks, the briefs."""
-    files = [link(f"code/{K['run']}/RULES.md", "the rules")] + [link(f"code/{K['run']}/{t['task']}/TASK.md", f"the task <code>{t['task']}</code>") for t in tasks if t["exists"]]
-    briefs = sorted(p for p in PUBLISHED if p.startswith(f"code/{K['run']}/prompt_"))
-    return ", ".join(files + ([f'the briefs ({", ".join(link(p, esc(os.path.basename(p))) for p in briefs)})'] if briefs else []))
+def marked(text):
+    """A text of the status file for the page: escaped, and what stands in backquotes as code."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", esc(text))
 
 
-def fifth_section():
-    out = ['<h2 id="climb5">The fifth climb</h2>']
-    for t in FIFTH:
-        out.append(f'<p class="state"><b>{esc(t["name"])}</b> ({esc(t["unit"])}): <b>{esc(task_state(t))}</b>.{headline(K5, t)}</p>')
-    rows = [t for t in FIFTH if any(t["points"][side] for side in NAME)]
-    if TOP_CLIMB == "fifth":
-        out.append(para("Its charts are at the top of this page; " + ("the rows they are drawn from follow." if rows else
-                                                                       "until it has measurements of its own they show the fourth climb's curves, and its tables will stand here.")))
-    else:
-        out.append(para(f"The charts of the fifth climb are drawn from its first measurement. Until then the charts at the top of this page are those of the latest climb "
-                        f"with curves, the {TOP_CLIMB}."))
-    out += [task_tables(K5, t) for t in rows]
+def fold(section, level=2):
+    """A section of the page (its <h2 id=...> and what follows) as one that is closed until a reader opens it or
+    follows a link into it; LEVEL 3 for a part of a section."""
+    m = re.match(r'<h2 id="([^"]+)">(.*?)</h2>(.*)\Z', section, re.S)
+    return f'<details class="sec" id="{m.group(1)}"><summary><h{level}>{m.group(2)}</h{level}></summary>{m.group(3)}</details>'
+
+
+def result_table(K, tasks):
+    """A climb's result in one table: per task and compiler where it started, its best measurement that counts with
+    what the agent had spent when it was taken and, of a climb that takes it, the same state's throughput without
+    the synchronization; eager under them. A task that has not started has its starting rows only."""
+    two, prior = K["unsynced"], bool(K["starts"])
+    final = all(t["done"] and t["checked"] for t in tasks if t["start"])
+    header = ["", *(["start: dashboard's configuration", f"start: end of the {K['before']} climb"] if prior else ["start"]),
+              "best that counts" + ("" if final else " so far"), *(["same state, back to back"] if two else []), "at minute", "tokens by then, millions"]
+    rows = []
+    for t in tasks:
+        if not any(t["first"].values()):
+            continue
+        rows.append(f'<tr class="grp"><th colspan="{len(header)}">{esc(t["name"])}, {esc(t["unit"])}: {esc(task_state(t))}</th></tr>')
+        for side in NAME:
+            top = max((p for p in t["points"][side] if p["qps"] and p["state"] in COUNTS), key=lambda p: p["qps"], default=None) if t["start"] else None
+            cells = [f'<span class="who">{swatch(COLOR[side], side)}<code>{NAME[side]}</code></span>', fq(t["first"][side]) if t["first"][side] else "",
+                     *([fq(t["prior"][side]) if t["prior"][side] else ""] if prior else []), f"<b>{fq(top['qps'])}</b>" if top else "nothing yet" if t["start"] else "",
+                     *([fq(top["unsynced"]) if top and top["unsynced"] else ""] if two else []), f"{top['minutes']:.0f}" if top else "",
+                     f"{top['tokens_m']:.1f}" if top and top["tokens_m"] is not None else ""]
+            rows.append("<tr>" + "".join(f'<td{" class=num" if i else ""}>{c}</td>' for i, c in enumerate(cells)) + "</tr>")
+        if t["eager"]:
+            cells = ['<span class="who">' + swatch("--base", dashed=True) + "eager</span>", "", *([""] if prior else []), fq(t["eager"]),
+                     *([fq(t["eager_unsynced"]) if t["eager_unsynced"] else ""] if two else []), "", ""]
+            rows.append("<tr>" + "".join(f'<td{" class=num" if i else ""}>{c}</td>' for i, c in enumerate(cells)) + "</tr>")
+    if not rows:
+        return ""
+    head = "".join(f'<th{" class=num" if i else ""}>{esc(c)}</th>' for i, c in enumerate(header))
+    back = " <i>Back to back</i> is the same state with the calls made one after the other and one synchronization per block." if two else ""
+    return (f'<div class="scroll"><table class="result"><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+            f'<p class="cap">Throughput with a synchronization after every call; each number is an official measurement, the median of three fresh processes.{back} '
+            f'A state that fails a check counts for nothing. Every row: <a href="#{K["id"]}">the tables</a>.</p>')
+
+
+def climb_rows(K, tasks):
+    """Of a climb from the fifth on: where each task stands, every official measurement, and what was new in it."""
+    out = [f'<p class="state"><b>{esc(t["name"])}</b> ({esc(t["unit"])}): <b>{esc(task_state(t))}</b>.{headline(K, t)}</p>' for t in tasks]
+    out += [task_tables(K, t) for t in tasks if any(t["points"][side] for side in NAME)]
+    if K["n"] != OWN_N:  # of a later climb the page knows what the agents got, and no more
+        return "".join(out) + para(f"As the agents of the {K['word']} climb got them: {given(K, tasks)}. More under <a href=\"#method\">method</a>.")
     out.append(para(
         "<b>What is new in the fifth climb.</b> The tasks, the rules, the three hours per agent and the checks are the fourth climb's (described under it, below). "
         "Three things differ. <b>A second number.</b> Every official measurement times the same calls two ways: with the caller synchronizing with the GPU after every "
@@ -960,18 +1047,154 @@ def fifth_section():
         "on the untouched tree, which is the origin of its curve as in the fourth climb, and its own final configuration and source changes of the fourth climb put on "
         "this climb's build, which is where it stands at minute 0. Both are drawn at minute 0 and at zero tokens, the second one ringed, and the thin lines in the "
         "charts are the fourth climb's curves. <b>The torch.vm side's tree holds more.</b> Beside that state, the tree the <code>torch.vm</code> agent starts from "
-        f"holds a library of kernels and changes to the engine made since the fourth climb. As the agents got them: {given(K5, FIFTH)}. "
+        f"holds a library of kernels and changes to the engine made since the fourth climb. As the agents got them: {given(K, tasks)}. "
         "More under <a href=\"#method\">method</a>."))
+    return "".join(out)
+
+
+def latest_section():
+    """Under the title: the latest climb. What it shows (the status file's climb_notes for it, or else where each of
+    its tasks stands), its result table, the charts of the latest climb that has any and, folded, that climb's
+    charts without the synchronization and the latest climb's rows."""
+    K, tasks = KNEW, NEW
+    out = [f'<h2 id="latest">The latest hill climb: the {K["word"]}</h2>']
+    notes = status.get("climb_notes")
+    note = notes.get(str(K["n"])) if isinstance(notes, dict) else None
+    if note:
+        out += [para(marked(p)) for p in re.split(r"\n\s*\n", str(note).strip())]
+    if not note or not all(t["done"] and t["checked"] for t in tasks):
+        out += [f'<p class="state"><b>{esc(t["name"])}</b> ({esc(t["unit"])}): <b>{esc(task_state(t))}</b>.{headline(K, t) if not note else ""}</p>' for t in tasks]
+    out.append(result_table(K, tasks))
+    if KTOP is not K:
+        out.append(para(f"The {K['word']} climb has no curves yet: the charts here are those of the latest climb that has any, the {TOP_CLIMB}"
+                        + (f" ({DAY3})." if TOP_CLIMB == "third" else ".")))
+    first, more = top_charts()
+    out.append(first)
+    if more:
+        out.append(fold(f'<h2 id="{KTOP["id"]}-unsynced">The {KTOP["word"]} climb without the synchronization after every call: its charts</h2>' + more, 3))
+    title = f"The {K['word']} climb: every official measurement" + (", and what is new in it" if K["n"] == OWN_N else "")
+    out.append(fold(f'<h2 id="{K["id"]}">{title}</h2>' + climb_rows(K, tasks), 3))
+    return "".join(out)
+
+
+def later_section(K, tasks):
+    """A climb from the fifth on that is no longer the latest, as a section of its own: its charts (unless they
+    stand at the top of the page, the latest climb having none yet), then its rows."""
+    out = [f'<h2 id="{K["id"]}">The {K["word"]} climb</h2>']
+    if K is KTOP:
+        out.append(para("Its charts are at the top of this page until the latest climb has curves of its own; the rows they are drawn from follow."))
+    else:
+        for t in tasks:
+            out += task_figures(K, t) if t["drawn"] else []
+    return "".join(out) + climb_rows(K, tasks)
+
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+LOG_OPEN = 8  # the newest entries of the log stand open; the older ones are folded under them
+
+
+def day_word(day):
+    year, month, number = day.split("-")
+    return f"{int(number)} {MONTHS[int(month) - 1]} {year}"
+
+
+def log_entries():
+    """The entries of the status file's log, newest first whatever the list's order: each with its day (YYYY-MM-DD)
+    and its time (HH:MM; nothing where only the day is recorded, and such an entry stands under the timed ones of
+    its day). Of two entries of one moment the one added later stands first. An entry without a day, a title or a
+    body is left out and named."""
+    out, entries = [], status.get("log")
+    for i, e in enumerate(entries if isinstance(entries, list) else []):
+        m = re.fullmatch(r"(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d)(?::\d\d)?)?(?: ?UTC| ?Z)?", str(e.get("utc") or "").strip()) if isinstance(e, dict) else None
+        if not m or not e.get("title") or not e.get("body"):
+            print(f"make: the log's entry {i} has no day, title or body: left out")
+            continue
+        out.append({"day": m.group(1), "time": m.group(2) or "", "title": str(e["title"]), "body": str(e["body"]), "push": e.get("push"), "head": str(e.get("head") or ""), "index": i})
+    return sorted(out, key=lambda e: (e["day"], e["time"], e["index"]), reverse=True)
+
+
+ENTRIES = log_entries()
+
+
+def log_section():
+    """The progress log: the entries newest first under the day they are of, the newest LOG_OPEN open and the rest
+    folded. An entry: its time (UTC), where it is of a push the push's number and the head of the pull request, its
+    title and its body."""
+    entries, ids = ENTRIES, set()
+    out = ['<h2 id="log">Progress log, newest first</h2>']
+    if not entries:
+        return "".join(out) + para("No entry has been recorded for this update.")
+
+    def shown(part):
+        made, day = [], None
+        for e in part:
+            if e["day"] != day:
+                day = e["day"]
+                made.append(f'<h3 class="day">{day_word(day)}</h3>')
+            name = "log-" + e["day"] + ("-" + e["time"].replace(":", "") if e["time"] else "") + (f"-push{e['push']}" if isinstance(e["push"], int) else "")
+            while name in ids:  # two entries of one moment
+                name += "x"
+            ids.add(name)
+            when = [f'<span class="t">{esc(e["time"])} UTC</span>' if e["time"] else ""]
+            when += [f"<span>push {esc(e['push'])}</span>"] if e["push"] not in (None, "") else []
+            when += [f"<span>head <code>{esc(e['head'][:12])}</code></span>"] if e["head"] else []
+            body = "".join(para(marked(p)) for p in re.split(r"\n\s*\n", e["body"].strip()))
+            made.append(f'<div class="entry" id="{name}"><div class="when">{"".join(when)}</div><div class="what"><h4>{marked(e["title"])}</h4>{body}</div></div>')
+        return "".join(made)
+
+    out.append(para("Times are UTC. An entry of a push names the push and the head of the pull request it describes."))
+    out.append(shown(entries[:LOG_OPEN]))
+    older = entries[LOG_OPEN:]
+    if older:
+        out.append(fold(f'<h2 id="log-older">Earlier entries: {len(older)} more, back to {day_word(older[-1]["day"])}</h2>' + shown(older), 3))
+    return "".join(out)
+
+
+def state_section():
+    """The current state: the pull request and its head, the test lines, the suite, the known limits as a list (one
+    or two sentences each: what is news about them is in the log) and what is next."""
+    out = ['<h2 id="state">Current state</h2>']
+    push = status.get("push")
+    out.append(para(f'<span id="pr"></span><b>The pull request:</b> <a href="{PR}">pytorch/pytorch#205251</a>, a draft. This update describes {head_text}'
+                    + (f" (push {esc(push)})" if push else "") + "."))
+    known_keys = False
+    tests = status.get("tests")
+    if isinstance(tests, dict) and tests:
+        known_keys = True
+        out.append("<h3>Tests</h3>" + table(["test file", "result"], [[f"<code>{esc(k)}</code>", f"<span>{esc(v)}</span>"] for k, v in tests.items()], num_from=9))
+    if status.get("suite"):
+        known_keys = True
+        out.append(para(esc(status["suite"])))
+    for key, title in (("known", "Known limits"), ("next", "Next")):
+        value = status.get(key)
+        if isinstance(value, str):
+            value = [value]
+        if isinstance(value, list) and value:
+            known_keys = True
+            out.append(f"<h3>{title}</h3>" + '<ul class="limits">' + "".join(f"<li>{marked(v)}</li>" for v in value) + "</ul>")
+    if not known_keys:
+        out.append(para("No status was recorded for this update."))
+    return "".join(out)
+
+
+def about_section():
     push = status.get("push")
     described = f"This update was made at <b>{esc(UPDATED)}</b> and describes {head_text}" + (f" (push {esc(push)})" if push else "") + "."
-    out.append(para(
-        f"<b>What this page is.</b> <code>torch.vm</code> is an experimental compiler for PyTorch programs that lives in one draft pull request, <a href=\"{PR}\">pytorch/pytorch#205251</a>. "
+    return ('<h2 id="about">What this page is</h2>' + para(
+        f"<code>torch.vm</code> is an experimental compiler for PyTorch programs that lives in one draft pull request, <a href=\"{PR}\">pytorch/pytorch#205251</a>. "
         "This page is its living progress report, regenerated every six hours. It measures progress with one experiment, the <i>hill climb</i>: an AI coding agent "
         "is given a model, a compiler and a time budget and told to make inference as fast as it can, once with <code>torch.compile</code> and once with "
-        "<code>torch.vm</code>; the charts plot the throughput it reached against the tokens and the time it had spent. The latest climb comes first, then the climb "
-        f"before it, the state of the pull request, the earlier climbs and how everything was measured. {described} "
+        "<code>torch.vm</code>; the charts plot the throughput it reached against the tokens and the time it had spent. The latest climb comes first, then the "
+        "progress log, newest first, and the current state of the pull request; under them, folded until they are opened, the earlier climbs and how everything was "
+        f"measured. {described} "
         "The page was first published on 2026-11-19 as the write-up of the first climb; that text is kept unchanged <a href=\"first-climb.html\">here</a>."))
-    return "".join(out)
+
+
+def given(K, tasks):
+    """The files the agents of the climb K got, as links: the rules, the tasks, the briefs."""
+    files = [link(f"code/{K['run']}/RULES.md", "the rules")] + [link(f"code/{K['run']}/{t['task']}/TASK.md", f"the task <code>{t['task']}</code>") for t in tasks if t["exists"]]
+    briefs = sorted(p for p in PUBLISHED if p.startswith(f"code/{K['run']}/prompt_"))
+    return ", ".join(files + ([f'the briefs ({", ".join(link(p, esc(os.path.basename(p))) for p in briefs)})'] if briefs else []))
 
 
 def fourth_section():
@@ -1180,7 +1403,7 @@ def climbs_section():
             later = "not all checked" + (f" (so far {ok:,.0f})" if ok else "")
         third.append(f"<span>{num(start)} → <b>{num(best(pts), 'not measured')}</b></span><br><span class=\"dim\">passing every announced check: {later}</span>")
     rows.append(['<a href="#climb">Third climb</a>', DAY3, f"the pull request's engine of that day (a bytecode executor with a tracer in Python), after the core refactoring; {climb_state()}", "3 h", *third])
-    for K, tasks in ((K4, FOURTH), (K5, FIFTH)):
+    for K, tasks in CLIMBS:
         for t in tasks:
             if not any(t["first"].values()):
                 continue
@@ -1189,11 +1412,11 @@ def climbs_section():
                 pts = [p for p in t["points"][side] if p["qps"]]
                 top = max((p["qps"] for p in pts if p["state"] in ("pass", "fail", "recorded")), default=None) if t["charted"] else None
                 later = (fq(t["best"][side]) if t["best"][side] else "no state") if t["done"] and t["checked"] else "checked after the deadline"
-                start = (fq(t["first"][side]) if t["first"][side] else "not measured") + (f", then {fq(t['prior'][side])} with its final state of the fourth climb," if t["prior"][side] else "")
+                start = (fq(t["first"][side]) if t["first"][side] else "not measured") + (f", then {fq(t['prior'][side])} with its final state of the {K['before']} climb," if t["prior"][side] else "")
                 cells.append(f"<span>{start} → <b>{fq(top) if top else 'not yet'}</b></span><br><span class=\"dim\">passing every check, which is what counts: {later}</span>")
             other = "" if t["unit"] == "images/s" else f" ({esc(t['unit'])}: another task, not comparable with the rows above)"
             engine = ("the pull request's engine of that day: its Rust engine and its Python layer, both of which the agent may change"
-                      + (", with a library of kernels and engine changes made since the fourth climb" if K["n"] >= 5 else ""))
+                      + (", with a library of kernels and engine changes made since the fourth climb" if K["n"] == OWN_N else ""))
             rows.append([f'<a href="#{K["id"]}">{K["word"].capitalize()} climb</a>: {esc(t["name"])}{other}', time.strftime("%Y-%m-%d", time.gmtime(t["start"])) if t["start"] else "not started",
                          f"{engine}; {task_state(t)}", f"{t['budget'] / 60:g} h", *cells])
     header = ["climb", "date", "torch.vm's engine", "budget per agent", "torch.compile: start → best", "torch.vm: start → best"]
@@ -1298,30 +1521,6 @@ def before_section():
             "inside the detection layers. The first climb met the same obstacle on the engine of that time: its torch.vm agent's first step (784 → 1,983) was to let "
             f"a trace store a tensor in a module attribute. The engine's output: <a href=\"{GH}/results/today/diag\">results/today/diag</a>."))
     out.append(para(f'The rows, with every process\'s numbers: <a href="results/today/log.jsonl">results/today/log.jsonl</a>; the configurations: <a href="{GH}/code/run3/base/configs">code/run3/base/configs</a>.'))
-    return "".join(out)
-
-
-def pr_section():
-    out = ['<h2 id="pr">The pull request</h2>']
-    push = status.get("push")
-    out.append(para(f'<a href="{PR}">pytorch/pytorch#205251</a>, a draft. This update describes {head_text}' + (f" (push {esc(push)})" if push else "") + "."))
-    known_keys = False
-    tests = status.get("tests")
-    if isinstance(tests, dict) and tests:
-        known_keys = True
-        out.append("<h3>Tests</h3>" + table(["test file", "result"], [[f"<code>{esc(k)}</code>", f"<span>{esc(v)}</span>"] for k, v in tests.items()], num_from=9))
-    if status.get("suite"):
-        known_keys = True
-        out.append(para(esc(status["suite"])))
-    for key, title in (("changes", "Published since the last update"), ("known", "Known to be wrong"), ("next", "Next")):
-        value = status.get(key)
-        if isinstance(value, str):
-            value = [value]
-        if isinstance(value, list) and value:
-            known_keys = True
-            out.append(f"<h3>{title}</h3>" + items(value))
-    if not known_keys:
-        out.append(para("No status was recorded for this update."))
     return "".join(out)
 
 
@@ -1451,10 +1650,13 @@ def method_section():
         "not as a distribution.</li>"
         "<li><b>A shared machine.</b> See <a href=\"#before3\">the third climb's reference measurements</a>." + THROTTLED_NOTE + "</li>"
         "</ul>")
-    return ('<h2 id="method">Method and caveats</h2>' + fifth + fourth + third
+    later = "".join(f"<h3>The {K['word']} climb</h3><ul><li><b>As its agents got them:</b> {given(K, tasks)}; the harness: " + link(f"code/{K['run']}/measure.py", "measure.py")
+                    + ".</li><li><b>One run per task and compiler.</b> Read the curves as what happened in that run, not as a distribution.</li></ul>" for K, tasks in reversed(CLIMBS[2:]))
+    runs = ", ".join(f'<a href="{GH}/code/{K["run"]}">code/{K["run"]}</a>' for K, _ in reversed(CLIMBS))
+    return ('<h2 id="method">Method and caveats</h2>' + later + fifth + fourth + third
             + para('The full write-ups of the earlier climbs: <a href="first-climb.html">the first climb</a> (2026-11-19), '
                    '<a href="../two-compilers-six-hours/">its continuation to six hours</a> (2026-11-20) and <a href="../two-compilers-rust-engine/">the second climb</a> '
-                   f'(2026-11-21). Everything this page is made from is in <a href="{GH}/code/run5">code/run5</a>, <a href="{GH}/code/run4">code/run4</a>, '
+                   f'(2026-11-21). Everything this page is made from is in {runs}, '
                    f'<a href="{GH}/code/run3">code/run3</a> and <a href="{GH}/results">results</a>.'))
 
 
@@ -1531,7 +1733,7 @@ def published_of(K):
     out = [(f"{root}/{name}", f"code/{run}/{name}") for name in ("RULES.md", "measure", "measure.py", "run", "check", "check.py")]
     out += [(path, f"code/{run}/{os.path.basename(path)}") for path in sorted(glob.glob(f"{root}/prompt_*.txt"))]
     out += [(f"{K['report']}/{name}", f"code/{run}/report/{name}") for name in ("make.py", "charts.py", "shot.js", "shot_fig.js", "shot_full.js")]
-    for task in UNIT:
+    for task in K["tasks"]:
         out += [(f"{root}/{task}/{name}", f"code/{run}/{task}/{name}") for name in ("TASK.md", "bench.py")]
         for side in NAME:
             out.append((f"{root}/{task}/{side}/README.md", f"code/{run}/{task}/README_{side}.md"))
@@ -1539,27 +1741,52 @@ def published_of(K):
     return [(src, rel) for src, rel in out if os.path.isfile(src) and not os.path.islink(src) and os.path.getsize(src) < 3 << 20]
 
 
-CLIMBS = ((K4, FOURTH), (K5, FIFTH))  # the climbs of this layout, with their tasks
 for K, _ in CLIMBS:
     K["publish"] = published_of(K)
 PUBLISHED = {rel for K, _ in CLIMBS for _, rel in K["publish"]}
 RUNS = tuple(f"{kind}/{K['run']}" for K, _ in CLIMBS for kind in ("code", "results"))  # where their files go under site/
 
-LEAD, TOP = lead(), top_figures()  # nothing but the title and these two lines stands above the first chart
-body = fifth_section() + fourth_section() + pr_section() + third_section() + climbs_section() + before_section() + method_section() + first_section()
+# The page: the line and the latest climb, the log, the state; then everything else, each section folded.
+LEAD = lead()
+FOLDED = [about_section()] + [later_section(K, tasks) for K, tasks in reversed(CLIMBS[1:-1])] + [fourth_section(), third_section(), climbs_section(), before_section(),
+                                                                                           method_section(), first_section()]
+body = (latest_section() + log_section() + state_section() + '<h2 id="earlier">Earlier climbs, method and the rest</h2>'
+        + para('Each of these opens when its heading is chosen or a link leads into it; <a href="#open-all">open them all</a>.') + "".join(fold(section) for section in FOLDED))
 TITLE = "One model, two compilers: the hill climb, updated every six hours"
 SUB = ("A living progress report on torch.vm, an experimental compiler for PyTorch programs: how fast an AI coding agent makes one model under torch.compile and under "
-       f"torch.vm, as throughput against the tokens and time it spent, then the state of the pull request. Updated {UPDATED}.")  # the page's description, as before
-NAV = [("#climb5", "the fifth climb"), ("#climb4", "the fourth climb"), ("#pr", "the pull request"), ("#climb", "the third climb"), ("#climbs", "every climb so far"),
-       ("#method", "method"), ("#first", "the first climb")]
+       f"torch.vm, as throughput against the tokens and time it spent, then the progress log, newest first, and the state of the pull request. Updated {UPDATED}.")  # the page's description
+NAV = [("#latest", f"the latest climb (the {KNEW['word']})"), ("#log", "the progress log"), ("#state", "the current state"), ("#earlier", "earlier climbs and method"),
+       ("#open-all", "open every section")]
 nav = '<p class="nav">On this page: ' + " · ".join(f'<a href="{href}">{text}</a>' for href, text in NAV) + "</p>"
 EXTRA = """
 svg text.gut { paint-order:stroke; stroke:var(--surface); stroke-width:4px; stroke-linejoin:round; }
 blockquote.note { margin:1em 0; }
 td .dim { color:var(--ink2); font-size:.92em; }
-p.nav { font-size:.9em; color:var(--ink2); margin:1.6em 0 0; }
+p.nav { font-size:.9em; color:var(--ink2); margin:.4em 0 0; }
+p.cap { color:var(--ink2); font-size:.9em; margin:.2em 0 1em; }
+table.result { min-width:640px; }
+table.result tr.grp th { padding-top:1em; color:var(--ink); border-bottom-color:var(--axis); }
+table.result td { vertical-align:middle; }
+table.result .who { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+details.sec { border-top:1px solid var(--grid); padding:.7em 0; }
+details.sec:last-of-type { border-bottom:1px solid var(--grid); }
+details.sec > summary { cursor:pointer; }
+details.sec > summary > h2, details.sec > summary > h3 { display:inline; margin:0; padding:0; border:0; font-size:1.12em; }
+details.sec > summary > h3 { font-size:1em; }
+details.sec[open] > summary { margin-bottom:.9em; }
+h3.day { margin:1.6em 0 .2em; padding-bottom:.25em; border-bottom:1px solid var(--grid); font-size:.92em; color:var(--ink2); }
+.entry { display:grid; grid-template-columns:8.4em minmax(0,1fr); gap:0 18px; margin:.9em 0 1.4em; }
+.entry .when { font-size:.82em; color:var(--ink2); line-height:1.55; padding-top:.15em; }
+.entry .when span { display:block; }
+.entry .when .t { color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
+.entry h4 { margin:0 0 .25em; font-size:1em; }
+.entry p { margin:.25em 0; font-size:.95em; overflow-wrap:anywhere; }
+@media (max-width:640px) { .entry { display:block; } .entry .when span { display:inline; margin-right:.9em; } }
+ul.limits { padding-left:1.2em; }
+ul.limits li { margin:.4em 0; font-size:.95em; overflow-wrap:anywhere; }
 p.state { margin:.4em 0; }
 p.sub code { font-size:.88em; }
+footer { overflow-wrap:anywhere; }
 h4.side { display:flex; align-items:center; gap:8px; margin:1.4em 0 0; font-size:.95em; }
 table.small { font-size:.85em; margin-top:.3em; table-layout:fixed; min-width:680px; }
 table.small td { overflow-wrap:anywhere; }
@@ -1567,6 +1794,24 @@ table.small td.num { white-space:nowrap; }
 figure div.ref { margin-top:14px; }
 figure div.ref p.cap { margin-bottom:2px; }
 figure div.ref table { margin:.2em 0 .4em; }
+"""
+# A folded section opens when a link leads into it (also the address the page is opened with), and all of them
+# with #open-all, which is how the chart images are taken.
+FOLD_JS = """
+(function(){
+  function all(){ document.querySelectorAll('details.sec').forEach(function(d){ d.open = true; }); }
+  function reveal(id){ var el = id ? document.getElementById(id) : null;
+    for (var p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+    return el; }
+  function go(){ var id = decodeURIComponent(location.hash.slice(1));
+    if (id === 'open-all') { all(); return; }
+    var el = reveal(id); if (el) el.scrollIntoView(); }
+  window.addEventListener('hashchange', go);
+  document.addEventListener('click', function(ev){ var a = ev.target.closest ? ev.target.closest('a[href^="#"]') : null; if (!a) return;
+    var id = decodeURIComponent(a.getAttribute('href').slice(1));
+    if (id === 'open-all') { ev.preventDefault(); all(); } else reveal(id); });
+  go();
+})();
 """
 page = f"""<!doctype html>
 <html lang="en">
@@ -1583,11 +1828,10 @@ page = f"""<!doctype html>
 <body>
 <h1>{esc(TITLE)}</h1>
 <p class="sub">{LEAD}</p>
-{TOP}
 {nav}
 {body}
 <footer>Source of this page, its code and its results: <a href="https://github.com/bobrenjc93/explanations/tree/main/two-compilers-one-model">github.com/bobrenjc93/explanations/tree/main/two-compilers-one-model</a>.</footer>
-<script>{C.JS}</script>
+<script>{C.JS}{FOLD_JS}</script>
 </body>
 </html>
 """
@@ -1693,7 +1937,7 @@ if "--no-png" not in sys.argv:
     order = re.findall(r'<figure id="([^"]+)"', page)
     for name, fid in FIGURES.items():
         try:
-            subprocess.run(["node", f"{HERE}/shot_fig.js", f"file://{SITE}/index.html", f"{SITE}/results/{name}.png", str(order.index(fid))], check=True, capture_output=True, timeout=120)
+            subprocess.run(["node", f"{HERE}/shot_fig.js", f"file://{SITE}/index.html#open-all", f"{SITE}/results/{name}.png", str(order.index(fid))], check=True, capture_output=True, timeout=120)
         except Exception as e:
             print(f"make: {name}.png not made ({type(e).__name__})")
 
@@ -1702,7 +1946,7 @@ if "--no-png" not in sys.argv:
 BANNED = re.compile("|".join(a + b for a, b in (("core-", "v2"), ("are", "as/"), ("int_", "wt"), ("(?<![A-Za-z0-9_])hf_", "[A-Za-z0-9]{30,}"), ("coordi", "nator"), ("buil", "der"), ("kee", "per"),
                                                 (r"\.hf_", "token"), (r"hill\d+_", "[a-z]"), (r"\.clau", "de/"), ("ghp_", "[A-Za-z0-9]{20}"), ("gho_", "[A-Za-z0-9]{20}"),
                                                 ("github_", "pat_"))), re.I)
-PLACES = [value for local in (LOCAL5, LOCAL4, LOCAL3) for value in local.values() if len(value) >= 6]  # what a local.env names must be nowhere
+PLACES = [value for local in (*LOCALS.values(), LOCAL3) for value in local.values() if len(value) >= 6]  # what a local.env names must be nowhere
 bad = [(rel, why) for rel, why in SKIPPED]
 if DRY:
     bad.append(("index.html", f"invented data: a dry run on another root (the {' and the '.join(DRY)} climb)"))
@@ -1739,9 +1983,9 @@ for sub in ("code/run3", "results/run3", "results/today", *RUNS):
         count += len(files)
         size += sum(os.path.getsize(os.path.join(d, name)) for name in files)
 if count > 1500 or size > 60 << 20:
-    bad.append(("code/run3, code/run4, code/run5 and results", f"{count} files, {size >> 20} MB"))
+    bad.append(("code/run3, the later climbs' code and results", f"{count} files, {size >> 20} MB"))
 for rel, what in sorted(set(bad)):
     print(f"make: NOT FOR PUBLICATION: {rel} contains {what!r}")
 print(f"wrote {SITE}/index.html ({len(page):,} bytes); " + "; ".join(f"{K['word']} climb: " + ", ".join(f"{t['task']}: {task_state(t)}" for t in tasks) for K, tasks in reversed(CLIMBS))
-      + f"; charts first: the {TOP_CLIMB} climb; third climb: {climb_state()}; status keys: {sorted(status)}"
+      + f"; the latest climb: the {KNEW['word']}; charts first: the {TOP_CLIMB} climb; third climb: {climb_state()}; log entries: {len(ENTRIES)}; status keys: {sorted(status)}"
       + (f"; NOT FOR PUBLICATION: {len(set(bad))} findings, see the lines above" if bad else ""))
