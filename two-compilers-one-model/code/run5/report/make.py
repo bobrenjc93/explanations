@@ -981,9 +981,8 @@ def top_charts():
 def lead():
     """The line under the title: what this page is, and when it was updated."""
     dry = f"<b>A dry run on invented data: the {' and the '.join(DRY)} climb's measurements on this page are made up. Not for publication.</b> " if DRY else ""
-    return (f"{dry}A progress log of <code>torch.vm</code>, an experimental compiler for PyTorch programs that lives in one draft pull request "
-            f"(<a href=\"{PR}\">pytorch/pytorch#205251</a>): first the latest hill climb, in which an AI coding agent tunes <code>torch.compile</code> and "
-            f"<code>torch.vm</code> for three hours each, then the log, newest first, and the current state. Updated {esc(UPDATED)}.")
+    return (f"{dry}<code>torch.vm</code> against <code>torch.compile</code>: an AI coding agent tunes each for three hours on the same task. "
+            f"<a href=\"{PR}\">pytorch/pytorch#205251</a>. Updated {esc(UPDATED)}.")
 
 
 def marked(text):
@@ -1050,6 +1049,88 @@ def climb_rows(K, tasks):
         f"holds a library of kernels and changes to the engine made since the fourth climb. As the agents got them: {given(K, tasks)}. "
         "More under <a href=\"#method\">method</a>."))
     return "".join(out)
+
+
+def simple_line(t, side, xkey):
+    """A side's best so far among the measurements that count, as the corners of a step line over XKEY."""
+    out, best = [], 0.0
+    for p in sorted((p for p in t["points"][side] if p["qps"] and p["state"] in COUNTS and p[xkey] is not None), key=lambda p: p[xkey]):
+        if p["qps"] > best:
+            best = p["qps"]
+            out.append((p[xkey], best))
+    return out
+
+
+def simple_chart(t, xkey, xlab, w=470, h=230):
+    """Two lines and nothing else: each compiler's best so far against XKEY, named at its end with its value."""
+    lines = {side: simple_line(t, side, xkey) for side in NAME}
+    lines = {side: line for side, line in lines.items() if line}
+    if not lines:
+        return ""
+    end = {side: (t["elapsed"] if xkey == "minutes" else t["end_tokens"].get(side)) or line[-1][0] for side, line in lines.items()}
+    far = max(max(end.values()), max(x for line in lines.values() for x, _ in line), 1e-9)
+    if xkey == "minutes":
+        xmax, xstep = max(far, t["budget"]), 60
+    else:
+        xstep = nice_step(far, target=4)
+        xmax = math.ceil(far / xstep) * xstep
+    top = max(y for line in lines.values() for _, y in line)
+    ystep = nice_step(top * 1.05, target=4)
+    ymax = math.ceil(top * 1.05 / ystep) * ystep
+    L, R, T, B = 50, 160, 10, 34
+    pw, ph = w - L - R, h - T - B
+    X = lambda v: L + pw * min(v, xmax) / xmax
+    Y = lambda v: T + ph * (1 - v / ymax)
+    o = []
+    v = 0.0
+    while v <= ymax * 1.0001:
+        o.append(f'<line class="grid" x1="{L}" x2="{L + pw}" y1="{Y(v):.1f}" y2="{Y(v):.1f}"/><text x="{L - 6}" y="{Y(v) + 4:.1f}" text-anchor="end">{v:,.0f}</text>')
+        v += ystep
+    v = 0.0
+    while v <= xmax * 1.0001:
+        o.append(f'<text x="{X(v):.1f}" y="{T + ph + 16}" text-anchor="middle">{v:g}</text>')
+        v += xstep
+    o.append(f'<line class="axis" x1="{L}" x2="{L + pw}" y1="{T + ph}" y2="{T + ph}"/><text class="lab" x="{L + pw / 2:.1f}" y="{h - 3}" text-anchor="middle">{esc(xlab)}</text>')
+    ends = {}
+    for side, line in lines.items():
+        d = f"M{X(line[0][0]):.1f},{Y(line[0][1]):.1f}"
+        for (_, y0), (x1, y1) in zip(line, line[1:]):
+            d += f" L{X(x1):.1f},{Y(y0):.1f} L{X(x1):.1f},{Y(y1):.1f}"
+        d += f" L{X(end[side]):.1f},{Y(line[-1][1]):.1f}"
+        o.append(f'<path class="ln" d="{d}" stroke="var({COLOR[side]})"/>')
+        ends[side] = (X(end[side]), Y(line[-1][1]), line[-1][1])
+    order = list(ends)
+    for side, y in zip(order, C._spread([ends[side][1] for side in order], gap=14)):
+        o.append(f'<text class="val" x="{L + pw + 8}" y="{y + 4:.1f}" style="fill:var({COLOR[side]})">{NAME[side]} {fq(ends[side][2])}</text>')
+    return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(t["unit"])} against {esc(xlab)}: torch.compile and torch.vm">' + "".join(o) + "</svg>"
+
+
+def simple_section():
+    """The top of the page: where the latest climb stands in one line, one small table, and per task two charts
+    with two lines each."""
+    K, tasks = KNEW, [t for t in NEW if t["start"]]
+    out = ['<h2 id="latest">Latest hill climb</h2>']
+    if not tasks:
+        return out[0] + para("Not started yet.")
+    state = task_state(tasks[0])
+    out.append(para(f"The {K['word']} climb: {esc(state)}. Throughput (higher is better) is each compiler's best measurement that counts."))
+    rows = []
+    for t in tasks:
+        best = {side: max((p["qps"] for p in t["points"][side] if p["qps"] and p["state"] in COUNTS), default=None) for side in NAME}
+        lead_side = max((side for side in NAME if best[side]), key=lambda side: best[side], default=None)
+        cells = [f"{esc(t['name'])}, {esc(t['unit'])}"] + [(f"<b>{fq(best[side])}</b>" if side == lead_side else fq(best[side])) if best[side] else "" for side in NAME]
+        cells.append(fq(t["eager"]) if t["eager"] else "")
+        rows.append("<tr>" + "".join(f'<td{" class=num" if i else ""}>{c}</td>' for i, c in enumerate(cells)) + "</tr>")
+    head = "".join(f'<th{" class=num" if i else ""}>{c}</th>' for i, c in enumerate(["", *(f"<code>{NAME[side]}</code>" for side in NAME), "eager"]))
+    out.append(f'<div class="scroll"><table class="result"><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
+    for t in tasks:
+        charts = [simple_chart(t, "minutes", "minutes"), simple_chart(t, "tokens_m", "tokens spent, millions")]
+        charts = [c for c in charts if c]
+        if charts:
+            out.append(f'<h3>{esc(t["name"])}, {esc(t["unit"])}</h3><div class="pair">' + "".join(f"<div>{c}</div>" for c in charts) + "</div>")
+    return "".join(out)
+
+
 
 
 def latest_section():
@@ -1750,15 +1831,17 @@ RUNS = tuple(f"{kind}/{K['run']}" for K, _ in CLIMBS for kind in ("code", "resul
 LEAD = lead()
 FOLDED = [about_section()] + [later_section(K, tasks) for K, tasks in reversed(CLIMBS[1:-1])] + [fourth_section(), third_section(), climbs_section(), before_section(),
                                                                                            method_section(), first_section()]
-body = (latest_section() + log_section() + state_section() + '<h2 id="earlier">Earlier climbs, method and the rest</h2>'
-        + para('Each of these opens when its heading is chosen or a link leads into it; <a href="#open-all">open them all</a>.') + "".join(fold(section) for section in FOLDED))
+DETAIL = latest_section().replace('<h2 id="latest">The latest hill climb: the ' + KNEW["word"] + "</h2>", '<h2 id="detail">The latest climb in detail</h2>', 1)
+body = (simple_section() + '<h2 id="earlier">More</h2>' + "".join(fold(section) for section in [log_section(), state_section(), DETAIL] + FOLDED))
 TITLE = "One model, two compilers: the hill climb, updated every six hours"
 SUB = ("A living progress report on torch.vm, an experimental compiler for PyTorch programs: how fast an AI coding agent makes one model under torch.compile and under "
        f"torch.vm, as throughput against the tokens and time it spent, then the progress log, newest first, and the state of the pull request. Updated {UPDATED}.")  # the page's description
-NAV = [("#latest", f"the latest climb (the {KNEW['word']})"), ("#log", "the progress log"), ("#state", "the current state"), ("#earlier", "earlier climbs and method"),
-       ("#open-all", "open every section")]
-nav = '<p class="nav">On this page: ' + " · ".join(f'<a href="{href}">{text}</a>' for href, text in NAV) + "</p>"
+NAV = [("#log", "progress log"), ("#state", "current state"), ("#detail", "the latest climb in detail"), ("#open-all", "open every section")]
+nav = '<p class="nav">More: ' + " · ".join(f'<a href="{href}">{text}</a>' for href, text in NAV) + "</p>"
 EXTRA = """
+.pair { display:flex; flex-wrap:wrap; gap:8px 18px; margin:.2em 0 1.2em; }
+.pair > div { flex:1 1 400px; max-width:480px; }
+h3 { margin:1.2em 0 .2em; font-size:1em; }
 svg text.gut { paint-order:stroke; stroke:var(--surface); stroke-width:4px; stroke-linejoin:round; }
 blockquote.note { margin:1em 0; }
 td .dim { color:var(--ink2); font-size:.92em; }

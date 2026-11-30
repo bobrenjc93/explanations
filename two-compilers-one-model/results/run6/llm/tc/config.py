@@ -20,6 +20,10 @@ step.
   tree's torch/_dynamo/guards.py), and the decoder layers stay skippable by the dict-tag check. The token ids of
   a call are copied into a tensor of the callable's own that is declared the same way, so nothing the compiled
   step reads can move and that guard is not needed at all.
+- The compiled graph is replayed by reusable.lean_cudagraph (a CUDAGraphPolicy): a CUDA graph of its own per
+  compiled function; a call checks that the static inputs are where they were recorded (one call into C++) and
+  replays. Inductor's CUDA graph trees, which it replaces for such a graph, end the current path and walk the
+  tree from its root on every call; they remain what runs whatever the lean replay does not cover.
 - The step function gets a code object of its own, so that a second callable (another cache) keeps its compiled
   entries and guards apart from this one's; and reusable.rearm.Watch compiles the step again (from the compile
   caches) when the dict-tag check was lost for most of the model and the calls go on (model.train() and
@@ -38,7 +42,7 @@ step.
   into the launch of a small product that comes after every reader of the position (28 launches fewer).
 """
 import torch
-from reusable import rearm, small_batch
+from reusable import lean_cudagraph, rearm, small_batch
 
 
 def build(model, example_inputs, cache):
@@ -72,6 +76,8 @@ def build(model, example_inputs, cache):
         return model(input_ids=held, past_key_values=cache, use_cache=True).logits[:, -1]
 
     step = rearm.own_code(step)
+    # (torch.compile's options do not take this setting: its declared type is a string)
+    torch._inductor.config.cudagraph_policy = lean_cudagraph.LeanReplayPolicy()
     options = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": small_batch.passes()}
     # The step takes no input, so there are no shapes to be dynamic about; dynamic=False would patch Dynamo's
     # configuration around every call. The setting it stands for is made once instead.

@@ -1,5 +1,4 @@
-"""The fifth climb's configuration without the early start: grid-free layers, channels-last weights, fused kernels,
-bound replay, results apart."""
+"""cfg5 with the batch norms folded into kept weights under vm.Unwritten (fuse_folded_convolutions)."""
 import torch
 import torch.vm.cudnn_fused as fused
 import reusable.layout
@@ -16,5 +15,5 @@ def build(model, example_inputs):
     vm = torch.vm
     options = {"triton.cudagraphs": True, "max_complex_pointwise_cat_inputs": 1, "cat_fuse_computed_input_copies": True}
     inductor = vm.passes.Inductor(options, results_apart=True)
-    passes = (*vm.DEFAULT_PASSES, fused.cascade_pools, fused.fuse_convolutions, vm.passes.static_parameters, inductor)
+    passes = (*vm.DEFAULT_PASSES, fused.cascade_pools, fused.fuse_folded_convolutions, vm.passes.static_parameters, inductor)
     return vm(call, passes=passes)
