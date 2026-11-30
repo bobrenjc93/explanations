@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-30 17:23 UTC",
+ "updated_utc": "2026-11-30 17:30 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "100, 15:01 UTC on 30 November",
  "head_sha": "7b45d12893f5d051a25a8430ef677fe014d9f847",
@@ -398,8 +398,9 @@
   "Rare cases the readings found and that are wrong on earlier pushes too: what a program's __eq__ or __contains__ answers to C code, itertools.chain.from_iterable over objects, a class renamed next to a harmless store, a property put on a base added to torch.Tensor."
  ],
  "next": [
-  "Next, and no sixth climb before it: a function compiled from its first call gets the outer product into its region too (cold launches); the write whose target a region cannot find again is corrected on the published tree, with the rule for two list arguments that are one; the engine stops looking into a namespace that holds a key that is no string (two ways to end the process).",
-  "The pass that makes stores again stays out of the default lists until it never captures less than the list without it and its moments are explained.",
-  "Then the decoding step as written, and a new climb with a third task where torch.compile is weak, in which a model as written may name that pass."
+  "Now: the canonical list gains the merges that need no reasoning about aliasing or lifetimes: objects a call makes and drops, a with-statement over an exact torch manager, the part of a block behind a stop as a span of its own, a state tensor found by its path. A stop inside a callee becomes a cut with regions on both sides.",
+  "The contract gets its test in the gate: a corpus of ordinary programs and a scan of PyTorch's operator database.",
+  "Measured before anything is built on it: what one region's entry costs, and how much of a training step's backward falls outside regions.",
+  "Then a sixth climb, both sides from the models as written, with three tasks, the third chosen from a measured table."
  ]
 }
