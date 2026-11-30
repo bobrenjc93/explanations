@@ -1,13 +1,13 @@
 {
- "updated_utc": "2026-11-30 17:30 UTC",
+ "updated_utc": "2026-11-30 19:47 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
- "push": "100, 15:01 UTC on 30 November",
- "head_sha": "7b45d12893f5d051a25a8430ef677fe014d9f847",
+ "push": "101, 19:47 UTC on 30 November",
+ "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
  "tests": {
   "test/test_rust.py": "Ran 102 tests, OK",
-  "test/test_vm.py": "CPU: Ran 473 tests, OK (expected failures=6)",
+  "test/test_vm.py": "CPU: Ran 473 tests, OK (expected failures=5)",
   "test/test_vm_modes.py": "CPU: Ran 1006 tests, OK (skipped=3)",
-  "test/test_vm_gate.py": "CPU: Ran 3091 tests, OK (skipped=115, expected failures=2)"
+  "test/test_vm_gate.py": "CPU: Ran 3217 tests, OK (skipped=121, expected failures=2)"
  },
  "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 100 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
  "latest_climb": 5,
@@ -364,6 +364,13 @@
    "body": "The work was not converging, and capture is not the reason: both benchmark models are already one region when rewritten by hand and nearly so as written. The engine had been pushed toward one region for every block by default, which made it reason about aliasing, stores and object lifetimes for arbitrary Python; most of this week's wrong values were there. From now on a region is an island of tensor work by default; the canonical pass list merges islands only across Python that reads or touches objects the call itself made (module calls, attribute loads, small helpers, torch's context managers); a merge across a real store is opt-in, per place, and taken only where the measured gain pays. A written contract says what the default promises. The next hill climb starts from the models as they are written, once these changes are in.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-11-30 19:47",
+   "title": "The engine's own records never end the process; the operator scan",
+   "body": "Code of the program that runs while the engine holds a record of its own (a key's `__eq__` or `__hash__`, a `__getattr__`, a finalizer, a weak reference's callback, a hook) no longer ends the process: every record of a thread is borrowed through one door, a second borrow is turned down, and the trace or the place is refused. The engine looks a name up in a namespace only where every key is a `str` itself, so no `__eq__` of the program runs inside it. A launch of PyTorch's own Triton kernel in a process whose allocation module lacks a name is refused, where the process did not survive it before. One independent reading against the written contract accepted the five commits: 117 programs under both pass lists, no difference from eager that the tree before did not have; three programs that aborted or hung before run equal to eager.\n\nThe contract's own test ran for the first time: every operator of PyTorch's operator database inside a plain region, compared with eager call by call on values that differ per call. 703 operators, 27,460 programs, 22,670 with the operator in a region that ran: two causes of a wrong result, no crash, no hang. A fixed subset of it is now part of the gate.\n\nFound on the published tree today, each with a program, and not corrected in this push: an exception raised inside a region that a `try` covers in part can skip the handler and the `finally`; `torch.linalg.matrix_rank(a, out=o)` leaves `o` unwritten; four operators under autocast (`F.bilinear`, `linalg.pinv`, `linalg.polar`, chunked `linear_cross_entropy`) compute without its casts; a direct call of `__enter__` on a `contextlib` manager is not seen by a trace; the fast pass list raises on a training step whose forward runs under autocast; a decoding loop whose shapes change every step gets one region record per shape and runs at half of eager's speed. A correction is being built for each.\n\nMeasured, not published yet: with three rules of the canonical list (a `with` over an exact torch manager, stores into objects a call makes and drops, the grad mode set to what it already is) the LLM decoding step as written is 2 region runs per call instead of 32, with results equal to eager. Independent readings accepted the first rule and refused the other two for wrong values in rebuilt objects; they are being corrected and will be read again before they are pushed.",
+   "push": 101,
+   "head": "773ad34c7572cef39e86f63593757eab49ee9dd3"
   }
  ],
  "known": [
@@ -372,9 +379,7 @@
   "The fifth climb's best decoding state is one region only for a kernel that is warm when the block is first seen: a function compiled from its first call still keeps one operator (the outer product, where PyTorch's own kernel launches through Triton) outside its region (in work).",
   "Found on the published tree on 30 November, not corrected yet: a dict or list handed as one argument that is also the holder another argument owns or shows (an object and its vars(), a dict and a view of it) is not told apart from an equal other one on a later call; with the pass that makes stores again named, a __getattr__ that has a side effect and then raises AttributeError runs twice on a call that misses its region.",
   "Under the fast pass list a program's own Python kernel for an operator is not run by a region when the operator is called through its torch.ops object.",
-  "A class or a module whose namespace holds a key that is no string, with a Python __eq__, can end the process or give a wrong value where the engine looks a name up there (a constructed case; the correction is built and in its test run).",
   "Two objects with finalizers that a block lets go of can die in the other order on a place's first two calls, and the graph is built on the program's thread, where a replaced builtins.__import__ runs unseen.",
-  "An attribute read can abort the process: if an object's __dict__ holds a key whose class has a Python __eq__ (an instance of a str subclass used as a key), reading an attribute of that object inside a torch.vm function makes the engine ask the dict for the name while it holds a borrow of its own; the key's __eq__ re-enters the engine and the process ends. Its correction is not published; it is being corrected.",
   "What a tensor's class has under an operator's name is not checked (torch.Tensor.__mul__ replaced between calls is not seen), nor a metaclass that gains __getattribute__ behind a read of a class attribute.",
   "torch._C._has_torch_function(x) called in a traced body answers True.",
   "str.format and its like read attributes of an object with nothing recorded.",
@@ -395,12 +400,15 @@
   "A place whose first traced call happens to carry data the trace refuses (a complex number, a numpy array, an odd warm-up call) never has a region. A rule for it (trace such a place up to three times) was stopped by its reading: a refused trace runs the first part of its block twice, so an object with a finalizer made there is made twice, and the rule made that happen on three calls instead of one.",
   "While a block is traced, code of the program's classes runs more often than under eager: the tracer asks what an object is, iterates container subclasses and formats keys through the objects' own methods. The cyclic garbage collector can also run a finalizer or a weak-reference callback of the program while a trace is on; a torch.vm function called from there can return a stand-in tensor.",
   "Costs of push 84, stated: a change to a name torch.Tensor or nn.Parameter has (also one that is put back, as unittest.mock.patch does) ends tensor regions for the rest of the process; a block that hands C code an object whose state that code can read unseen is no region (formatting or printing an object, a numpy array, sorted / min / max / any over objects or over an nn.ModuleList); a region keeps a list or dict alive that it was traced with as one object with a global; a dict argument with hundreds of list values is slow to check at entry.",
-  "Rare cases the readings found and that are wrong on earlier pushes too: what a program's __eq__ or __contains__ answers to C code, itertools.chain.from_iterable over objects, a class renamed next to a harmless store, a property put on a base added to torch.Tensor."
+  "Rare cases the readings found and that are wrong on earlier pushes too: what a program's __eq__ or __contains__ answers to C code, itertools.chain.from_iterable over objects, a class renamed next to a harmless store, a property put on a base added to torch.Tensor.",
+  "Found on 30 November by the operator scan and by independent readings, not corrected yet: an exception raised inside a region that a try covers in part can skip the handler and the finally (also in a callee merged into the region); torch.linalg.matrix_rank(a, out=o) leaves o unwritten; F.bilinear, linalg.pinv, linalg.polar and chunked linear_cross_entropy under autocast compute without its casts; a direct call of __enter__ on a contextlib manager is not seen by a trace; the fast pass list raises on a training step whose forward runs under autocast.",
+  "A loop whose shapes change on every step (greedy decoding with a growing cache and a shrinking batch) gets one region record per shape and place and runs slower than eager: 0.5x under the default list, 0.6x under the fast list, measured on push 100. A lookup of the records by shape is built and being read; regions that hold for a family of sizes are being built as an opt-in pass.",
+  "A place that was refused for a namespace key that is no string stays refused after the key is gone."
  ],
  "next": [
-  "Now: the canonical list gains the merges that need no reasoning about aliasing or lifetimes: objects a call makes and drops, a with-statement over an exact torch manager, the part of a block behind a stop as a span of its own, a state tensor found by its path. A stop inside a callee becomes a cut with regions on both sides.",
-  "The contract gets its test in the gate: a corpus of ordinary programs and a scan of PyTorch's operator database.",
-  "Measured before anything is built on it: what one region's entry costs, and how much of a training step's backward falls outside regions.",
-  "Then a sixth climb, both sides from the models as written, with three tasks, the third chosen from a measured table."
+  "Being corrected, each with a program: where an exception raised inside a region goes; a write the operator log did not see (out=); frames a trace does not see; the fast pass list on a training step; composite operators under autocast.",
+  "The canonical list: the rule for a with-statement over an exact torch manager is accepted by its reading; the rules for objects a call makes and drops and for the grad mode set to what it is are being corrected after theirs. Then the decoding step as written is 2 regions instead of 32 and is timed on the pushed tree.",
+  "Shapes: the lookup of a place's regions by shape is being read; regions that hold for a family of sizes come as an opt-in pass.",
+  "Then the sixth climb, both sides from the models as written: yolov3, the LLM decoding step, and a greedy decoding loop with early exit, the task where the time is in Python and neither compiler is ahead of eager."
  ]
 }
