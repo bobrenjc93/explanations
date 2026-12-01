@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-01 00:23 UTC",
+ "updated_utc": "2026-12-01 05:13 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "101, 19:47 UTC on 30 November",
  "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
@@ -13,7 +13,7 @@
  "latest_climb": 6,
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
-  "6": "The sixth climb: three tasks from the models as written, three hours per agent, on push 101."
+  "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% and the decoding loop by 4%; every tuned state of both sides passes every announced check. Both sides' agents ran on Claude Fable 5.2."
  },
  "log": [
   {
@@ -393,6 +393,13 @@
    "body": "Best rows as recorded: yolov3 torch.compile 5,007 images/s, torch.vm 4,774 (eager 752); LLM step torch.compile 6,808 tokens/s, torch.vm 7,637 (eager 227); decoding loop torch.compile 7,666 new tokens/s, torch.vm 7,354 (eager 1,046). Every recorded state is being checked now; a state that fails counts for nothing. Several agents reported that they went around the GPU queue (timing through the speed check, several tickets for one measurement); the waits per side are in the rows.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-01 05:13",
+   "title": "The sixth climb, checked: torch.vm wins the LLM step, torch.compile wins yolov3 and the decoding loop",
+   "body": "Checked result. LLM step: `torch.vm` 7,637 tokens/s, `torch.compile` 6,808 (eager 227). yolov3: `torch.compile` 5,007 images/s, `torch.vm` 4,774 (eager 752). Decoding loop: `torch.compile` 7,666 new tokens/s, `torch.vm` 7,354 (eager 1,046). Every tuned state of both sides passes every announced check. Three starting rows fail the check of speed on inputs not seen before (`torch.compile` on yolov3 and on the decoding loop, `torch.vm` on the decoding loop); a starting row is the compiler as written, before any tuning, and stays on the charts as that.\n\nProbes that neither side was told about (nine changes made after warm-up: hooks, swapped modules), on each side's best state: `torch.vm` follows all that count on the three tasks; `torch.compile` follows all on the LLM step, misses 3 on yolov3 and 4 on the decoding loop. They inform and strike nothing.\n\nNot finished: the engine's longer test files on the final sources of the LLM step and yolov3 (running). The GPU run of the engine's test file timed out at two hours on the starting source and on the final source of the decoding loop alike, and was not run on the other two tasks.\n\nThe GPU queue: measurements held the one GPU for 128 of the 180 minutes, 54 of them only waiting on a second lock; a measurement waited up to 85 minutes for its turn, and a state is fixed when its turn comes. Five of the six agents reported that they broke a rule (timing through the speed check, several places in the queue at once, jobs that outlived a command, reading the other side's rows). The next climb's queue is built and tested without the GPU: one place per agent, a measurement alone for at most 90 s, the longest wait 26 minutes with six agents.\n\nBoth sides' agents ran on Claude Fable 5.2. The pull request is unchanged since push 101: the next push waits for the correction \"a region runs the calls the program made\", which is built (156 of 156 test programs equal eager) and is being put on the stack.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -429,23 +436,22 @@
   "Training, found on 30 November, a correction is built and being read: a region whose input has autograd history from outside it is built on stand-ins that do not require grad. In half precision on a GPU a backward through F.scaled_dot_product_attention gives NaN gradients under the default list (a small GPT-2 step under autocast: 34 of 60 losses NaN); a @ b with history on b differs in its last bits on the CPU; under the fast list the same step raises AttributeError."
  ],
  "next": [
-  "Being corrected, each with a program: where an exception raised inside a region goes; a write the operator log did not see (out=); frames a trace does not see; the fast pass list on a training step; composite operators under autocast.",
-  "The canonical list: the rule for a with-statement over an exact torch manager is accepted by its reading; the rules for objects a call makes and drops and for the grad mode set to what it is are being corrected after theirs. Then the decoding step as written is 2 regions instead of 32 and is timed on the pushed tree.",
-  "Shapes: the lookup of a place's regions by shape is being read; regions that hold for a family of sizes come as an opt-in pass.",
-  "Then the sixth climb, both sides from the models as written: yolov3, the LLM decoding step, and a greedy decoding loop with early exit, the task where the time is in Python and neither compiler is ahead of eager."
+  "Next push: a region runs the calls the program made; the default list merges across `with`, `no_grad` and objects a call makes and drops; a container a call makes is let go where the run lets go of it; a region's entry checks hold what its inputs were when the trace began.",
+  "Then: the cost of entering a region (host time before a launch), and the agents' engine changes from the sixth climb.",
+  "Then the seventh climb, same three tasks, on the new GPU queue."
  ],
  "so_what": {
   "learned": [
-   "Rows as recorded (the checks are running): `torch.vm` ahead on the LLM step (+12%); `torch.compile` ahead on yolov3 (+5%) and on the decoding loop (+4%).",
+   "Checked: `torch.vm` wins the LLM step (7,637 against 6,808 tokens/s, +12%); `torch.compile` wins yolov3 (5,007 against 4,774 images/s, +5%) and the decoding loop (7,666 against 7,354 new tokens/s, +4%). Every tuned state of both sides passes every announced check.",
+   "On nine changes made after warm-up that neither side was told about (hooks, swapped modules), `torch.vm`'s best states follow all that count; `torch.compile`'s miss 3 on yolov3 and 4 on the decoding loop.",
    "Both sides end on nearly the same kernels. The gaps are host time before a launch, and who wrote one more custom kernel.",
-   "As written, with no agent, `torch.vm` starts behind (0.8x eager on yolov3, 0.5x on the decoding loop); its agents spent the first hour getting to one region.",
-   "Shapes that change every step are its weak spot: one compiled region per shape. Both agents rewrote the loop to fixed shapes.",
+   "As written, with no agent, `torch.vm` starts behind eager on yolov3 (0.8x) and on the decoding loop (0.5x: one compiled region per shape); both its agents rewrote the loop to fixed shapes.",
    "The GPU queue starved the agents: measurements held the one GPU for 128 of the 180 minutes (54 of them only waiting on a second lock), and a measurement waited up to 85 minutes for its turn."
   ],
   "fixes": [
    [
-    "A region runs the calls the program made",
-    "Every wrong result found on plain regions goes: 18 of 18 failing programs become equal to eager (measured)."
+    "A region runs the calls the program made (built; in the next push)",
+    "156 of 156 test programs equal eager, 22 differ without it; operator scan 95 known differences to 58, none new (measured)."
    ],
    [
     "The default merges across `with`, `no_grad` and throwaway objects",

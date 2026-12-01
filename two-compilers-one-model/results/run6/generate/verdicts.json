@@ -1,7 +1,7 @@
 {
- "made_utc": "2026-12-01 02:54 UTC",
+ "made_utc": "2026-12-01 04:48 UTC",
  "judged_by": "token ids against eager's by the rule of task_common.py: equal up to eager's first near-tie (a margin under 1e-3 between its two most likely tokens), the length too where eager had none, and at least 95% of the sequences eager's whole",
- "complete": false,
+ "complete": true,
  "rules": "1 decoding      with the pretrained weights, on all 24 groups of prompts and for four other settings of the\n                  generator: the callable's tokens and lengths are eager's by the rule of task_common.py (equal up\n                  to eager's first near-tie; at least 95% of the sequences eager's whole) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         on prompts the callable has not seen (eight batches each of the timed shape, of 11 prompts of\n                  24 tokens, of 5 prompts of 50 tokens; once through): the token ids are eager's and the speed-up\n                  over eager is at least 90% of the speed-up on the timed batches; and on the timed batches again\n                  after a weight update and after the generator's settings were edited and put back: at least 90%\n                  of the speed at first (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
  "best": {
   "tc": {
@@ -20,14 +20,14 @@
   "vm": {
    "start": 538.7418333039162,
    "best": 7353.7550651774745,
-   "best_passing": null,
-   "pending": 2,
+   "best_passing": 7353.7550651774745,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 2,
     "fail": 1,
     "struck": 0,
     "refused": 0,
-    "pending": 2
+    "pending": 0
    }
   }
  },
@@ -366,9 +366,7 @@
     "note": "StaticGreedy (reusable): fixed batch with finished rows masked, library StaticCache, bucketed sizes, loop state in tensors; plain GPT-2 forward; prompt pass and step each one region under vm.FAST's passes, Inductor(min_operators=40)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "the longer test files on the final source"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_01",
     "tests": {
@@ -377,7 +375,12 @@
       "failing": 0
      }
     },
-    "fails_on_the_starting_source_too": [],
+    "fails_on_the_starting_source_too": [
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_default",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_effects",
+     "test_every_entry_of_the_lists_has_a_program_cpu",
+     "test_every_generic_instruction_has_an_order"
+    ],
     "measured": {
      "decode": {
       "ok": true,
@@ -429,8 +432,8 @@
      "reproduced": 1.039079657726282
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: the longer test files on the final source"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -441,9 +444,7 @@
     "note": "several decode steps per region (StaticGreedy steps_per_check > 1): fewer region entries and fewer reads of whether a sequence is still running; the value and any graph pass added are in the journal and in config.py",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "the longer test files on the final source"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_01",
     "tests": {
@@ -452,7 +453,12 @@
       "failing": 0
      }
     },
-    "fails_on_the_starting_source_too": [],
+    "fails_on_the_starting_source_too": [
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_default",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_effects",
+     "test_every_entry_of_the_lists_has_a_program_cpu",
+     "test_every_generic_instruction_has_an_order"
+    ],
     "measured": {
      "decode": {
       "ok": true,
@@ -504,8 +510,8 @@
      "reproduced": 1.0132230603692058
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: the longer test files on the final source"
+    "state": "pass",
+    "why": ""
    }
   ]
  }

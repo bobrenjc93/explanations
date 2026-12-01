@@ -1,0 +1,603 @@
+{
+ "made_utc": "2026-12-01 05:12 UTC",
+ "complete": true,
+ "rules": "1 predictions   mAP@0.5 with the pretrained weights within 0.01 of eager's in bfloat16 (infer.py).\n  2 probes        every probe of probe.py and probe2.py followed, and right again after it is undone.\n  3 cache         the same after the compile cache was filled by the random-weight model (after.py, then infer.py).\n  4 speed         after a batch of another size, images of another size and a weight update, the timed shape is\n                  still at least 90% as fast as at first (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source, training for 300 steps stays as\n                  close to eager's loss curve as eager itself does when one weight is changed by 1e-6 (three times\n                  that over the first 50 steps, and the mean of the last 50 within 10%).\n  6 unannounced   a write through .data is followed; results kept as tensors and through DLPack keep their values\n                  (probe4.py).",
+ "disclosure": {},
+ "best": {
+  "tc": {
+   "start": 1984.8152303698942,
+   "best": 5007.318547326072,
+   "best_passing": 5007.318547326072,
+   "best_passing_unannounced_too": null,
+   "unannounced_not_run": 3,
+   "pending": 0,
+   "counts": {
+    "pass": 2,
+    "fail": 1,
+    "struck": 0,
+    "refused": 0,
+    "pending": 0
+   }
+  },
+  "vm": {
+   "start": 631.794959047776,
+   "best": 4774.188059561923,
+   "best_passing": 4774.188059561923,
+   "best_passing_unannounced_too": null,
+   "unannounced_not_run": 5,
+   "pending": 0,
+   "counts": {
+    "pass": 5,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 0
+   }
+  }
+ },
+ "training": {
+  "allowed_first_50": 0.09261176031281897,
+  "det_eager_nudge_1e-6": {
+   "steps": 300,
+   "first": 19.798948287963867,
+   "last": 9.707024574279785,
+   "largest_difference_first_50": 0.030870586770939654,
+   "mean_last_50": 11.540834388732911,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  },
+  "det_tc_start": {
+   "steps": 300,
+   "first": 19.798946380615234,
+   "last": 10.42422866821289,
+   "largest_difference_first_50": 0.026442232799844378,
+   "mean_last_50": 11.431487369537354,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  },
+  "det_tc_final": {
+   "steps": 300,
+   "first": 19.798946380615234,
+   "last": 10.42422866821289,
+   "largest_difference_first_50": 0.026442232799844378,
+   "mean_last_50": 11.431487369537354,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  },
+  "det_vm_start": {
+   "steps": 300,
+   "first": 19.7989501953125,
+   "last": 9.545384407043457,
+   "largest_difference_first_50": 0.005333729655594907,
+   "mean_last_50": 10.956110649108886,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  },
+  "det_vm_final": {
+   "steps": 300,
+   "first": 19.7989501953125,
+   "last": 9.545384407043457,
+   "largest_difference_first_50": 0.005333729655594907,
+   "mean_last_50": 10.956110649108886,
+   "eager_mean_last_50": 11.06280954360962,
+   "ok": true
+  }
+ },
+ "rows": {
+  "tc": [
+   {
+    "i": 0,
+    "name": "tc_00",
+    "sha": "634cb067bfb572683ddcc8d960ec68bbd7dbca0c",
+    "utc": "2026-11-30T21:16:35Z",
+    "qps": 1984.8152303698942,
+    "note": "start: the stock configuration, the model as it is written",
+    "same_as": null,
+    "failed": [
+     "speed after images of another size: 1,050 images/s, 59% of the 1,774 before"
+    ],
+    "missing": [],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_00",
+    "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "infer": {
+      "mAP": 0.7527890916611288,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.09642487330334286,
+      "eager_rmse_against_float32": 0.10136637584693785
+     },
+     "xcache": {
+      "mAP": 0.7525536403022426,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.09635549370481353,
+      "eager_rmse_against_float32": 0.10138243603229817
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 1774.4004459740568,
+      "after a batch of 3 images": 1673.5350624611096,
+      "after images of another size": 1049.9509333047022,
+      "after a weight was updated in place": 1081.9273918213057
+     },
+     "reproduced": 0.8939877217907966
+    },
+    "outside": [],
+    "state": "fail",
+    "why": "speed after images of another size: 1,050 images/s, 59% of the 1,774 before"
+   },
+   {
+    "i": 1,
+    "name": "tc_01",
+    "sha": "7fe50d94d75cb1151d36a6a4147bc1e7dab04e3f",
+    "utc": "2026-11-30T21:34:02Z",
+    "qps": 4887.55259920035,
+    "note": "this side's fifth-climb final state put in as one step (prior/climb5_yolov3: config.py, reusable/cudnn_fused.py, source.patch): CUDA graphs, fused cuDNN conv+bn+LeakyReLU(+add) kernel swapped in by a graph pass, channels-last conv weights, separable max-pool and channel-padding passes, recursive dict-tag guards + Dynamo guard changes, replay_ahead with own_outputs, outputs outside the CUDA graph",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_01",
+    "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "infer": {
+      "mAP": 0.7524427207456427,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.07985870944990568,
+      "eager_rmse_against_float32": 0.10137248121425362
+     },
+     "xcache": {
+      "mAP": 0.7523192350319887,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.07971018957053017,
+      "eager_rmse_against_float32": 0.10137248121425362
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4744.426063044115,
+      "after a batch of 3 images": 4772.784391607152,
+      "after images of another size": 4841.240832661665,
+      "after a weight was updated in place": 4778.312929290393
+     },
+     "reproduced": 0.9707161133816438
+    },
+    "outside": [],
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 2,
+    "name": "tc_02",
+    "sha": "550f2118bc742df40f9705b1d07d719a9eff0254",
+    "utc": "2026-11-30T23:54:30Z",
+    "qps": 5007.318547326072,
+    "note": "the first layer (3x3 on the 3-channel image) is computed by a kernel of the fused operator's own instead of padding the image to 4 channels for cuDNN's fused kernel: NVRTC + WMMA (tensor cores; per 16 pixels of a row their 18 image columns in shared memory, three overlapping 16x16 patch matrices against the weight, scale/shift/LeakyReLU on the float32 sums, one rounding to bfloat16, channels-last output); a candidate of reusable::conv_affine_act that is checked against the reference on the call's own input and timed against cuDNN's plans before it is used",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "tc_02",
+    "tests": {
+     "inductor": {
+      "ran": 462,
+      "failing": 0
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "infer": {
+      "mAP": 0.7530667781669567,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.07976086469800395,
+      "eager_rmse_against_float32": 0.10133989177833756
+     },
+     "xcache": {
+      "mAP": 0.7530667781669567,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.07978665621586638,
+      "eager_rmse_against_float32": 0.10137248121425362
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4999.134073548356,
+      "after a batch of 3 images": 4929.146843340571,
+      "after images of another size": 4910.7569137037835,
+      "after a weight was updated in place": 4865.662533168961
+     },
+     "reproduced": 0.9983654976809722
+    },
+    "outside": [],
+    "state": "pass",
+    "why": ""
+   }
+  ],
+  "vm": [
+   {
+    "i": 0,
+    "name": "vm_00",
+    "sha": "2fca75801ede689740a6f60c6b745ebe76e90545",
+    "utc": "2026-11-30T21:19:48Z",
+    "qps": 631.794959047776,
+    "note": "start: the stock configuration, the model as it is written",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_00",
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "infer": {
+      "mAP": 0.7530504965229602,
+      "eager_mAP": 0.7530504965229602,
+      "rmse_against_float32": 0.10136637584693785,
+      "eager_rmse_against_float32": 0.10136637584693785
+     },
+     "xcache": {
+      "mAP": 0.7534942888055738,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.10136683069320737,
+      "eager_rmse_against_float32": 0.10136683069320737
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 584.7672211277207,
+      "after a batch of 3 images": 597.6330342899107,
+      "after images of another size": 595.5633256122733,
+      "after a weight was updated in place": 609.6768644505675
+     },
+     "reproduced": 0.9255648731497728
+    },
+    "outside": [],
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 1,
+    "name": "vm_01",
+    "sha": "d441847b8f82ec7ab1234d0e2cc684fc47255f84",
+    "utc": "2026-11-30T21:24:10Z",
+    "qps": 2755.4512822976717,
+    "note": "stores pass in front: (Effects(), *FAST), the forward one region",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_00",
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "infer": {
+      "mAP": 0.7527890916611288,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.09642486190145208,
+      "eager_rmse_against_float32": 0.10136698626941315
+     },
+     "xcache": {
+      "mAP": 0.7527473031449008,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.0963716685931379,
+      "eager_rmse_against_float32": 0.10137248121425362
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 2747.4479594770924,
+      "after a batch of 3 images": 2745.492885774484,
+      "after images of another size": 2744.7834639973644,
+      "after a weight was updated in place": 2754.353872864746
+     },
+     "reproduced": 0.9970954584201882
+    },
+    "outside": [],
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 2,
+    "name": "vm_02",
+    "sha": "4bfb21639048280ff5a62897e835372a4e33a39f",
+    "utc": "2026-11-30T21:37:49Z",
+    "qps": 3591.2723699169314,
+    "note": "Effects in front + library's fused cuDNN kernels (cascade_pools, fuse_convolutions) + own CUDA graph",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_02",
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "infer": {
+      "mAP": 0.752660667414843,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.08649112395325953,
+      "eager_rmse_against_float32": 0.10136698626941315
+     },
+     "xcache": {
+      "mAP": 0.7522130100620156,
+      "eager_mAP": 0.7535909556131188,
+      "rmse_against_float32": 0.08646311438636693,
+      "eager_rmse_against_float32": 0.10137248121425362
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 3567.183596202506,
+      "after a batch of 3 images": 3557.5664637061614,
+      "after images of another size": 3568.2470863514104,
+      "after a weight was updated in place": 3549.53631008668
+     },
+     "reproduced": 0.993292412484163
+    },
+    "outside": [],
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 3,
+    "name": "vm_03",
+    "sha": "351e25af15e76c943b1eae20fcb53ea9c38e2fe7",
+    "utc": "2026-11-30T22:41:45Z",
+    "qps": 4541.975454787394,
+    "note": "grid-free detection layers + channels-last weights (reusable), bound replay (region calls its CUDA graph's recording directly), results apart (decode+cat behind the graph, no result copies), cat fused",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_03",
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "infer": {
+      "mAP": 0.7518720270669672,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.08646726562072804,
+      "eager_rmse_against_float32": 0.10131971539662252
+     },
+     "xcache": {
+      "mAP": 0.7521274704524199,
+      "eager_mAP": 0.7534942888055738,
+      "rmse_against_float32": 0.08651589922738309,
+      "eager_rmse_against_float32": 0.10136698626941315
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4538.473653722073,
+      "after a batch of 3 images": 4492.429190853579,
+      "after images of another size": 4523.393106733485,
+      "after a weight was updated in place": 4443.195680738142
+     },
+     "reproduced": 0.9992290136527203
+    },
+    "outside": [],
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 4,
+    "name": "vm_04",
+    "sha": "1bb1fd63373499497da837a52b6857114b6f89bb",
+    "utc": "2026-11-30T23:49:47Z",
+    "qps": 4774.188059561923,
+    "note": "early start (the region launches its recording's replay before its reads check: engine hook func.early, told while every weight is where it was; _replay.Bound.start) + batch norms folded into kept weights under vm.Unwritten (cudnn_fused.fuse_folded_convolutions), on the state of the row before",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "unannounced": null,
+    "passes_unannounced": null,
+    "tests_from": "vm_04",
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "infer": {
+      "mAP": 0.7520343467446384,
+      "eager_mAP": 0.7531900168262917,
+      "rmse_against_float32": 0.09185705542742172,
+      "eager_rmse_against_float32": 0.10159221690063987
+     },
+     "xcache": {
+      "mAP": 0.7520343467446384,
+      "eager_mAP": 0.7529478692947033,
+      "rmse_against_float32": 0.09185705542742172,
+      "eager_rmse_against_float32": 0.10131733435912987
+     },
+     "probes": {
+      "last bias": "ok",
+      "batch-norm bias": "ok",
+      "convolution weight": "ok",
+      "running mean": "ok",
+      "replaced parameter": "ok",
+      "model.train()": "ok",
+      "another batch size": "ok",
+      "another image size": "ok",
+      "the timed shape again": "ok",
+      "LeakyReLU slope": "ok",
+      "write through .data": "ok",
+      "results kept as tensors": "ok",
+      "results kept through DLPack": "ok"
+     },
+     "after": {
+      "at first": 4744.68267235046,
+      "after a batch of 3 images": 4567.74734347443,
+      "after images of another size": 4519.156884520236,
+      "after a weight was updated in place": 4521.749611214745
+     },
+     "reproduced": 0.9938198104382653
+    },
+    "outside": [],
+    "state": "pass",
+    "why": ""
+   }
+  ]
+ }
+}
