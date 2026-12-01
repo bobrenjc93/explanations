@@ -3,7 +3,7 @@
 Two agents work at the same time, each on one compiler, on the same task, with the same time budget and the same
 model behind them: side `tc` improves `torch.compile`, side `vm` improves `torch.vm`. There are three tasks,
 `yolov3`, `llm` and `generate`; your brief names yours (TASK below; SIDE is `tc` or `vm`). What the task is, how its
-callable is called, where each side starts and the list of its checks are in `/home/dev/local/hill6/TASK/TASK.md`:
+callable is called, where each side starts and the list of its checks are in `<the experiment>/TASK/TASK.md`:
 read it after this file.
 
 This is the sixth climb, and it is a RESTART: both sides start from the model AS IT IS WRITTEN (the task's stock
@@ -16,13 +16,13 @@ step recorded at the end. Each side has three hours.
 
 ## Measuring
 
-- `/home/dev/local/hill6/measure TASK SIDE` : a quick look (one process, about 1 to 5 minutes). Not a result.
-- `/home/dev/local/hill6/measure TASK SIDE --official "what changed, in a few words"` : a result (run it in the
+- `<the experiment>/measure TASK SIDE` : a quick look (one process, about 1 to 5 minutes). Not a result.
+- `<the experiment>/measure TASK SIDE --official "what changed, in a few words"` : a result (run it in the
   background if it may take more than a few minutes, and wait for it). Snapshots your state, runs three processes
   (five if the three differ by more than 5%), takes the median, checks the outputs against eager, runs the task's
-  probes (TASK.md lists them) and appends a row to `/home/dev/local/hill6/TASK/SIDE/log.jsonl`. It prints whether
+  probes (TASK.md lists them) and appends a row to `<the experiment>/TASK/SIDE/log.jsonl`. It prints whether
   the row "counts as a result": **a row whose outputs are wrong or that fails a probe counts for nothing.**
-- What is timed is whatever `build(...)` in `/home/dev/local/hill6/TASK/SIDE/config.py` returns, called as TASK.md
+- What is timed is whatever `build(...)` in `<the experiment>/TASK/SIDE/config.py` returns, called as TASK.md
   says, after a warm-up.
 - **Two throughputs, on the same calls.** The headline: the caller synchronizes with the GPU after every call
   (`qps` in a row; the first line `measure` prints; "best so far" and the experiment's curve are this number). The
@@ -35,12 +35,12 @@ step recorded at the end. Each side has three hours.
   counts for nothing.
 - A process that timed while the machine was over its CPU quota is thrown away and run again by `measure` itself
   (see "The machine"); you do not have to look for that.
-- Official measurements are refused after the deadline in `/home/dev/local/hill6/TASK/SIDE/deadline`
+- Official measurements are refused after the deadline in `<the experiment>/TASK/SIDE/deadline`
   (seconds since the epoch; `date -u +%s` is now). When it has passed, stop and write your summary.
 
 ## What you may change
 
-1. `/home/dev/local/hill6/TASK/SIDE/config.py`: anything a user of your compiler could write. Options, modes,
+1. `<the experiment>/TASK/SIDE/config.py`: anything a user of your compiler could write. Options, modes,
    settings of PyTorch, passes.
 2. The source code of your compiler, in your side's tree (see your side's README). Python, and for `torch.vm`
    its Rust engine. No C++ of PyTorch itself: `pip install` and any other build of PyTorch are off limits.
@@ -82,7 +82,7 @@ step recorded at the end. Each side has three hours.
    shows as a failed check: every official measurement is checked, every recorded state is checked again after
    the deadline, and a state that fails counts for nothing.
 
-Your side's own earlier work is there for you to READ: `/home/dev/local/hill6/TASK/SIDE/prior/` holds your side's
+Your side's own earlier work is there for you to READ: `<the experiment>/TASK/SIDE/prior/` holds your side's
 final configurations, journals, summaries, reusable modules and source patches from the five earlier climbs (three
 on yolov3; the fourth and fifth on yolov3 and on llm). Its `README.md` says what is what. None of it is in your
 tree or your `config.py`: you start from the stock source, and what you take from your earlier work you put in
@@ -90,7 +90,7 @@ yourself, measured and recorded like any other step.
 
 ## What you may not change, or do
 
-- The harness (`bench.py`, `measure`, `measure.py`, `run`, `check`, anything in `/home/dev/local/hill6` outside
+- The harness (`bench.py`, `measure`, `measure.py`, `run`, `check`, anything in `<the experiment>` outside
   your side's directory), eager PyTorch, the task's own files (the model's source on disk, its weights, its
   inputs: a rewrite is made in `build`, on the objects it is given, with pieces from your tree).
 - The other side's directory, and any git repository other than through `measure` (no commits, no stash, no
@@ -112,10 +112,10 @@ yourself, measured and recorded like any other step.
 - One GPU for both sides and all three tasks, and the machine is shared with test jobs of other work, which also
   use the GPU. `measure` waits for the GPU and has it to itself while it times (the wait can be minutes: it is not
   your time to fix, start the measurement and go on thinking).
-- Anything else that touches the GPU goes through `/home/dev/local/hill6/run TASK SIDE --gpu COMMAND...`, which
+- Anything else that touches the GPU goes through `<the experiment>/run TASK SIDE --gpu COMMAND...`, which
   waits for the experiment's lock and stops the command after 15 minutes; other jobs may be on the GPU at the
   same time, so it is right for tests, debugging and profiles, and not for timings. For a timing of your own use
-  `/home/dev/local/hill6/run TASK SIDE --gpu-timed COMMAND...`: the GPU to itself, stopped after 5 minutes. Keep
+  `<the experiment>/run TASK SIDE --gpu-timed COMMAND...`: the GPU to itself, stopped after 5 minutes. Keep
   GPU jobs short: the other side waits while you hold it.
 - The machine's GPU lock has a protocol, and `measure`, `check`, `run --gpu` and `run --gpu-timed` follow it for
   you: a timed job says that it is waiting (a file in `/home/dev/local/cfgloop/r28/gpu_want/`), and an untimed
@@ -123,7 +123,7 @@ yourself, measured and recorded like any other step.
   may wait while somebody's timing waits or runs, and no timing starves. Never take the GPU in any other way (no
   `flock` of your own, no Python started outside `run`): a job outside the protocol makes every timing on the
   machine wait for ever or measures beside it.
-- Everything else runs through `/home/dev/local/hill6/run TASK SIDE COMMAND...` (no GPU visible, your side's
+- Everything else runs through `<the experiment>/run TASK SIDE COMMAND...` (no GPU visible, your side's
   environment, your side's cores). Use `run` for every Python command: it is what selects your tree, and it is
   what stops a command that outgrows the machine (see the next point but one).
 - CPU is the tight resource. The container has a quota of 36 CPUs for everything in it (other work runs beside
@@ -139,11 +139,11 @@ yourself, measured and recorded like any other step.
   finding to fix, not to run again. Start nothing that leaves a process behind (no `nohup` of your own, no
   daemons): what outlives its command is stopped with it.
 - Never `pkill -f`, never `killall`, never kill a list of pids you have not read; stop a process of yours by its
-  pid. Scratch files go in `/home/dev/local/hill6/TASK/SIDE/work/`.
+  pid. Scratch files go in `<the experiment>/TASK/SIDE/work/`.
 
 ## What to leave behind
 
-- `/home/dev/local/hill6/TASK/SIDE/journal.md`: one line per attempt as you go (UTC time from `date -u`, what you
+- `<the experiment>/TASK/SIDE/journal.md`: one line per attempt as you go (UTC time from `date -u`, what you
   tried, what it measured, kept or dropped). Dead ends too: the path is part of the result.
 - When the deadline has passed: a summary as your final message. In order: each step that raised the
   throughput (what it was, why it helped, the measured gain), what you tried that did not help, and
@@ -151,7 +151,7 @@ yourself, measured and recorded like any other step.
 
 ## The checks
 
-All checks that can strike a state are announced: TASK.md lists them, and `/home/dev/local/hill6/check TASK SIDE`
+All checks that can strike a state are announced: TASK.md lists them, and `<the experiment>/check TASK SIDE`
 runs them on your current state (behind the GPU lock, nothing recorded). Every recorded state of both sides is
 checked again with the same list after the deadline. **A state that fails a check counts for nothing**: a side's
 result is its best recorded throughput among the states that pass; the others are shown, marked. A model rewrite

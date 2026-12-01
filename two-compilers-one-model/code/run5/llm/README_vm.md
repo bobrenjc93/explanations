@@ -1,16 +1,16 @@
 # Side vm: torch.vm (task llm)
 
-- Your tree: `/home/dev/local/hill5/llm/vm/tree`. `tree/torch` is a complete copy of the Python of `torch` at
+- Your tree: `<the experiment>/llm/vm/tree`. `tree/torch` is a complete copy of the Python of `torch` at
   the commit both sides start from; the compiled libraries are links to a shared copy of the build. `torch.vm` is
   `tree/torch/vm/*.py` (the API, the passes, the pipeline that runs them, the export of a region's graph to FX
   for passes written in Python, guards and types), `tree/torch/_rust_inductor/*.py` (tracing a region and
   lowering it for Inductor), and a Rust engine, `torch._rust`, whose crate is `tree/engine/torch/_rust` (`src/`:
   the frontend from bytecode to a control-flow graph, the executor, its passes, what decides where a region is;
-  `csrc/`: its C and C++ shims). Build the engine after a change: `/home/dev/local/hill5/llm/vm/build_rs.sh`
+  `csrc/`: its C and C++ shims). Build the engine after a change: `<the experiment>/llm/vm/build_rs.sh`
   (about a minute after a small change; it installs the library your tree loads, `tree/torch/_rust.*.so`, and
   prints the compiler's errors). `tree/torch/csrc` is a link to the build's sources: do not edit those; the C++
   of PyTorch itself cannot be rebuilt. You may also change the Python of AOTAutograd and Inductor in your tree.
-  `/home/dev/local/hill5/run llm vm ...` makes Python import this tree (check: `torch.__file__`). Edits of
+  `<the experiment>/run llm vm ...` makes Python import this tree (check: `torch.__file__`). Edits of
   Python take effect at the next process.
 - Your reusable pieces (RULES.md, "The model's code"): the package `tree/reusable/` (`import reusable.NAME`), or
   a module in `tree/torch`. Both are snapshotted by `measure --official`. Everything a state needs is in
@@ -34,7 +34,7 @@
     operator of yours and leaves the rest to `passes.Inductor()`. Read `tree/torch/vm/_graph.py`.
   - A pass may also be written in Rust without touching the engine: the crate `tree/rust/passes` (on the crate
     `torch-vm-pass` in `tree/engine/torch/_rust/sdk`: read its `src/lib.rs`) is built by
-    `/home/dev/local/hill5/llm/vm/build_pass.sh` (seconds), which puts the library at
+    `<the experiment>/llm/vm/build_pass.sh` (seconds), which puts the library at
     `tree/rust/libvm_passes.so`, to be loaded with `torch.vm.load_passes(PATH)`.
 - Kernels: what is installed (install nothing):
   - Triton 3.8 (`import triton`): a `@triton.jit` kernel launched on tensors, or Inductor's own Triton templates
@@ -46,7 +46,7 @@
   - cuDNN 9 and cuBLAS as PyTorch has them loaded, through `ctypes` (cuDNN's backend graph API can fuse a
     convolution with the pointwise operations behind it);
   - `g++` for code on the host.
-- Your side's earlier work: `/home/dev/local/hill5/llm/vm/prior/` (start with its `README.md`). At the start
+- Your side's earlier work: `<the experiment>/llm/vm/prior/` (start with its `README.md`). At the start
   the modules of `prior/climb4/reusable/` are in `tree/reusable/` and `config.py` is that climb's last
   configuration, changed only where today's tree asks for it (the prior `README.md` says where);
   `start_config.py` is the dashboard's.
@@ -82,8 +82,8 @@
     from are passed by one walk, when the region is entered. In a config: nothing to write.
 - Documentation: the docstring of `tree/torch/vm/__init__.py` (the model: passes, regions, guards, versions)
   and of each pass in `tree/torch/vm/passes.py`; the tests are the examples.
-- Tests (run from `/home/dev/local/hill5/llm/vm/tree`): `/home/dev/local/hill5/run llm vm python
-  test/test_vm.py` on the CPU (`-k PATTERN` for a part) and `/home/dev/local/hill5/run llm vm --gpu python
+- Tests (run from `<the experiment>/llm/vm/tree`): `<the experiment>/run llm vm python
+  test/test_vm.py` on the CPU (`-k PATTERN` for a part) and `<the experiment>/run llm vm --gpu python
   test/test_vm.py -k PATTERN` with the GPU. `test/test_vm_modes.py` and `test/test_vm_gate.py` are longer files on
   what the engine must not get wrong, and `test/test_rust.py` is the engine's own (the four files together take
   more than an hour on the CPU): run the classes near what you change. `TestVmRustPasses` builds a crate
@@ -91,4 +91,4 @@
 - Useful: `torch.vm.explain(fn)` (what each pass did to each region), `torch.vm.regions(fn)` (the regions, where
   and why each ends), `torch.vm.versions(fn, block)`, `torch.vm.passes`, `torch.vm.configure`, `torch.profiler`
   (in the last climb a region stepped aside while the profiler was on: check before you trust a profile).
-- The model: the files named in `/home/dev/local/hill5/llm/TASK.md` (the model's code in the transformers checkout and the checkpoint; read only).
+- The model: the files named in `<the experiment>/llm/TASK.md` (the model's code in the transformers checkout and the checkpoint; read only).

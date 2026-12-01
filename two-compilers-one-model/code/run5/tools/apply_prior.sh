@@ -14,7 +14,7 @@
 # or a changed copy. --note FILE: what was changed and why, put into prior/README.md ("What of it is in your tree
 # at the start"); without it the section lists what this script applied.
 set -e
-H=/home/dev/local/hill5
+H=<the experiment>
 TASK=$1; SIDE=$2; shift 2
 case "$TASK" in yolov3|llm) ;; *) echo "apply_prior.sh TASK SIDE"; exit 2;; esac
 case "$SIDE" in tc|vm) ;; *) echo "apply_prior.sh TASK SIDE"; exit 2;; esac

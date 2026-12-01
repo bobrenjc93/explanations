@@ -1,12 +1,12 @@
 """tokens.py TASK [--json OUT]: for each side of TASK (yolov3 or llm), what its agent had spent (tokens, time)
 when each official measurement was taken. Reads the agents' transcripts (one usage record per model response,
 with a timestamp) and the sides' log.jsonl. The transcripts are found by the agents' ids in
-/home/dev/local/hill5/TASK/agents.json ({"tc": ID, "vm": ID}; "subagents_dir" there names another directory of
+<the experiment>/TASK/agents.json ({"tc": ID, "vm": ID}; "subagents_dir" there names another directory of
 transcripts), or else by their descriptions ("Hill-climb torch.compile on TASK (run 5)" and "Hill-climb torch.vm
 on TASK (run 5)"). A side whose transcript is not found has its points without tokens."""
 import datetime, glob, json, os, sys
 
-H = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # /home/dev/local/hill5
+H = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # <the experiment>
 SUB = "SUBAGENTS_DIR"  # where the agents' transcripts are; set "subagents_dir" in agents.json
 WANT = {"tc": "Hill-climb torch.compile on {task} (run 5)", "vm": "Hill-climb torch.vm on {task} (run 5)"}
 

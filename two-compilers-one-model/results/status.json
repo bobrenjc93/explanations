@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-01 17:37 UTC",
+ "updated_utc": "2026-12-01 18:19 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "101, 19:47 UTC on 30 November",
  "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
@@ -10,10 +10,11 @@
   "test/test_vm_gate.py": "CPU: Ran 3217 tests, OK (skipped=121, expected failures=2)"
  },
  "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 100 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
- "latest_climb": 6,
+ "latest_climb": 7,
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
-  "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2."
+  "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2.",
+  "7": "The seventh climb is under way: a restart from the stock model and each compiler's stock configuration, each agent with a skill file for its compiler and a profile report it can switch on. Pair 1 (LLM step, decoding loop) ends at 20:59 UTC; then yolov3 and a training step under FSDP2. A row counts only after the checks that follow the deadline. Both sides' agents run on Claude Fable 5.2."
  },
  "log": [
   {
@@ -419,6 +420,13 @@
    "utc": "2026-12-01 17:37",
    "title": "Sixth climb: one start row was a measuring accident; seventh climb being set up",
    "body": "No push in these six hours: the pull request stands at push 101.\n\nA correction to the sixth climb. `torch.compile`'s LLM start row (511 tokens/s) was a measuring accident: called one frame deeper, the same code runs at about 1,010, because at the first depth the interpreter maps and frees a piece of its frame stack on every call. The final rows of both sides were measured again at both depths and are not affected: `torch.compile` 6,789 to 6,862, `torch.vm` 7,623 to 7,679 tokens/s, so `torch.vm`'s lead on the LLM step stands at 11.6% to 12.4%. One final row was touched as well: `torch.compile`'s yolov3 row was about 2% low (5,111 images/s without the accident, 5,007 recorded), so its lead on yolov3 is 5% to 7%. The seventh climb's measurements take the accident out for both sides.\n\nThe seventh climb is being set up on the published engine. Each side's agent gets a skill file in its first prompt and a profile report it switches on with one environment variable; on a test program, following the report's first line took the operators inside regions from 23% to 95%. A fourth task is added: a training step under FSDP2, where no operator is inside a region as written and the agents may rewrite the opaque part.\n\nEngine: the corrected checked kernel swaps are one commit on the published tree (its 122 tests pass where 103 fail today; 1,308 independent runs equal eager) and wait for their GPU tests. Of the larger push, three commits are accepted by their readings and two are in their last reading. One more defect was found on the published tree and is listed below.",
+   "push": null,
+   "head": ""
+  },
+  {
+   "utc": "2026-12-01 18:19",
+   "title": "Seventh climb started: LLM step and decoding loop",
+   "body": "The first pair of the seventh climb started at 17:59 UTC: the LLM decode step and the decoding loop, three hours per agent, deadline 20:59 UTC. Both sides start from the model as written and from their stock configuration, and may read their own final states of the earlier climbs.\n\nNew this round: a skill file for each compiler in its agent's first prompt; a profile report each agent switches on with one environment variable; measurements with the call-depth accident taken out for both sides; one GPU queue in which a measurement is alone on the GPU for at most 90 seconds.\n\nThe charts at the top follow the climb as rows land. A row counts only after the checks, which run after the deadline. The second pair is yolov3 and a training step under FSDP2.",
    "push": null,
    "head": ""
   }

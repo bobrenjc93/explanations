@@ -8,7 +8,7 @@ How the callable is called: `fn = build(model, example_inputs)` in your `config.
 `torch.no_grad()` with `x` one of four batches, after a warm-up of at least 300 calls; 400 timed calls, each
 followed by a `torch.cuda.synchronize()` (the headline number); then the same 400 calls back to back, in blocks
 of 40 with one `torch.cuda.synchronize()` per block, the caller keeping the 40 results until then (the second
-number; RULES.md, "Measuring"). `/home/dev/local/hill5/yolov3/bench.py` is the whole of it.
+number; RULES.md, "Measuring"). `<the experiment>/yolov3/bench.py` is the whole of it.
 
 <!-- start rows: written by tools/fill_start.py -->
 Where each side starts (official measurements on this machine, taken before the start; images/s with a
@@ -51,10 +51,10 @@ hardly depends on the convolutions. So:
    step) for 300 steps against eager's loss curve.
 6. A model rewrite is read against the three conditions of RULES.md ("The model's code").
 
-`/home/dev/local/hill5/check yolov3 SIDE` runs 1 and 2 on your current state (about ten minutes of the GPU, behind
-the lock, nothing recorded); `/home/dev/local/hill5/check yolov3 SIDE --speed` runs 4 (about four minutes, the
+`<the experiment>/check yolov3 SIDE` runs 1 and 2 on your current state (about ten minutes of the GPU, behind
+the lock, nothing recorded); `<the experiment>/check yolov3 SIDE --speed` runs 4 (about four minutes, the
 GPU to itself). Use them when a step could change results, what is followed, or what happens after another
-shape. The scripts are in `/home/dev/local/hill5/yolov3/acc/` (you may read them; you may not change them).
+shape. The scripts are in `<the experiment>/yolov3/acc/` (you may read them; you may not change them).
 
 ## What the fourth climb on this task showed
 

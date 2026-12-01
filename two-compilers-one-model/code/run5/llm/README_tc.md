@@ -1,8 +1,8 @@
 # Side tc: torch.compile (task llm)
 
-- Your tree: `/home/dev/local/hill5/llm/tc/tree`. `tree/torch` is a complete copy of the Python of `torch` at
+- Your tree: `<the experiment>/llm/tc/tree`. `tree/torch` is a complete copy of the Python of `torch` at
   the commit both sides start from (Dynamo in `_dynamo`, AOTAutograd in `_functorch`, Inductor in `_inductor`);
-  the compiled libraries are links to a shared copy of the build. `/home/dev/local/hill5/run llm tc ...` makes
+  the compiled libraries are links to a shared copy of the build. `<the experiment>/run llm tc ...` makes
   Python import this tree (check: `torch.__file__`). Edits take effect at the next process. `tree/torch/csrc` is
   a link to the build's sources: do not edit those; the C++ cannot be rebuilt.
 - Your reusable pieces (RULES.md, "The model's code"): the package `tree/reusable/` (`import reusable.NAME`), or
@@ -10,10 +10,10 @@
   `config.py` or in the tree: a configuration that reads files from anywhere else is not a recorded state.
 - Your cores: 20-25 for everything you start through `run` (6 cores: nothing wider); measurements and GPU jobs
   run on the shared timing cores 0-7.
-- Tests (run from `/home/dev/local/hill5/llm/tc/tests`, which has the test files of that commit):
-  `/home/dev/local/hill5/run llm tc python test/dynamo/test_misc.py` and
-  `/home/dev/local/hill5/run llm tc python test/dynamo/test_modules.py` on the CPU;
-  `/home/dev/local/hill5/run llm tc --gpu python test/inductor/test_torchinductor.py GPUTests -k PATTERN` for
+- Tests (run from `<the experiment>/llm/tc/tests`, which has the test files of that commit):
+  `<the experiment>/run llm tc python test/dynamo/test_misc.py` and
+  `<the experiment>/run llm tc python test/dynamo/test_modules.py` on the CPU;
+  `<the experiment>/run llm tc --gpu python test/inductor/test_torchinductor.py GPUTests -k PATTERN` for
   what you changed in Inductor (pick patterns that fit in the 15 minutes).
 - Kernels of your own: what is installed (install nothing):
   - Triton 3.8 (`import triton`): a `@triton.jit` kernel launched on tensors, or Inductor's own Triton templates
@@ -28,11 +28,11 @@
   A kernel is swapped in through `torch.compile`: an FX graph pass before Inductor (`torch._inductor.config`'s
   custom pass hooks, a pass over the graph AOTAutograd hands to the backend), a custom lowering or decomposition
   in your tree, or a custom operator the graph calls.
-- Your side's earlier work: `/home/dev/local/hill5/llm/tc/prior/` (start with its `README.md`). Your side's
+- Your side's earlier work: `<the experiment>/llm/tc/prior/` (start with its `README.md`). Your side's
   kernels of the fourth climb are part of it: at the start the modules of `prior/climb4/reusable/` are in
   `tree/reusable/`, its source changes are applied to `tree/torch`, and `config.py` is that climb's last
   configuration (`start_config.py` is the dashboard's).
 - Useful: `TORCH_LOGS` (graph_breaks, recompiles, guards, output_code, perf_hints),
   `TORCH_COMPILE_DEBUG=1`, `torch._dynamo.utils.counters`, `torch._dynamo.explain`, `torch.profiler`, the
   docstrings and comments of `tree/torch/_inductor/config.py` and `tree/torch/_dynamo/config.py`.
-- The model: the files named in `/home/dev/local/hill5/llm/TASK.md` (the model's code in the transformers checkout and the checkpoint; read only).
+- The model: the files named in `<the experiment>/llm/TASK.md` (the model's code in the transformers checkout and the checkpoint; read only).

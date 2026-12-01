@@ -1,2 +1,2 @@
 #!/bin/bash
-exec python3 -I /home/dev/local/hill5/check.py "$@"
+exec python3 -I <the experiment>/check.py "$@"

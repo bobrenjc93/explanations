@@ -4,7 +4,7 @@
 # model as it is written: the curve's origin, and where the side starts (the sixth climb is a restart). A row that
 # is there is not measured again; then the survey of the start state (tools/survey.py) into TASK/SIDE/as_written.txt.
 # Then tools/fill_start.py TASK writes the rows into TASK.md.
-H=/home/dev/local/hill6
+H=<the experiment>
 TASK=$1; shift
 [ -n "$TASK" ] && grep -q "\"$TASK\"" $H/tasks.json || { echo "startrows.sh TASK [--give-way SECONDS]"; exit 2; }
 [ -e $H/$TASK/start_time ] && { echo "startrows: $TASK has started"; exit 1; }

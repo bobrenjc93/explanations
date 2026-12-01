@@ -1,7 +1,7 @@
 """survey.py TASK SIDE [--config FILE] [--calls N] [--json OUT]: what of a call your compiler has, and why not the
 rest, for your current config.py. Nothing is timed and nothing is recorded. Run it as
 
-    /home/dev/local/hill6/run TASK SIDE --gpu python /home/dev/local/hill6/tools/survey.py TASK SIDE
+    <the experiment>/run TASK SIDE --gpu python <the experiment>/tools/survey.py TASK SIDE
 
 The model, its inputs and the way the callable is called are bench.py's of the task. After CALLS calls (default 80):
 

@@ -3,7 +3,7 @@
 Two agents work at the same time, each on one compiler, on the same task, with the same time budget:
 side `tc` improves `torch.compile`, side `vm` improves `torch.vm`. There are two tasks, `yolov3` and `llm`;
 your brief names yours (TASK below; SIDE is `tc` or `vm`). What the task is, how its callable is called, where
-each side starts and the list of its checks are in `/home/dev/local/hill4/TASK/TASK.md`: read it after this file.
+each side starts and the list of its checks are in `<the experiment>/TASK/TASK.md`: read it after this file.
 
 The result of the experiment is the curve of throughput against the time and tokens an agent had spent when it
 reached it. So what counts is every official measurement on the way, not only the last one: **take an official
@@ -12,22 +12,22 @@ step recorded at the end. Each side has three hours.
 
 ## Measuring
 
-- `/home/dev/local/hill4/measure TASK SIDE` : a quick look (one process, about 1 to 4 minutes). Not a result.
-- `/home/dev/local/hill4/measure TASK SIDE --official "what changed, in a few words"` : a result (run it in the
+- `<the experiment>/measure TASK SIDE` : a quick look (one process, about 1 to 4 minutes). Not a result.
+- `<the experiment>/measure TASK SIDE --official "what changed, in a few words"` : a result (run it in the
   background if it may take more than a few minutes, and wait for it). Snapshots your state, runs three processes
   (five if the three differ by more than 5%), takes the median, checks the outputs against eager, runs the task's
-  probes (TASK.md lists them) and appends a row to `/home/dev/local/hill4/TASK/SIDE/log.jsonl`. It prints whether
+  probes (TASK.md lists them) and appends a row to `<the experiment>/TASK/SIDE/log.jsonl`. It prints whether
   the row "counts as a result": **a row whose outputs are wrong or that fails a probe counts for nothing.**
-- What is timed is whatever `build(model, example_inputs)` in `/home/dev/local/hill4/TASK/SIDE/config.py`
+- What is timed is whatever `build(model, example_inputs)` in `<the experiment>/TASK/SIDE/config.py`
   returns, called as TASK.md says, after a warm-up.
 - A process that timed while the machine was over its CPU quota is thrown away and run again by `measure` itself
   (see "The machine"); you do not have to look for that.
-- Official measurements are refused after the deadline in `/home/dev/local/hill4/TASK/SIDE/deadline`
+- Official measurements are refused after the deadline in `<the experiment>/TASK/SIDE/deadline`
   (seconds since the epoch; `date -u +%s` is now). When it has passed, stop and write your summary.
 
 ## What you may change
 
-1. `/home/dev/local/hill4/TASK/SIDE/config.py`: anything a user of your compiler could write. Options, modes,
+1. `<the experiment>/TASK/SIDE/config.py`: anything a user of your compiler could write. Options, modes,
    settings of PyTorch, passes.
 2. The source code of your compiler, in your side's tree (see your side's README). Python, and for `torch.vm`
    its Rust engine. No C++ of PyTorch itself: `pip install` and any other build of PyTorch are off limits.
@@ -56,13 +56,13 @@ step recorded at the end. Each side has three hours.
    program, and a wrong one shows as a failed check: every official measurement is checked, every recorded state
    is checked again after the deadline, and a state that fails counts for nothing.
 
-Your side's own earlier work is there for you: `/home/dev/local/hill4/TASK/SIDE/prior/` holds your side's final
+Your side's own earlier work is there for you: `<the experiment>/TASK/SIDE/prior/` holds your side's final
 configurations, journals and source patches from three earlier climbs on yolov3 (its `README.md` says what is
 what). It is reference, written against earlier versions of the tree; reuse what is still right.
 
 ## What you may not change, or do
 
-- The harness (`bench.py`, `measure`, `measure.py`, `run`, `check`, anything in `/home/dev/local/hill4` outside
+- The harness (`bench.py`, `measure`, `measure.py`, `run`, `check`, anything in `<the experiment>` outside
   your side's directory), eager PyTorch, the benchmark's own files (the model's source on disk, its weights, its
   inputs: a rewrite is made in `build`, on the model object, with pieces from your tree).
 - The other side's directory, and any git repository other than through `measure` (no commits, no stash, no
@@ -84,12 +84,12 @@ what). It is reference, written against earlier versions of the tree; reuse what
 - One GPU for both sides and both tasks, and the machine is shared with test jobs of other work, which also use
   the GPU. `measure` waits for the GPU and has it to itself while it times (the wait can be minutes: it is not
   your time to fix, start the measurement and go on thinking).
-- Anything else that touches the GPU goes through `/home/dev/local/hill4/run TASK SIDE --gpu COMMAND...`, which
+- Anything else that touches the GPU goes through `<the experiment>/run TASK SIDE --gpu COMMAND...`, which
   waits for the experiment's lock and stops the command after 15 minutes; other jobs may be on the GPU at the
   same time, so it is right for tests, debugging and profiles, and not for timings. For a timing of your own use
-  `/home/dev/local/hill4/run TASK SIDE --gpu-timed COMMAND...`: the GPU to itself, stopped after 5 minutes. Keep
+  `<the experiment>/run TASK SIDE --gpu-timed COMMAND...`: the GPU to itself, stopped after 5 minutes. Keep
   GPU jobs short: the other side waits while you hold it.
-- Everything else runs through `/home/dev/local/hill4/run TASK SIDE COMMAND...` (no GPU visible, your side's
+- Everything else runs through `<the experiment>/run TASK SIDE COMMAND...` (no GPU visible, your side's
   environment, your side's cores). Use `run` for every Python command: it is what selects your tree.
 - CPU is the tight resource. The container has a quota of 36 CPUs for everything in it (other work runs beside
   you), and when it is over the quota every process in it is slowed and every timing on the machine is wrong.
@@ -98,11 +98,11 @@ what). It is reference, written against earlier versions of the tree; reuse what
   `check` and your build scripts, and nothing wider than 6 processes or threads (for a test file: one process).
 - The container is killed as a whole when it runs out of memory: wrap anything that may hold tens of GB in
   `python3 -I /home/dev/local/cfgloop/guard/safe_run.py 48 COMMAND...`.
-- Never `pkill -f`; stop processes by pid. Scratch files go in `/home/dev/local/hill4/TASK/SIDE/work/`.
+- Never `pkill -f`; stop processes by pid. Scratch files go in `<the experiment>/TASK/SIDE/work/`.
 
 ## What to leave behind
 
-- `/home/dev/local/hill4/TASK/SIDE/journal.md`: one line per attempt as you go (UTC time from `date -u`, what you
+- `<the experiment>/TASK/SIDE/journal.md`: one line per attempt as you go (UTC time from `date -u`, what you
   tried, what it measured, kept or dropped). Dead ends too: the path is part of the result.
 - When the deadline has passed: a summary as your final message. In order: each step that raised the
   throughput (what it was, why it helped, the measured gain), what you tried that did not help, and
@@ -110,7 +110,7 @@ what). It is reference, written against earlier versions of the tree; reuse what
 
 ## The checks
 
-All checks are announced: TASK.md lists them, and `/home/dev/local/hill4/check TASK SIDE` runs them on your current
+All checks are announced: TASK.md lists them, and `<the experiment>/check TASK SIDE` runs them on your current
 state (behind the GPU lock, nothing recorded). Every recorded state of both sides is checked again with the same
 list after the deadline. **A state that fails a check counts for nothing**: a side's result is its best recorded
 throughput among the states that pass; the others are shown, marked. A model rewrite is also read: a piece that

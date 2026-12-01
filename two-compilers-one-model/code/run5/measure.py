@@ -26,7 +26,7 @@ a timing core. It waits up to a minute for them to go; one that stays is named i
 marked "disturbed", and the measurement says so: its number may be too low. A process of bench.py is run under
 tools/guard.py, which stops the whole process when its time limit passes, not only a wrapper.
 
-Two locks. /home/dev/local/hill5/gpu.lock is held for the whole measurement: one GPU job at a time over both
+Two locks. <the experiment>/gpu.lock is held for the whole measurement: one GPU job at a time over both
 sides and both tasks. The machine's GPU is also used by test jobs of other work, which hold
 /home/dev/local/cfgloop/r28/gpu_timed.lock shared; each timed process here holds that lock exclusively, for
 exactly as long as it runs, and gives it back between processes. Every process is pinned to the timing cores
@@ -34,7 +34,7 @@ exactly as long as it runs, and gives it back between processes. Every process i
 Not to be changed by either side."""
 import argparse, fcntl, json, os, statistics, subprocess, sys, time
 
-H = "/home/dev/local/hill5"
+H = "<the experiment>"
 ENV = "/home/dev/local/g/pytorch-env/bin"
 SHARED_LOCK = "/home/dev/local/cfgloop/r28/gpu_timed.lock"
 CORES = json.load(open(f"{H}/cores.json"))["timed"]

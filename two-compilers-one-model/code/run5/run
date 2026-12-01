@@ -8,7 +8,7 @@
 # With --gpu-timed it also has the GPU to itself (the machine's GPU lock exclusively: the wait for it can be
 # minutes) and is stopped after 5 minutes: for a timing of your own. `measure` does this by itself.
 TASK=$1; SIDE=$2; shift 2
-H=/home/dev/local/hill5
+H=<the experiment>
 MACHINE_LOCK=/home/dev/local/cfgloop/r28/gpu_timed.lock
 case "$TASK" in yolov3|llm) ;; *) echo "run: TASK is yolov3 or llm (run TASK SIDE COMMAND...)" >&2; exit 2;; esac
 case "$SIDE" in tc|vm) ;; *) echo "run: SIDE is tc or vm (run TASK SIDE COMMAND...)" >&2; exit 2;; esac
@@ -29,7 +29,7 @@ if [ "$1" = --gpu ] || [ "$1" = --gpu-timed ]; then
   exec 8<$MACHINE_LOCK
   flock $HOW 8
   T1=$(date +%s)
-  taskset -c $TIMED python3 -I /home/dev/local/hill5/tools/guard.py 64 $LIMIT "$@" 8<&- 9>&-
+  taskset -c $TIMED python3 -I <the experiment>/tools/guard.py 64 $LIMIT "$@" 8<&- 9>&-
   RC=$?
   flock -u 8
   echo "$(date -u +%FT%TZ) $TASK $SIDE waited $((T1 - T0)) held $(( $(date +%s) - T1 )) rc $RC load $(cut -d' ' -f1 /proc/loadavg) ${HOW#-}: $*" | cut -c1-300 >> $D/gpu.log

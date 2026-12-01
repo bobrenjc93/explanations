@@ -32,7 +32,7 @@ Then `fn(input_ids)` under `torch.no_grad()`, with one of four inputs, after a w
 400 timed calls, each followed by a `torch.cuda.synchronize()`. The harness goes on using the cache object it
 gave you: it empties and refills it through the original model in eager mode, and puts its position back.
 `build` may be called again in the same process for a cache of another batch size.
-`/home/dev/local/hill4/llm/bench.py` is the whole of it.
+`<the experiment>/llm/bench.py` is the whole of it.
 
 Where each side starts (official measurements on this machine, the dashboard's configuration):
 eager about 230 tokens/s (229 and 233 in the two measurements); `torch.compile` 510 tokens/s; `torch.vm` 612 tokens/s.
@@ -72,9 +72,9 @@ batch 4, in the same process); the timed shape again. A row that fails one of th
 5. Your side's tests on every recorded state.
 6. A model rewrite is read against the three conditions of RULES.md ("The model's code").
 
-`/home/dev/local/hill4/check llm SIDE` runs 1 and 2 on your current state (about six minutes of the GPU, behind the
-lock, nothing recorded); `/home/dev/local/hill4/check llm SIDE --speed` runs 4 (about three minutes, the GPU to
-itself). The scripts are in `/home/dev/local/hill4/llm/acc/` (you may read them; you may not change them).
+`<the experiment>/check llm SIDE` runs 1 and 2 on your current state (about six minutes of the GPU, behind the
+lock, nothing recorded); `<the experiment>/check llm SIDE --speed` runs 4 (about three minutes, the GPU to
+itself). The scripts are in `<the experiment>/llm/acc/` (you may read them; you may not change them).
 
 ## What was measured on this task, on the build both sides start from (nothing else is known)
 

@@ -3,7 +3,7 @@
 # journal, the official rows and the source changes (as a patch against that climb's start) of the three earlier
 # climbs on yolov3. Reads the earlier experiments' directories; writes only under hill4/TASK/SIDE/prior.
 set -e
-H=/home/dev/local/hill4
+H=<the experiment>
 TASK=${1:?mkprior.sh TASK}
 L=/home/dev/local
 rows() { # rows LOG: the official rows of a log, one line each

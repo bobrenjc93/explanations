@@ -4,7 +4,7 @@ engine library the checkpoint was measured with, in DEST/torch)."""
 import os, subprocess, sys
 
 side, sha, dest = sys.argv[1:4]
-H = "/home/dev/local/hill3"
+H = "<the experiment>"
 if os.path.exists(dest):
     sys.exit(f"{dest} exists")
 os.makedirs(dest)

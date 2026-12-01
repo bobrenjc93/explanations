@@ -1,11 +1,11 @@
 """overlay.py DEST: a tree of the torch package of today's build that stands on its own: every Python file a copy
 (so it can be changed without changing the build), the compiled libraries links to the copy of the build's
-binaries kept in /home/dev/local/hill4/build (so the build may move on without changing what is measured), and
+binaries kept in <the experiment>/build (so the build may move on without changing what is measured), and
 everything else a link to where the build has it."""
 import os, shutil, sys
 
 SRC = os.path.join(os.environ["HILL_BUILD_SRC"], "tree", "torch")  # today's build: set by setup.sh
-BUILD = "/home/dev/local/hill4/build"
+BUILD = "<the experiment>/build"
 DEST = os.path.join(sys.argv[1], "torch")
 LINK_DIRS = {"lib", "include", "bin", "share", "csrc", "test"}
 COPY = (".py", ".pyi", ".yaml", ".yml", ".json", ".txt", ".toml", ".typed", ".md", ".jinja", ".j2")

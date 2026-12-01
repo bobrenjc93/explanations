@@ -64,7 +64,7 @@ COLOR = {"tc": "--s2", "vm": "--s1"}  # the colours the earlier pages gave the t
 SHAPE = {"tc": "circle", "vm": "square"}  # and a mark each, so that the two are not told apart by colour alone
 BUDGET = 180  # minutes per agent, in the third climb, the fourth and the fifth
 UNIT = {"yolov3": "images/s", "llm": "tokens/s"}  # the tasks of the fourth and fifth climbs, in the page's order
-TASK_NAME = {"yolov3": "yolov3 inference", "llm": "llm decoding"}
+TASK_NAME = {"yolov3": "yolov3 inference", "llm": "llm decoding", "generate": "decoding loop", "train": "training step under FSDP2"}
 ZERO = {"input": 0, "cache_write": 0, "cache_read": 0, "output": 0}
 esc = C.esc
 
@@ -222,6 +222,8 @@ def disturbed(r):
     """A row at least half of whose processes ran while the container was over its CPU quota: by the throttling the
     harness records (more than 0.2 CPU-seconds throttled per second), or, for rows from before it recorded that, by
     eager in the same processes falling under 700 images/s, where it does about 790."""
+    if "nr_throttled_while_timing" in r:  # the seventh climb's harness: the row says it (a take kept under throttling, or a stray)
+        return bool(r.get("disturbed"))
     throttled = r.get("throttled_per_s")
     if throttled:
         return 2 * sum((v or 0) > 0.2 for v in throttled) >= len(throttled)
@@ -314,10 +316,15 @@ def tasks_of(root):
     return found or dict(UNIT)
 
 
+ONE_START = (7,)  # climbs that are a restart: ONE row per side before the start (the stock configuration), no final state of the climb before
+
+
 def starts_of(n):
     """The rows a side of the climb N (the fifth, or a later one) has before the start, in their order: what a chart
     calls each next to its mark on x = 0, what the tables call it and, for the one whose mark is ringed, what the
     legend says."""
+    if n in ONE_START:
+        return {"origin": ("stock", "Start row, the curve's origin.", "")}
     return {"origin": ("dashboard", "Start row 1 of 2, the curve's origin.", ""),
             "prior": (f"climb {n - 1}'s end", "Start row 2 of 2, where the side stands at minute 0.",
                       f"ringed, at the start: the side's final state of the {ORDINAL[n - 1]} climb, measured on this climb's build")}
@@ -364,12 +371,15 @@ def reference_of(T):
     return out
 
 
-HANDED_ROOTS = ("/home/dev/local/hill6",)  # climbs whose rows are placed when their state was fixed (the snapshot)
+HANDED_AT_HAND_IN = ("<the experiment>",)  # climbs whose rows carry `handed_time`: placed where the state was handed in
+HANDED_ROOTS = ("<the experiment>",)  # climbs whose rows are placed when their state was fixed (the snapshot)
 
 
 def handed(r, root):
     """A row's place in time: for the climbs of HANDED_ROOTS when its state was fixed (the measurement snapshots
     the tree when its turn at the GPU comes: the row's time less the time it held the lock), else when it was measured."""
+    if r.get("handed_time"):  # the seventh climb's harness: the second the state was handed in and fixed (its queue's waits are behind it)
+        return r["handed_time"]
     when = r.get("time")
     if when and root in HANDED_ROOTS:
         when -= r.get("held_s") or 0.0
@@ -445,7 +455,8 @@ def task_of(K, task):
                 extra = ("not run yet" if not entry.get("ran") else f"{len(missed)} of {len(probes) or 'them'} not followed: {', '.join(missed)}" if missed
                          else f"all {len(probes)} followed" if probes else "all followed")
             thrown = len(r.get("thrown_away") or [])
-            aside = ((" [disturbed: the machine was over its CPU quota, the number is too low]" if p.get("disturbed") else "")
+            aside = ((" [disturbed: a take was kept although the container was throttled or another process was on the GPU or the timing cores]" if p.get("disturbed") and "nr_throttled_while_timing" in r
+                      else " [disturbed: the machine was over its CPU quota, the number is too low]" if p.get("disturbed") else "")
                      + (f" [{thrown} process{'es' if thrown != 1 else ''} thrown away and run again: the machine was over its CPU quota]" if thrown else ""))
             points.append({"minutes": 0.0 if before else max(0.0, (when - t["start"]) / 60), "tokens_m": total_m(tokens), "qps": p.get("qps"), "state": state, "why": why,
                            "utc": str(p.get("utc") or ""), "before": before, "note": clean(p.get("note"), 220) + aside, "label": clean(p.get("note"), 90) + aside,
@@ -893,7 +904,9 @@ def reference_table(K, t):
     if not rows:
         return ""
     header = ["final state of", f"{t['unit']}, synced", "spread", f"{t['unit']}, unsynced", "spread", f"as the {K['before']} climb recorded it"]
-    return (f'<div class="ref"><p class="cap"><b>The {K["before"]} climb\'s final states, measured the same two ways.</b> Each side\'s last recorded state of the {K["before"]} climb, on the '
+    last = all(r["row"] + 1 >= len(earlier["points"][side]) for side, r in t["reference"].items()) if earlier else True  # each is the last row of the earlier climb's log
+    which = "last recorded state" if last else "best state that counts"
+    return (f'<div class="ref"><p class="cap"><b>The {K["before"]} climb\'s final states, measured the same two ways.</b> Each side\'s {which} of the {K["before"]} climb, on the '
             f"{K['before']} climb's build, through this climb's bench: with a synchronization after every call (synced), and back to back with one per block (unsynced). "
             "<i>Spread</i> is the largest minus the smallest of a row's processes over their median.</p>" + C.table(header, rows, num_from=1) + "</div>")
 
@@ -932,6 +945,7 @@ def task_figures(K, t):
     ringed = any(p["start"] == "prior" for side in having for p in t["points"][side])
     twice = ((" At minute 0 each compiler has two marks, named on the left: the dashboard's configuration, where its curve begins, and, ringed, its own final state "
               f"of the {K['before']} climb on this climb's build, where it starts.") if ringed else
+             " The mark at minute 0, named on the left, is the stock configuration on the model as it is written, where the curve begins." if "prior" not in K["starts"] else
              " The mark at minute 0, named on the left, is the dashboard's configuration, where the curve begins.") if K["starts"] and having else ""
     thin = lambda xkey: f" The thin lines are the {climb['behind'][xkey]['word']}'s curves." if climb["behind"].get(xkey) else ""
     rows = f" Hover over a mark for what it is; <a href=\"#{K['id']}-{task}\">the tables</a> have every row." if having else ""
@@ -1013,7 +1027,7 @@ def result_table(K, tasks):
     """A climb's result in one table: per task and compiler where it started, its best measurement that counts with
     what the agent had spent when it was taken and, of a climb that takes it, the same state's throughput without
     the synchronization; eager under them. A task that has not started has its starting rows only."""
-    two, prior = K["unsynced"], bool(K["starts"])
+    two, prior = K["unsynced"], "prior" in (K["starts"] or {})  # a climb with one row before the start has one start column
     final = all(t["done"] and t["checked"] for t in tasks if t["start"])
     header = ["", *(["start: dashboard's configuration", f"start: end of the {K['before']} climb"] if prior else ["start"]),
               "best that counts" + ("" if final else " so far"), *(["same state, back to back"] if two else []), "at minute", "tokens by then, millions"]
@@ -1142,6 +1156,8 @@ def simple_section():
             out.append(f'<h3>{esc(t["name"])}, {esc(t["unit"])}</h3><div class="pair">' + "".join(f"<div>{c}</div>" for c in charts) + "</div>")
     if K["root"] in HANDED_ROOTS:
         out.append(para("A point stands where its state was fixed: when its turn at the one shared GPU came, up to 85 minutes after the agent asked for the measurement."))
+    elif K["root"] in HANDED_AT_HAND_IN:
+        out.append(para("A point stands where its state was handed in for measurement: the state is fixed at that second, and the measurement landed when the GPU queue served it."))
     return "".join(out)
 
 
@@ -1792,6 +1808,7 @@ def copy(src, dst):
 
 SCRUB3 = [(LOCAL3.get("HILL_TREE_BEFORE"), f"<{BEFORE_TREE}>"), (LOCAL3.get("HILL_TREE_NEWEST"), f"<{NEWEST_TREE}>"), (LOCAL3.get("HILL_BUILD_SRC"), f"<{HEAD_TREE}>")]
 SESSION = re.compile(r"/home/[^\s\"']*\.clau" + r"de/[^\s\"']*")  # where the agents' own records are on this machine
+PLACE = re.compile(r"/home/dev/local/hill\d+[A-Za-z_]*")
 SKIPPED = []  # what was to be copied and was not, with the reason
 
 
@@ -1803,6 +1820,7 @@ def scrubbed(text, scrub, root=None):
             text = text.replace(place, label)
     if root:
         text = text.replace(root, "<the experiment>")
+    text = PLACE.sub("<the experiment>", text)  # a climb's own directory on this machine, wherever a row or a note names it
     return SESSION.sub("SUBAGENTS_DIR", text)
 
 

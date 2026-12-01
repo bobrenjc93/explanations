@@ -1,0 +1,14 @@
+# Journal: side tc, task generate (seventh climb, a restart)
+
+Times are UTC (`date -u`). Deadline 1796158765 (2026-12-01 20:59:25 UTC). Start 18:00.
+
+- 18:00 start. Read SKILL.md, TASK.md, RULES.md, README.md, as_written.txt (41 frames, 33 recompiles, breaks at nonzero), prior/climb6_generate (summary, journal, config, reusable).
+- 18:07 step 1 (taken from my side's sixth climb, as ONE step): prior/climb6_generate/reusable/{static_greedy,decode_kernels,graph_passes}.py copied into tree/reusable, its config.py as config.py (StaticGreedy: StaticCache, finished rows masked, dynamic-shape prompt graph through the C++ wrapper, 1 decode step a graph call under CUDA graphs launched ahead, attention_step + add_norm NVRTC kernels by graph passes). CPU logic test next, then official.
+- 18:04 CPU logic test of step 1 (work/dev/cpu_test.py: 30 cases against stock.Greedy under eager on the CPU, kernels through their fallbacks): 0 different, 4 frames. Official handed in 18:04:25 without a GPU trial (the state passed every check in the sixth climb).
+- 18:09 OFFICIAL 8,149 / (see log) new tokens/s, counts (start 1,064): step 1 = the sixth climb's final state. Kept.
+- 18:10 GPU job A handed in (timed): work/dev/mb_linear.py (the module's third rows_linear kernel, never run on a GPU, against torch.mm on the four product shapes, CUDA graphs of 100 launches) + work/dev/gpu_prof.py (phases of a call, kernels of a step, speed on unseen 5x50 / 11x24).
+- 18:12 job A (timed, GPU alone, 66 s). Microbenchmark, us a launch in a CUDA graph: torch.mm 12.1 / 6.9 / 9.9 / 12.7 (c_attn / attn c_proj / c_fc / mlp c_proj; addmm for mlp c_proj 80!), the module's third rows_linear kernel 18.4 / 18.7 / 18.7 / 20.2: still slower than cuBLAS, and the SAME time on every shape: a thread's chain of ~2,000 instructions (96 inner positions x 16 rows) is what it takes, about 12 cycles an instruction for a warp by itself; the GPU is not full.
+  In situ (step 1 state): 219.4 new tokens a call, pool 8,055-8,434 tokens/s synced (26.0-27.2 ms a call), 8,151-8,559 back to back; unseen 5x50 once through 3,350 (eager 448: 7.48x), 11x24 6,586 (8.00x), pool 6.35x by this script's eager; all right.
+  Phases: prefill 2.04-2.11 ms (1.3-1.4 ms of it host: still bound by the C++ wrapper's launches), fill 0.22 ms, a step 0.542 ms back to back (host 0.24 ms a graph call, 0.31 with the clones) and 0.765 ms when every step is waited for: the loop is GPU-bound, launch-ahead works.
+  Kernels of a step (profiler, 94 steps): 544 us = cuBLAS products 298 (18 x (9.17 sgemm + 2.16 splitKreduce) + 6 x 15.6 gemmSN), vocabulary product 84.5 + argmax 11.2, attention_step 6 x 12.4, add_norm 12 x 3.87, gelu 6 x 1.46, rest ~20. So the step IS its kernels; the products are 55% of it.
+- 18:14 job B handed in (timed): work/dev/mb2.py: the product kernel with shorter chains per thread (16, 24, 32, 48 inner positions a thread instead of 96, more warps a block), ten variants x four shapes.

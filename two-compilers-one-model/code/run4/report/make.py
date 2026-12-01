@@ -34,7 +34,7 @@ def option(name, default):
 
 OWN = os.path.dirname(HERE)  # the fourth climb: where this generator lives
 H = os.path.abspath(option("--root", OWN))  # the fourth climb's directory, or a directory of invented data
-H3 = os.path.abspath(option("--third", "/home/dev/local/hill3"))  # the third climb, read only
+H3 = os.path.abspath(option("--third", "<the experiment>"))  # the third climb, read only
 SITE = os.path.abspath(option("--site", f"{H}/site"))
 DRY = H != OWN  # a dry run on another root: never for publication
 PR = "https://github.com/pytorch/pytorch/pull/205251"

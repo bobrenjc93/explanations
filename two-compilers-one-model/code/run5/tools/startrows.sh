@@ -5,7 +5,7 @@
 # its arguments for this build, if any, are the words of docs/prior_args_TASK_SIDE) and the row "this side's final
 # configuration of the fourth climb, on this build". A row that is there is not measured again. Then
 # tools/fill_start.py TASK writes the rows into TASK.md.
-H=/home/dev/local/hill5
+H=<the experiment>
 TASK=$1; shift
 case "$TASK" in yolov3|llm) ;; *) echo "startrows.sh TASK [--give-way SECONDS]"; exit 2;; esac
 [ -e $H/$TASK/start_time ] && { echo "startrows: $TASK has started"; exit 1; }

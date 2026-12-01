@@ -10,7 +10,7 @@ teacher-forced decode against eager with the pretrained weights (acc/decode.py).
 afterwards (acc/after.py)."""
 import json, os, subprocess, sys, time
 
-H = "/home/dev/local/hill4"
+H = "<the experiment>"
 KINDS = {"yolov3": ("probe", "probe2", "probe4", "infer"), "llm": ("probe", "decode")}
 if len(sys.argv) < 3 or sys.argv[1] not in KINDS or sys.argv[2] not in ("tc", "vm"):
     sys.exit("check TASK SIDE [--speed]: TASK is yolov3 or llm, SIDE is tc or vm")

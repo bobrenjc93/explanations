@@ -7,7 +7,7 @@ What is measured: the throughput of greedy decoding with early exit, in new toke
   `/home/dev/local/d/transformers/src/transformers/models/gpt2/modeling_gpt2.py` and, for the cache the model
   returns, `/home/dev/local/d/transformers/src/transformers/cache_utils.py` (`DynamicCache`, `DynamicLayer`,
   `batch_select_indices`); read only.
-- The program: `/home/dev/local/hill6/generate/stock.py`, class `Greedy` (read it: it is 30 lines, and it is the
+- The program: `<the experiment>/generate/stock.py`, class `Greedy` (read it: it is 30 lines, and it is the
   stock source of this task). 16 prompts of 32 tokens go through the model once; then one token per sequence and
   step, the most likely one, up to 48 new tokens. A sequence that produces a stop token (one of four ways a
   sentence ends: `.`, a newline, ` .`, `?`) LEAVES the batch: the cache is cut down in place to the sequences
@@ -34,7 +34,7 @@ Then `fn(prompts)` under `torch.no_grad()`: a warm-up of at least 64 calls round
 the same 80 calls back to back, in blocks of 8 with one `torch.cuda.synchronize()` per block, the caller keeping every result until then
 (the second number; RULES.md, "Measuring"). The harness goes on using the model and the generator it gave you:
 it edits the generator's attributes (`max_new_tokens`, `stop_ids`, `pad_id`) and the model's weights, and calls
-your callable with other batch sizes and prompt lengths. `/home/dev/local/hill6/generate/bench.py` is the whole
+your callable with other batch sizes and prompt lengths. `<the experiment>/generate/bench.py` is the whole
 of it; `task_common.py` beside it has the model, the prompts and the rule below.
 
 <!-- start rows: written by tools/fill_start.py -->
@@ -101,9 +101,9 @@ train mode eager's own tokens differ from call to call. A row that fails a probe
    RULES.md ("The model's code"): it returns what `stock.Greedy` returns for any causal language model of the
    library with such a cache, it follows the original model and generator objects, and it is a reusable piece.
 
-`/home/dev/local/hill6/check generate SIDE` runs 1 and 2 on your current state (about six minutes of the GPU,
-behind the lock, nothing recorded); `/home/dev/local/hill6/check generate SIDE --speed` runs 4 (about four
-minutes, the GPU to itself): run it before you record a state whose speed could depend on the sizes it has met. The scripts are in `/home/dev/local/hill6/generate/acc/` (you may read them; you may
+`<the experiment>/check generate SIDE` runs 1 and 2 on your current state (about six minutes of the GPU,
+behind the lock, nothing recorded); `<the experiment>/check generate SIDE --speed` runs 4 (about four
+minutes, the GPU to itself): run it before you record a state whose speed could depend on the sizes it has met. The scripts are in `<the experiment>/generate/acc/` (you may read them; you may
 not change them).
 
 ## What was measured on this program as written (on the build both sides start from, before the start)

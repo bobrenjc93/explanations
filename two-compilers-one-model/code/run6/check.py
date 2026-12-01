@@ -13,7 +13,7 @@ lengths against eager's on all 24 groups of prompts and for other settings of th
 --speed instead: the speed afterwards (acc/after.py)."""
 import json, os, subprocess, sys, time
 
-H = "/home/dev/local/hill6"
+H = "<the experiment>"
 KINDS = {task: tuple(v["check_kinds"]) for task, v in json.load(open(f"{H}/tasks.json")).items()}
 if len(sys.argv) < 3 or sys.argv[1] not in KINDS or sys.argv[2] not in ("tc", "vm"):
     sys.exit(f"check TASK SIDE [--speed]: TASK is one of {', '.join(KINDS)}, SIDE is tc or vm")

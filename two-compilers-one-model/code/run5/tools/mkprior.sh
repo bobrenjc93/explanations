@@ -11,7 +11,7 @@
 # transcripts by whoever prepared this experiment); writes only under hill5/TASK/SIDE/prior. A side gets only its
 # own side's work.
 set -e
-H=/home/dev/local/hill5
+H=<the experiment>
 TASK=${1:?mkprior.sh TASK}
 L=/home/dev/local
 rows() { # rows LOG UNIT: the official rows of a log, one line each
