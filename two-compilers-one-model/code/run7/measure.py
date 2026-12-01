@@ -103,6 +103,16 @@ CLIMB = climbing()
 LIMIT = {"prepare": 300.0, "timed": 90.0 if args.official or side == "eager" else 45.0, "checks": 300.0, "eager": 300.0} if CLIMB else {"prepare": 900.0, "timed": 600.0, "checks": 900.0, "eager": 900.0}
 TAKE = {"box_s": 6.0, "settle_cap_s": 8.0} if CLIMB else {"box_s": 60.0, "settle_cap_s": 30.0}
 TAKE_NEEDS = TAKE["settle_cap_s"] + 2 * TAKE["box_s"]  # a take is not started with less than this left in the timed place
+# PREPARE ON THE SIDE'S OWN CORES (decided for the eighth climb after the seventh: three processes of an official
+# built side by side on the eight timing cores, which every other side's prepare and checks shared at that moment:
+# torch.vm's decoding loop needed 189 to 283 s of the 300). With HILL_PREP_OWN=1 (hill8: always) a side's processes
+# are prepared, and its checks process runs, on the side's own six cores; when their timed job has the GPU they are
+# moved onto the timing cores (every thread of each, and what they started), and they settle there before a take.
+# An official's prepare then has 450 s (HILL_PREP_LIMIT); a quick look's stays 300 s. The same for both sides.
+PREP_OWN = bool(os.environ.get("HILL_PREP_OWN")) and side in ("tc", "vm") and not DRY
+PREP_CORES = ALL_CORES[task][side] if PREP_OWN else CORES
+if CLIMB and args.official and os.environ.get("HILL_PREP_LIMIT"):
+    LIMIT["prepare"] = float(os.environ["HILL_PREP_LIMIT"])
 
 env = dict(os.environ)
 env["PATH"] = f"{ENV}:{os.path.expanduser('~/.cargo/bin')}:{env['PATH']}"
@@ -323,8 +333,12 @@ class Process:
         if DRY:
             command = [sys.executable, "-I", f"{H}/tools/dry_bench.py", *tail]
         else:  # the guard's own time limit is far away: the place's limit is what stops a process
-            command = ["taskset", "-c", CORES, "python3", "-I", f"{H}/tools/guard.py", "64", "14400", f"{ENV}/python", os.path.join(T, "bench.py"), *tail]
+            command = ["taskset", "-c", PREP_CORES if phase in ("timed", "checks") else CORES, "python3", "-I", f"{H}/tools/guard.py", "64", "14400", f"{ENV}/python", os.path.join(T, "bench.py"), *tail]
         mine = dict(env, PYTHONPATH=boot_dir)
+        if PREP_OWN and phase == "timed":
+            # A process sizes its thread pools from the cores it starts on (six here) and keeps them after the move:
+            # it is told the number of the timing cores, which is what a process started there took by itself.
+            mine["OMP_NUM_THREADS"] = mine["MKL_NUM_THREADS"] = str(len(cores_of(CORES)))
         with open(self.log, "w") as log:  # with_measure: a process does not outlive this command, however it ends
             self.p = subprocess.Popen(command, env=place.mark_parked(mine) if parked else place.mark_job(mine), stdout=log, stderr=subprocess.STDOUT, cwd=D, start_new_session=True,
                                       preexec_fn=with_measure)
@@ -354,6 +368,24 @@ class Process:
                     os.killpg(pid, signal.SIGCONT)
                 except OSError:
                     pass
+
+    def onto(self, spec):
+        """Every thread of this process, of its guard and of what they started (their process groups), onto the
+        cores SPEC. Returns how many threads were moved."""
+        cores, groups, moved = cores_of(spec), {self.pid(), self.p.pid} - {None}, 0
+        for name in os.listdir("/proc"):
+            if not name.isdigit():
+                continue
+            fields = stat_of(name)
+            try:
+                if int(name) not in groups and int(fields[2]) not in groups:
+                    continue
+                for tid in os.listdir(f"/proc/{name}/task"):
+                    os.sched_setaffinity(int(tid), cores)
+                    moved += 1
+            except (OSError, TypeError, IndexError, ValueError):
+                pass
+        return moved
 
     def kill(self):
         for pid in (self.pid(), self.p.pid):
@@ -407,7 +439,7 @@ if args.official and side not in ("base", "eager"):
     state, config_path, boot = materialize(sha, stamp)
     print(f"measure: handed in {gpuq.clock(handed)} UTC; snapshot {sha[:10]} ({len(changed)} files changed since the start) is what will be measured: go on working.", flush=True)
 
-processes, jobs, thrown, looks, checks = [], [], [], [], None
+processes, jobs, thrown, looks, checks, moved_threads = [], [], [], [], None, []
 n = 3 if args.official or side == "eager" else 1
 
 
@@ -441,6 +473,8 @@ def timed(batch):
     if not place.start():
         return False
     try:
+        if PREP_OWN:  # prepared on the side's own cores: onto the timing cores now, stopped as they are
+            moved_threads.append([p.onto(CORES) for p in batch])
         looks.append(look_at_machine())
         for p in batch:
             while True:
@@ -595,7 +629,7 @@ row = {
     "gpu_parked": [v.get("gpu_parked") for v in looks], "gpu_unknown": [v.get("gpu_unknown") for v in looks], "gpu_util_before_pct": [v.get("gpu_util_pct") for v in looks], "throttled_in_look_s": [v.get("throttled_in_look_s") for v in looks],
     "throttled_while_timing_s": [r.get("throttled_while_timing_s") for r in runs], "nr_throttled_while_timing": [r.get("nr_throttled_while_timing") for r in runs], "thrown_away": thrown,
     "strays": [v.get("strays") for v in looks],
-    "cores": CORES, "torch": next((r["torch"] for r in good if "torch" in r), None),
+    "cores": CORES, "prepare_cores": PREP_CORES, "moved_threads": moved_threads, "torch": next((r["torch"] for r in good if "torch" in r), None),
     "extra": checks.get("extra") if checked else None,
     "failed": [r for r in runs if "qps" not in r] + ([checks] if checks is not None and not checked else []),
 }

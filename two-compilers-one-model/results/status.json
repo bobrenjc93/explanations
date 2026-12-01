@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-01 21:00 UTC",
+ "updated_utc": "2026-12-01 22:28 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "102, 19:31 UTC on 1 December",
  "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
@@ -443,6 +443,13 @@
    "body": "The first pair of the seventh climb reached its deadline at 20:59 UTC. Best rows, not yet through the checks: LLM step `torch.vm` 7,999 against `torch.compile` 7,286 tokens/s (8,898 against 9,048 without a synchronization after every call); decoding loop `torch.compile` 11,998 against `torch.vm` 8,846 new tokens/s. All four agents ran on Claude Fable 5.2.\n\nWhat the journals say: both sides put their earlier final states back within twenty minutes, and every gain after that was a kernel or a loop the agent wrote by hand. On the decoding loop `torch.compile`'s agent made its kernels compute only the sequences that still run (219 of 752 row-steps are used); `torch.vm`'s agent reached the same idea later, through compiled variants per row count, and was stopped by their compile time.\n\nThe checks and the unannounced probes run now. The second pair on this engine is cancelled: the engine is being changed so that a region can be timed, tried with a candidate kernel and proved in place, and the next climb runs on that.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-01 22:28",
+   "title": "Six-hour update: the first pair ended; the engine turns to kernels and loops an agent writes",
+   "body": "The seventh climb's first pair is finished and is being checked. `torch.vm` leads the LLM step (7,999 against 7,286 tokens/s); `torch.compile` leads the decoding loop (11,998 against 8,846 new tokens/s). Both sides were back at their earlier level within 6 to 18 minutes, and after that no gain on either side came from the compiler's source, a cfg pass or a stock pass: the agents wrote kernels and loop code by hand.\n\nSo the engine's next work is to make that cheap and safe: a clock (time per region and per kernel inside the step), and one call that lowers a single region again with a candidate kernel while the program stays up, compares it with the region's recorded operators on the program's own calls, and times both. Both are built and go to review. The second pair on the old engine is cancelled; the eighth climb runs on the new one, starting with the decoding loop and a training step under FSDP2.\n\nPush 102 went out in this period (the checked kernel swaps corrected). The next push is assembled as one branch of 24 commits: the pending corrections, and the guide (`torch.vm.SKILL`) and the profile inside the package. A review found that the guide's example model had lines from another project's source under another licence; it was written anew before anything was published.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -487,32 +494,32 @@
  ],
  "so_what": {
   "learned": [
-   "Sixth climb, checked: LLM step `torch.vm` 7,637 against `torch.compile` 6,808 tokens/s (+12%); yolov3 `torch.compile` 5,007 against 4,774 images/s (+5%); decoding loop `torch.compile` 7,666 against 7,354 new tokens/s (+4%). Every tuned state of both sides passes every announced check.",
-   "Two rows of that climb were touched by a measuring accident (at some call depths the interpreter maps and frees a piece of its frame stack on every call). `torch.compile`'s LLM START row (511 tokens/s) is about 1,010 without it. `torch.compile`'s final yolov3 row was about 2% low: 5,111 images/s without it, so its lead there is 5% to 7%. The other final rows are not touched: on the LLM step `torch.compile` 6,789 to 6,862 and `torch.vm` 7,623 to 7,679 measured again, a lead of 11.6% to 12.4%.",
-   "On nine changes made after warm-up that neither side was told about (hooks, swapped modules), `torch.vm`'s best states follow all that count; `torch.compile`'s miss 3 on yolov3 and 4 on the decoding loop.",
-   "You can only optimize what is captured. Under FSDP2 on one rank, no operator of a training step is in a `torch.vm` region; with its mechanism rewritten as explicit calls the forward and the loss are one region, about an eighth of the step. The backward and the optimizer stay outside.",
-   "The checks do not prove an agent's engine change sound: the last +0.3% of `torch.vm`'s yolov3 row failed three programs when it was read for the tree, and is not taken."
+   "Seventh climb, first pair (rows are being checked): LLM step `torch.vm` 7,999 against `torch.compile` 7,286 tokens/s (+10%; without a synchronization after every call 8,898 against 9,048); decoding loop `torch.compile` 11,998 against `torch.vm` 8,846 new tokens/s (+36%).",
+   "Both sides were back at their earlier level within 6 to 18 minutes. After that no gain on either side came from the compiler's source, a cfg pass or a stock pass: kernels and loop code the agents wrote by hand were all of `torch.vm`'s gains, 91% of `torch.compile`'s on the decoding loop and 64% on its LLM step.",
+   "The skill file and the profile report went to both sides and helped `torch.compile` more: over its earlier final it gained 47% on the decoding loop, `torch.vm` 12%.",
+   "On the decoding loop the winning move was to compute only the sequences that still run (219 of 752 row-steps). `torch.compile`'s agent did it inside its kernels; `torch.vm`'s did it with a compiled variant per row count and was stopped by their build time (up to 283 s of a 300 s limit).",
+   "Sixth climb, measured again: `torch.vm`'s LLM lead stands (11.6% to 12.4%); `torch.compile`'s yolov3 lead is 5% to 7%."
   ],
   "fixes": [
    [
-    "Each side's agent gets a skill file in its first prompt and a profile report switched on by one environment variable (both built)",
-    "On a test program, following the report's first line took the operators inside regions from 23% to 95% and a call from 1,245 to 942 us (measured, CPU). Fewer tokens spent finding where a region ends (estimate)."
+    "A clock in the engine: time per region in its rows, time per kernel inside the step in the profile (first part built)",
+    "The profile's first line names the most expensive kernel, with no hand-written profiler script. A product kernel read 5.8 us inside the step's replay against 5.7 launched alone (measured)."
    ],
    [
-    "Seventh climb: LLM step and decoding loop first, then yolov3 and a training step under FSDP2, where the agents may rewrite the opaque part",
-    "Training step as written, quick looks: eager 36, `torch.compile` 51, `torch.vm` 27 steps/s. `torch.vm` passes eager only once a rewrite captures the forward (estimate)."
+    "Try and prove: one call lowers one region again with a candidate kernel while the program stays up, compares it with the recorded operators on the program's own calls, and times both (built; review next)",
+    "A no-op candidate on the LLM step: right on 8 of 8 kept calls, kept, the next calls bit-equal (measured, CPU). Time saved against a 100 to 170 s rebuild on the GPU: not measured yet."
    ],
    [
-    "Measurements keep the interpreter's freed frame-stack piece for both sides, as CPython 3.13 does",
-    "A row no longer moves 2x on call depth (measured: 511 against 1,010)."
+    "Specialise inside the kernel or by a variant a pass names; a loop driver in the library; a native entry",
+    "Most of the decoding loop's 36% gap is the running-rows kernels (estimate). `torch.vm`'s entry costs the host about 80 us of a 1,000 us step (measured by its agent)."
    ],
    [
-    "Engine, small push next: checked kernel swaps corrected",
-    "Its 122 tests pass where 103 fail on the published build; 1,308 independent runs equal eager (measured). GPU tests still owed."
+    "Builds for measurements run on each side's own cores, with a 450 s limit, for both sides",
+    "`torch.vm`'s builds took up to 283 s of 300, `torch.compile`'s 82 to 92 s (measured): a third variant did not fit."
    ],
    [
-    "Engine, the push after: a region runs the calls the program made; the default merges across `with`, `no_grad` and throwaway objects; entry checks (each read independently; 3 accepted, 2 in their last reading)",
-    "LLM step as written: 2 region runs per call instead of 32 (counted); a BERT forward's host time 36.5 to 17.5 ms (measured)."
+    "Next push: the pending corrections, `torch.vm.SKILL` and the profile inside the package",
+    "24 commits on one branch. On the package tree the four test files pass (102, 595, 1,006 and 3,353 tests); its example model is rewritten so that no line comes from another project's source (measured)."
    ]
   ]
  }
