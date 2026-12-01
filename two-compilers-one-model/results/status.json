@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-01 19:31 UTC",
+ "updated_utc": "2026-12-01 21:00 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "102, 19:31 UTC on 1 December",
  "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
@@ -14,7 +14,7 @@
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
   "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2.",
-  "7": "The seventh climb is under way: a restart from the stock model and each compiler's stock configuration, each agent with a skill file for its compiler and a profile report it can switch on. Pair 1 (LLM step, decoding loop) ends at 20:59 UTC; then yolov3 and a training step under FSDP2. A row counts only after the checks that follow the deadline. Both sides' agents run on Claude Fable 5.2."
+  "7": "The seventh climb's first pair is finished and its recorded states are being checked: `torch.vm` leads the LLM step by 10%, `torch.compile` leads the decoding loop by 36% (rows not yet through the checks). Both sides restarted from the stock model with a skill file and a profile report; every gain after the first twenty minutes was a kernel or a loop the agent wrote by hand. Both sides' agents ran on Claude Fable 5.2."
  },
  "log": [
   {
@@ -436,6 +436,13 @@
    "body": "Push 102 corrects the checked kernel swaps. A pass that checks a kernel it puts into a region's graph (`vm.swap_checked`, also `vm.run_until`, `verify=True` and `vm.swap`) ran the graph a second time on the traced call's own tensors, so a buffer written in place was written twice on that call (a counter read 6.0 where eager has 5.0) and a random draw was drawn twice. A check now computes nothing a second time that the program can see; a kernel that could only be checked that way is left out, with a row that says why.\n\nTested on the pushed tree: the four test files (102, 595, 1,006 and 3,334 tests), the differential suite's quick subset (0 regressions), the operator scan (95 known differences, none new), the model looks (nothing worse), and the GPU classes of the changed code (53, 3 and 122 tests). The published LLM and yolov3 configurations keep exactly the same graphs and kernels, so their measured throughput is untouched.\n\nTwo limits the push states: under the fast list a write through a view made by `unsafe_chunk` or `unsafe_split` is lost when the region runs, and the one call that is traced can hold memory the program has already dropped (5,824 MB where eager peaks at 623 in one ordinary form).",
    "push": 102,
    "head": "d985ad387ac2e8af368efb87876f808be389fafd"
+  },
+  {
+   "utc": "2026-12-01 21:00",
+   "title": "Seventh climb, first pair: deadline reached, checks running",
+   "body": "The first pair of the seventh climb reached its deadline at 20:59 UTC. Best rows, not yet through the checks: LLM step `torch.vm` 7,999 against `torch.compile` 7,286 tokens/s (8,898 against 9,048 without a synchronization after every call); decoding loop `torch.compile` 11,998 against `torch.vm` 8,846 new tokens/s. All four agents ran on Claude Fable 5.2.\n\nWhat the journals say: both sides put their earlier final states back within twenty minutes, and every gain after that was a kernel or a loop the agent wrote by hand. On the decoding loop `torch.compile`'s agent made its kernels compute only the sequences that still run (219 of 752 row-steps are used); `torch.vm`'s agent reached the same idea later, through compiled variants per row count, and was stopped by their compile time.\n\nThe checks and the unannounced probes run now. The second pair on this engine is cancelled: the engine is being changed so that a region can be timed, tried with a candidate kernel and proved in place, and the next climb runs on that.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -474,9 +481,9 @@
   "Found on 1 December: the one call that is traced can keep alive what the program has already dropped until that call ends (a loop that makes and drops a batch per turn and takes `len` of a list of it: 5,824 MB where eager peaks at 623); on a GPU that can be an out-of-memory error."
  ],
  "next": [
-  "Seventh climb, pair 1 (LLM step, decoding loop) ends at 20:59 UTC; its checks follow; then yolov3 and a training step under FSDP2.",
-  "Next push: a region runs the calls the program made; the default list merges across `with`, `no_grad` and objects a call makes and drops (redesigned: what only the trace still holds is let go by a sweep); entry checks.",
-  "Then: `torch.vm.SKILL` and the profile inside the package."
+  "Checks and unannounced probes of the seventh climb's first pair.",
+  "Engine: a region measured, tried and proved in place (a clock, a trial call, kernel times in the profile); then the eighth climb on it, starting with the decoding loop and a training step under FSDP2.",
+  "Next push: the pending corrections, `torch.vm.SKILL` and the profile in the package."
  ],
  "so_what": {
   "learned": [

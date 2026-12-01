@@ -5,7 +5,9 @@ The stock loop (stock.Greedy) is replaced by reusable.greedy_loop.GreedyLoop ove
 returns what the generator returns, for any causal language model of the library and any settings (read from the
 generator at every call), but lays the work out so that torch.compile has graphs of fixed shapes: the library's
 StaticCache instead of a cache that grows and is cut down, finished sequences masked instead of leaving the batch,
-the prompts in one graph with symbolic sizes (its kernels launched from Inductor's C++ wrapper), and the decoding
+the prompts in one graph with symbolic sizes (its kernels launched from Inductor's C++ wrapper; prompts of the
+example's shape, the shape build() is told to expect, in a static graph of their own under a CUDA graph: launching
+a prompt pass's 130 kernels one by one is a third of what it takes), and the decoding
 steps one at a time in one Inductor graph under CUDA graphs whose inputs are all tensors at static addresses (the
 last tokens, which rows run, the tokens of every step, the step's number, the stop set): a step is a replay with
 nothing copied in or out, the result is read from those tensors once at the end, and the one thing the loop reads
@@ -24,17 +26,20 @@ other rows out:
   per row that requests 16 elements at once (a thread that reads one element after the other waits per element).
 - RunningRowsPass (pre-grad): gives those operators the mask of the rows that run.
 - AddmmToMm (post-grad): what addmm is left becomes mm + bias.
-The step is compiled twice. While more than 6 sequences ran at the last count the products are the library's
-(cuBLAS takes the same time for 16 rows as for one); with 6 or fewer (three quarters of the steps of a batch of 16:
+The step is compiled twice. While more than 10 sequences ran at the last count the products are the library's
+(cuBLAS takes the same time for 16 rows as for one); with 10 or fewer (nine tenths of the steps of a batch of 16:
 most sequences end early) a second graph is called in which RowsLinearPass has turned the products into rows_linear,
-a kernel that computes the running rows only and is then bound by reading the weight (a step's 24 products: 166 us
-with one row running, 228 with four; cuBLAS 300), and LinearArgmaxPass the vocabulary's product and the argmax
-behind it into rows_linear_argmax, which computes the running rows only and stores no logits.
+a kernel that computes the running rows only and is then bound by reading the weight (a layer's four products,
+each weight read from memory: 23.5 us with one row running, 30 with four; cuBLAS 50), and LinearArgmaxPass the
+vocabulary's product and the argmax behind it into rows_linear_argmax, which computes the running rows only and
+stores no logits (57 to 71 us with one to six rows running; cuBLAS and the argmax 95). In situ a threshold of 8
+gave 11,270 new tokens/s where 6 gave 11,007.
 """
 import torch
 from reusable.decode_kernels import AddNormPass, LinearArgmaxPass, RowsArgmaxPass, RowsLinearPass, RunningRowsPass, SingleQueryAttentionPass
 from reusable.graph_passes import AddmmToMm
 from reusable.greedy_loop import GreedyLoop
+from reusable.lean_cudagraph import LeanReplayPolicy
 
 
 def build(model, example_inputs, generator):
@@ -43,11 +48,17 @@ def build(model, example_inputs, generator):
     # compiled steps.
     torch._dynamo.config.skip_nnmodule_hook_guards = False
     torch._dynamo.config.recompile_limit = 32
+    # Every graph compiled with CUDA graphs here is called by itself, again and again: each gets a CUDA graph of its
+    # own (reusable.lean_cudagraph; whatever that does not cover goes through Inductor's CUDA graph trees).
+    # (torch.compile's options do not take this setting.)
+    torch._inductor.config.cudagraph_policy = LeanReplayPolicy()
     many = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": AddmmToMm(),
             "pre_grad_custom_pass": [SingleQueryAttentionPass(), AddNormPass(), RowsArgmaxPass(), RunningRowsPass()]}
     few = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": AddmmToMm(),
            "pre_grad_custom_pass": [SingleQueryAttentionPass(), AddNormPass(), RowsLinearPass(), LinearArgmaxPass(), RowsArgmaxPass(), RunningRowsPass()]}
-    return GreedyLoop(generator, rows=example_inputs[0].shape[0], steps=1, ahead=1, few=6,
+    return GreedyLoop(generator, rows=example_inputs[0].shape[0], steps=1, ahead=1, few=10,
                       compile_prefill=lambda f: torch.compile(f, dynamic=True, options={"cpp_wrapper": True}),
                       compile_advance=lambda f: torch.compile(f, dynamic=False, options=many),
-                      compile_few=lambda f: torch.compile(f, dynamic=False, options=few))
+                      compile_few=lambda f: torch.compile(f, dynamic=False, options=few),
+                      compile_fixed=lambda f: torch.compile(f, dynamic=False, options={"triton.cudagraphs": True}),
+                      fixed_shape=example_inputs[0].shape)

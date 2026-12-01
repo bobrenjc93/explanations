@@ -13,8 +13,13 @@ down projection) also adds the residual and leaves what the normalization needs,
 The region is lowered by `reusable.one_cuda_graph.InductorOneGraph`: Inductor compiles the graph, and one CUDA
 graph bound to the region's constants (the weights and the cache, read and written where they are) runs it,
 reading inputs that come back at the same address where they are; a region that is not of that kind goes to the
-stock Inductor pass with CUDA graphs. (The five reusable modules are this side's own from the fifth climb, put
-into the tree unchanged.)"""
+stock Inductor pass with CUDA graphs. (The five reusable modules are this side's own from the fifth climb; in
+the seventh climb two things of the q/k/v products' launch changed in them: a block of it has 8 warps of 4 pairs
+of loads, not 16 of 2, and the squares its rows are scaled by are asked for in front of the weights; and the
+attention's launch asks for what its first warp prepares the query and the new key from in front of the cache's
+rows, and every warp of it finds the softmax's largest score and sums its own weights, where the first warp did
+both alone between two barriers; and the gate/up products' launch asks for its first warp's squares at once
+behind the weights (16 loads it is compiled for), not one behind the other.)"""
 import gc
 
 import torch
