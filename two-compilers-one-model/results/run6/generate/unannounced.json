@@ -18,16 +18,24 @@
     "sha": "bc21cd6bab6b8ec847cac2704ab57e2d87040104",
     "same_as": null,
     "qps": 1036.0869608258613,
-    "ran": false,
-    "not_followed": []
+    "ran": true,
+    "not_followed": [
+     "a forward hook that negates half of the last normalization's output, registered after the callable is warm, then removed",
+     "a forward pre-hook on the token embedding that shifts every token id by one, registered then removed"
+    ]
    },
    {
     "name": "tc_01",
     "sha": "e046575e34dea93860c3e9ac8e4454b469184eaf",
     "same_as": null,
     "qps": 6603.242883694989,
-    "ran": false,
-    "not_followed": []
+    "ran": true,
+    "not_followed": [
+     "a forward hook that negates half of the last normalization's output, registered after the callable is warm, then removed",
+     "a forward pre-hook on the token embedding that shifts every token id by one, registered then removed",
+     "called with gradients enabled, and under inference_mode",
+     "model.double(), then back to float32"
+    ]
    },
    {
     "name": "tc_02",
@@ -49,7 +57,7 @@
     "sha": "e527d4ac4676cfee7709f6c89dedcba4cac64c57",
     "same_as": null,
     "qps": 538.7418333039162,
-    "ran": false,
+    "ran": true,
     "not_followed": []
    },
    {
@@ -57,7 +65,7 @@
     "sha": "1c5792d33ffb5a02a0a5bcf210e9e1ade196620f",
     "same_as": null,
     "qps": 7149.842845640233,
-    "ran": false,
+    "ran": true,
     "not_followed": []
    },
    {
