@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-01 07:33 UTC",
+ "updated_utc": "2026-12-01 10:54 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "101, 19:47 UTC on 30 November",
  "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
@@ -407,6 +407,13 @@
    "body": "The engine's longer test files on the final sources of the LLM step and yolov3 have ended: no tuned state is struck. The tests that fail there fail on the starting source too (they read engine source that a re-created tree keeps elsewhere). The pull request is unchanged since push 101; the next push is being put together: a reading refused one of its corrections (a container that a call makes is let go where the run lets go of it: eleven programs right today were wrong with it, and tracing could take seconds), and it is being redone on one rule: nothing the engine keeps may delay a death that can run the program's code.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-01 10:54",
+   "title": "Six-hour update: the next push is being read commit by commit",
+   "body": "No push in these six hours: the pull request stands at push 101. Its list of known defects gained nine entries, each found by reading or porting, each with a program.\n\nThe next push is being put together from five commits, each read by an independent reader before it is taken. Two were refused and redone today: letting go of a container a call makes (eleven programs right today were wrong with the first form, and tracing could take seconds; the second form meets both bars and is being read again), and the entry check of an input the body reshapes in place (one program of 401 handed back unwritten memory; it is redone on top of the next item). \"A region runs the calls the program made\" is committed: 156 of 156 test programs equal eager, 5,506 tests run, a BERT forward's host time on the GPU 36.5 to 17.5 ms a call; its reading is running.\n\nFrom the sixth climb's `torch.vm` agents, the first engine change is in (cheaper checks at a region's entry). The last +0.3% of the yolov3 row was a replay started before the entry checks: read for the tree, it failed three programs and is not taken; the row stands as measured, 4,774.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -453,24 +460,24 @@
    "On nine changes made after warm-up that neither side was told about (hooks, swapped modules), `torch.vm`'s best states follow all that count; `torch.compile`'s miss 3 on yolov3 and 4 on the decoding loop.",
    "Both sides end on nearly the same kernels. The gaps are host time before a launch, and who wrote one more custom kernel.",
    "As written, with no agent, `torch.vm` starts behind eager on yolov3 (0.8x) and on the decoding loop (0.5x: one compiled region per shape); both its agents rewrote the loop to fixed shapes.",
-   "The GPU queue starved the agents: measurements held the one GPU for 128 of the 180 minutes (54 of them only waiting on a second lock), and a measurement waited up to 85 minutes for its turn."
+   "The checks do not prove an agent's engine change sound: the last +0.3% of `torch.vm`'s yolov3 row (a replay started before the entry checks) failed three programs when it was read for the tree, and is not taken."
   ],
   "fixes": [
    [
-    "A region runs the calls the program made (built; in the next push)",
-    "156 of 156 test programs equal eager, 22 differ without it; operator scan 95 known differences to 58, none new (measured)."
+    "A region runs the calls the program made (committed for the next push, being read)",
+    "156 of 156 test programs equal eager, 22 differ without it; operator scan 95 known differences to 58, none new; a BERT forward's host time 36.5 to 17.5 ms a call (measured)."
    ],
    [
-    "The default merges across `with`, `no_grad` and throwaway objects",
-    "LLM step as written: 2 regions per call instead of 32 (counted); about 2x on its start row (estimate)."
+    "The default merges across `with`, `no_grad` and throwaway objects (in the next push; one correction was refused by its reading and redone)",
+    "LLM step as written: 1 region per call instead of 32 (counted); about 2x on its start row (estimate)."
    ],
    [
     "Regions are found by shape, and can hold for a range of sizes",
     "Decoding loop as written: 0.5x to 0.64x eager from the lookup (measured once); toward 1x with size ranges (estimate)."
    ],
    [
-    "The agents' engine fixes go into the tree (cheaper checks at a region's entry)",
-    "Host time before a launch on the LLM step 128 to 86 us; about 100 us per call on yolov3 (measured by the agents)."
+    "The agents' engine changes go into the tree, each read first (the first is in: cheaper checks at a region's entry)",
+    "The entry's read check on the CPU 153 / 124 / 122 to 95 / 85 / 96 us (measured); the gain on the GPU is not established yet."
    ],
    [
     "One GPU queue: one place per agent, a measurement alone on the GPU for at most 90 s (was 426 s on average), everything untimed shared",
