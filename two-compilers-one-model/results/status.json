@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-01 17:06 UTC",
+ "updated_utc": "2026-12-01 17:37 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "101, 19:47 UTC on 30 November",
  "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
@@ -13,7 +13,7 @@
  "latest_climb": 6,
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
-  "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was a measuring accident of call depth, about 1,010 measured again; the final rows were measured again and stand. Both sides' agents ran on Claude Fable 5.2."
+  "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2."
  },
  "log": [
   {
@@ -416,9 +416,9 @@
    "head": ""
   },
   {
-   "utc": "2026-12-01 17:06",
+   "utc": "2026-12-01 17:37",
    "title": "Sixth climb: one start row was a measuring accident; seventh climb being set up",
-   "body": "No push in these six hours: the pull request stands at push 101.\n\nA correction to the sixth climb. `torch.compile`'s LLM start row (511 tokens/s) was a measuring accident: called one frame deeper, the same code runs at about 1,010, because at the first depth the interpreter maps and frees a piece of its frame stack on every call. The final rows of both sides were measured again at both depths and are not affected: `torch.compile` 6,789 to 6,862, `torch.vm` 7,623 to 7,679 tokens/s, so `torch.vm`'s lead on the LLM step stands at 11.6% to 12.4%. The seventh climb's measurements take the accident out for both sides.\n\nThe seventh climb is being set up on the published engine. Each side's agent gets a skill file in its first prompt and a profile report it switches on with one environment variable; on a test program, following the report's first line took the operators inside regions from 23% to 95%. A fourth task is added: a training step under FSDP2, where no operator is inside a region as written and the agents may rewrite the opaque part.\n\nEngine: the corrected checked kernel swaps are one commit on the published tree (its 122 tests pass where 103 fail today; 1,308 independent runs equal eager) and wait for their GPU tests. Of the larger push, three commits are accepted by their readings and two are in their last reading. One more defect was found on the published tree and is listed below.",
+   "body": "No push in these six hours: the pull request stands at push 101.\n\nA correction to the sixth climb. `torch.compile`'s LLM start row (511 tokens/s) was a measuring accident: called one frame deeper, the same code runs at about 1,010, because at the first depth the interpreter maps and frees a piece of its frame stack on every call. The final rows of both sides were measured again at both depths and are not affected: `torch.compile` 6,789 to 6,862, `torch.vm` 7,623 to 7,679 tokens/s, so `torch.vm`'s lead on the LLM step stands at 11.6% to 12.4%. One final row was touched as well: `torch.compile`'s yolov3 row was about 2% low (5,111 images/s without the accident, 5,007 recorded), so its lead on yolov3 is 5% to 7%. The seventh climb's measurements take the accident out for both sides.\n\nThe seventh climb is being set up on the published engine. Each side's agent gets a skill file in its first prompt and a profile report it switches on with one environment variable; on a test program, following the report's first line took the operators inside regions from 23% to 95%. A fourth task is added: a training step under FSDP2, where no operator is inside a region as written and the agents may rewrite the opaque part.\n\nEngine: the corrected checked kernel swaps are one commit on the published tree (its 122 tests pass where 103 fail today; 1,308 independent runs equal eager) and wait for their GPU tests. Of the larger push, three commits are accepted by their readings and two are in their last reading. One more defect was found on the published tree and is listed below.",
    "push": null,
    "head": ""
   }
@@ -465,7 +465,7 @@
  "so_what": {
   "learned": [
    "Sixth climb, checked: LLM step `torch.vm` 7,637 against `torch.compile` 6,808 tokens/s (+12%); yolov3 `torch.compile` 5,007 against 4,774 images/s (+5%); decoding loop `torch.compile` 7,666 against 7,354 new tokens/s (+4%). Every tuned state of both sides passes every announced check.",
-   "One START row of that climb was a measuring accident: `torch.compile`'s LLM start (511 tokens/s) is about 1,010 when the same code is called one frame deeper (at that depth the interpreter maps and frees a piece of its frame stack on every call). The final rows are not affected: measured again both ways, `torch.compile` 6,789 to 6,862 and `torch.vm` 7,623 to 7,679, a lead of 11.6% to 12.4%. Without a synchronization after every call the two are level, as recorded.",
+   "Two rows of that climb were touched by a measuring accident (at some call depths the interpreter maps and frees a piece of its frame stack on every call). `torch.compile`'s LLM START row (511 tokens/s) is about 1,010 without it. `torch.compile`'s final yolov3 row was about 2% low: 5,111 images/s without it, so its lead there is 5% to 7%. The other final rows are not touched: on the LLM step `torch.compile` 6,789 to 6,862 and `torch.vm` 7,623 to 7,679 measured again, a lead of 11.6% to 12.4%.",
    "On nine changes made after warm-up that neither side was told about (hooks, swapped modules), `torch.vm`'s best states follow all that count; `torch.compile`'s miss 3 on yolov3 and 4 on the decoding loop.",
    "You can only optimize what is captured. Under FSDP2 on one rank, no operator of a training step is in a `torch.vm` region; with its mechanism rewritten as explicit calls the forward and the loss are one region, about an eighth of the step. The backward and the optimizer stay outside.",
    "The checks do not prove an agent's engine change sound: the last +0.3% of `torch.vm`'s yolov3 row failed three programs when it was read for the tree, and is not taken."
