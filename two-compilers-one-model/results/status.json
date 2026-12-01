@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-01 10:54 UTC",
+ "updated_utc": "2026-12-01 17:00 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "101, 19:47 UTC on 30 November",
  "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
@@ -13,7 +13,7 @@
  "latest_climb": 6,
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
-  "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% and the decoding loop by 4%; every tuned state of both sides passes every announced check. Both sides' agents ran on Claude Fable 5.2."
+  "6": "The sixth climb is finished and checked: `torch.compile` wins yolov3 by 5% and the decoding loop by 4%; `torch.vm` measured 12% ahead on the LLM step, which is being measured again after a measuring accident was found in that task's start row. Every tuned state of both sides passes every announced check. Both sides' agents ran on Claude Fable 5.2."
  },
  "log": [
   {
@@ -414,6 +414,13 @@
    "body": "No push in these six hours: the pull request stands at push 101. Its list of known defects gained nine entries, each found by reading or porting, each with a program.\n\nThe next push is being put together from five commits, each read by an independent reader before it is taken. Two were refused and redone today: letting go of a container a call makes (eleven programs right today were wrong with the first form, and tracing could take seconds; the second form meets both bars and is being read again), and the entry check of an input the body reshapes in place (one program of 401 handed back unwritten memory; it is redone on top of the next item). \"A region runs the calls the program made\" is committed: 156 of 156 test programs equal eager, 5,506 tests run, a BERT forward's host time on the GPU 36.5 to 17.5 ms a call; its reading is running.\n\nFrom the sixth climb's `torch.vm` agents, the first engine change is in (cheaper checks at a region's entry). The last +0.3% of the yolov3 row was a replay started before the entry checks: read for the tree, it failed three programs and is not taken; the row stands as measured, 4,774.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-01 17:00",
+   "title": "Sixth climb: one start row was a measuring accident; seventh climb being set up",
+   "body": "No push in these six hours: the pull request stands at push 101.\n\nA correction to the sixth climb. `torch.compile`'s LLM start row (511 tokens/s) was a measuring accident: called one frame deeper, the same code runs at about 1,010, because at the first depth the interpreter maps and frees a piece of its frame stack on every call. The final LLM rows of both sides are being measured again; until then read `torch.vm`'s 12% lead there as unconfirmed. The seventh climb's measurements take the accident out for both sides.\n\nThe seventh climb is being set up on the published engine. Each side's agent gets a skill file in its first prompt and a profile report it switches on with one environment variable; on a test program, following the report's first line took the operators inside regions from 23% to 95%. A fourth task is added: a training step under FSDP2, where no operator is inside a region as written and the agents may rewrite the opaque part.\n\nEngine: the corrected checked kernel swaps are one commit on the published tree (its 122 tests pass where 103 fail today; 1,308 independent runs equal eager) and wait for their GPU tests. Of the larger push, three commits are accepted by their readings and two are in their last reading. One more defect was found on the published tree and is listed below.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -447,41 +454,42 @@
   "A loop whose shapes change on every step (greedy decoding with a growing cache and a shrinking batch) gets one region record per shape and place and runs slower than eager: 0.5x under the default list, 0.6x under the fast list, measured on push 100. A lookup of the records by shape is built and being read; regions that hold for a family of sizes are being built as an opt-in pass.",
   "A place that was refused for a namespace key that is no string stays refused after the key is gone.",
   "Found on 30 November by the operator scan and by independent readings, not corrected yet: an exception raised inside a region that a try covers in part can skip the handler and the finally (also in a callee merged into the region); torch.linalg.matrix_rank(a, out=o) leaves o unwritten; F.bilinear, linalg.pinv, linalg.polar and chunked linear_cross_entropy under autocast compute without its casts; a direct call of __enter__ on a contextlib manager is not seen by a trace.",
-  "Training, found on 30 November, a correction is built and being read: a region whose input has autograd history from outside it is built on stand-ins that do not require grad. In half precision on a GPU a backward through F.scaled_dot_product_attention gives NaN gradients under the default list (a small GPT-2 step under autocast: 34 of 60 losses NaN); a @ b with history on b differs in its last bits on the CPU; under the fast list the same step raises AttributeError."
+  "Training, found on 30 November, a correction is built and being read: a region whose input has autograd history from outside it is built on stand-ins that do not require grad. In half precision on a GPU a backward through F.scaled_dot_product_attention gives NaN gradients under the default list (a small GPT-2 step under autocast: 34 of 60 losses NaN); a @ b with history on b differs in its last bits on the CPU; under the fast list the same step raises AttributeError.",
+  "Found on 1 December: under the fast list, a write through a view made by `unsafe_chunk` or `unsafe_split` is lost when the region runs."
  ],
  "next": [
-  "Next push: a region runs the calls the program made; the default list merges across `with`, `no_grad` and objects a call makes and drops; a container a call makes is let go where the run lets go of it; a region's entry checks hold what its inputs were when the trace began.",
-  "Then: the cost of entering a region (host time before a launch), and the agents' engine changes from the sixth climb.",
-  "Then the seventh climb, same three tasks, on the new GPU queue."
+  "Seventh climb, pair 1: LLM step and decoding loop, with a skill file and the profile report for each side; then yolov3 and a training step under FSDP2.",
+  "Small push: the corrected checked kernel swaps, after their GPU tests.",
+  "Larger push: a region runs the calls the program made; the default list merges across `with`, `no_grad` and objects a call makes and drops; entry checks."
  ],
  "so_what": {
   "learned": [
-   "Checked: `torch.vm` wins the LLM step (7,637 against 6,808 tokens/s, +12%); `torch.compile` wins yolov3 (5,007 against 4,774 images/s, +5%) and the decoding loop (7,666 against 7,354 new tokens/s, +4%). Every tuned state of both sides passes every announced check.",
+   "Sixth climb, checked: LLM step `torch.vm` 7,637 against `torch.compile` 6,808 tokens/s; yolov3 `torch.compile` 5,007 against 4,774 images/s; decoding loop `torch.compile` 7,666 against 7,354 new tokens/s. Every tuned state of both sides passes every announced check.",
+   "One row of that climb was a measuring accident: `torch.compile`'s LLM start row (511 tokens/s) is about 1,010 when the same code is called one frame deeper (at that depth the interpreter maps and frees a piece of its frame stack on every call). The final LLM rows are being measured again; until then the 12% lead is unconfirmed.",
    "On nine changes made after warm-up that neither side was told about (hooks, swapped modules), `torch.vm`'s best states follow all that count; `torch.compile`'s miss 3 on yolov3 and 4 on the decoding loop.",
-   "Both sides end on nearly the same kernels. The gaps are host time before a launch, and who wrote one more custom kernel.",
-   "As written, with no agent, `torch.vm` starts behind eager on yolov3 (0.8x) and on the decoding loop (0.5x: one compiled region per shape); both its agents rewrote the loop to fixed shapes.",
-   "The checks do not prove an agent's engine change sound: the last +0.3% of `torch.vm`'s yolov3 row (a replay started before the entry checks) failed three programs when it was read for the tree, and is not taken."
+   "You can only optimize what is captured. Under FSDP2 on one rank, no operator of a training step is in a `torch.vm` region; with its mechanism rewritten as explicit calls the forward and the loss are one region, about an eighth of the step. The backward and the optimizer stay outside.",
+   "The checks do not prove an agent's engine change sound: the last +0.3% of `torch.vm`'s yolov3 row failed three programs when it was read for the tree, and is not taken."
   ],
   "fixes": [
    [
-    "A region runs the calls the program made (committed for the next push, being read)",
-    "156 of 156 test programs equal eager, 22 differ without it; operator scan 95 known differences to 58, none new; a BERT forward's host time 36.5 to 17.5 ms a call (measured)."
+    "Each side's agent gets a skill file in its first prompt and a profile report switched on by one environment variable (both built)",
+    "On a test program, following the report's first line took the operators inside regions from 23% to 95% and a call from 1,245 to 942 us (measured, CPU). Fewer tokens spent finding where a region ends (estimate)."
    ],
    [
-    "The default merges across `with`, `no_grad` and throwaway objects (in the next push; one correction was refused by its reading and redone)",
-    "LLM step as written: 1 region per call instead of 32 (counted); about 2x on its start row (estimate)."
+    "Seventh climb: LLM step and decoding loop first, then yolov3 and a training step under FSDP2, where the agents may rewrite the opaque part",
+    "Training step as written, quick looks: eager 36, `torch.compile` 51, `torch.vm` 27 steps/s. `torch.vm` passes eager only once a rewrite captures the forward (estimate)."
    ],
    [
-    "Regions are found by shape, and can hold for a range of sizes",
-    "Decoding loop as written: 0.5x to 0.64x eager from the lookup (measured once); toward 1x with size ranges (estimate)."
+    "Measurements keep the interpreter's freed frame-stack piece for both sides, as CPython 3.13 does",
+    "A row no longer moves 2x on call depth (measured: 511 against 1,010)."
    ],
    [
-    "The agents' engine changes go into the tree, each read first (the first is in: cheaper checks at a region's entry)",
-    "The entry's read check on the CPU 153 / 124 / 122 to 95 / 85 / 96 us (measured); the gain on the GPU is not established yet."
+    "Engine, small push next: checked kernel swaps corrected",
+    "Its 122 tests pass where 103 fail on the published build; 1,308 independent runs equal eager (measured). GPU tests still owed."
    ],
    [
-    "One GPU queue: one place per agent, a measurement alone on the GPU for at most 90 s (was 426 s on average), everything untimed shared",
-    "Longest wait for a turn 26 minutes with six agents, 16 with four (the bound, tested without the GPU); was 85."
+    "Engine, the push after: a region runs the calls the program made; the default merges across `with`, `no_grad` and throwaway objects; entry checks (each read independently; 3 accepted, 2 in their last reading)",
+    "LLM step as written: 2 region runs per call instead of 32 (counted); a BERT forward's host time 36.5 to 17.5 ms (measured)."
    ]
   ]
  }
