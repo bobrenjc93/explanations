@@ -1,7 +1,7 @@
 {
- "made_utc": "2026-12-01 04:54 UTC",
+ "made_utc": "2026-12-01 07:32 UTC",
  "judged_by": "the greedy decode's tokens judged over all four groups of prompts together, in whole tokens (the corrected rule of the fourth climb, as the fifth climb was judged; bench.py and acc/common.py judge one group the same way since the sixth)",
- "complete": true,
+ "complete": false,
  "rules": "1 decoding      with the pretrained weights, on all four groups of prompts: the greedy decode (the logits of every\n                  step within the dashboard's tolerance for half precision, the most likely tokens eager's as often\n                  as needed) and the teacher-forced decode of the text itself (perplexity within 2% of eager's, the\n                  most likely token eager's as often as needed) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         after a prompt of another length, a second callable for another batch size, a weight update and\n                  model.train() and model.eval(), the timed shape is still at least 90% as fast as at first\n                  (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
  "best": {
   "tc": {
@@ -21,13 +21,13 @@
    "start": 621.4068216237445,
    "best": 7636.531163849727,
    "best_passing": 7636.531163849727,
-   "pending": 0,
+   "pending": 1,
    "counts": {
-    "pass": 5,
+    "pass": 4,
     "fail": 0,
     "struck": 0,
     "refused": 0,
-    "pending": 0
+    "pending": 1
    }
   }
  },
@@ -780,7 +780,9 @@
     "note": "state of the journal's last entry before this row: the row before plus what was added since (config: garbage collected at build so the step's own block is the region; engine entry trims), or the same state measured again",
     "same_as": null,
     "failed": [],
-    "missing": [],
+    "missing": [
+     "the longer test files on the final source"
+    ],
     "struck": [],
     "tests_from": "vm_04",
     "tests": {
@@ -789,7 +791,12 @@
       "failing": 0
      }
     },
-    "fails_on_the_starting_source_too": [],
+    "fails_on_the_starting_source_too": [
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_default",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_effects",
+     "test_every_entry_of_the_lists_has_a_program_cpu",
+     "test_every_generic_instruction_has_an_order"
+    ],
     "measured": {
      "decode": {
       "ok": true,
@@ -845,8 +852,8 @@
      "reproduced": 1.007827540443592
     },
     "outside": [],
-    "state": "pass",
-    "why": ""
+    "state": "pending",
+    "why": "not yet run: the longer test files on the final source"
    }
   ]
  }
