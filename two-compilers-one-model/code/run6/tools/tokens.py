@@ -61,6 +61,12 @@ def spent(records, until):
     return dict(zip(("input", "cache_write", "cache_read", "output"), total))
 
 
+def handed(r):
+    """When a row's state was handed in for measurement: its time less the wait for the experiment's GPU lock
+    and the time the measurement held it."""
+    return r["time"] - (r.get("lock_wait_s") or 0.0) - (r.get("held_s") or 0.0)
+
+
 def collect(task):
     out = {}
     for side in ("tc", "vm"):
@@ -80,13 +86,13 @@ def collect(task):
         for r in rows:
             if r.get("kind") != "official" or "time" not in r:
                 continue
-            minutes = max(0.0, (r["time"] - start) / 60) if start else 0.0
+            minutes = max(0.0, (handed(r) - start) / 60) if start else 0.0
             best = max(best, r.get("qps") or 0.0) if r.get("eligible") else best
             best_unsynced = max(best_unsynced, r.get("qps_unsynced") or 0.0) if r.get("eligible") else best_unsynced
             points.append({
                 "note": r.get("note", ""), "utc": r.get("utc", ""), "qps": r.get("qps"), "eligible": bool(r.get("eligible")), "best": best, "minutes": minutes,
                 "qps_unsynced": r.get("qps_unsynced"), "best_unsynced": best_unsynced, "eager_qps": r.get("eager_qps"), "eager_qps_unsynced": r.get("eager_qps_unsynced"),
-                "tokens": spent(records, r["time"]) if path else None, "probes_failed": r.get("probes_failed"), "unit": r.get("unit"),
+                "tokens": spent(records, handed(r)) if path else None, "probes_failed": r.get("probes_failed"), "unit": r.get("unit"),
                 "changed": len(r.get("changed") or []), "sha": r.get("sha"), "error_ratio": r.get("error_over_eager_error"),
                 "n": r.get("n"), "spread": r.get("spread"), "load1": r.get("load1"), "disturbed": r.get("disturbed"),
             })

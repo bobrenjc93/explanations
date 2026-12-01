@@ -364,6 +364,18 @@ def reference_of(T):
     return out
 
 
+HANDED_ROOTS = ("/home/dev/local/hill6",)  # climbs whose rows are placed when their state was handed in
+
+
+def handed(r, root):
+    """A row's place in time: for the climbs of HANDED_ROOTS when its state was handed in for measurement (its
+    time less the wait for the GPU lock and the time the measurement held it), else when it was measured."""
+    when = r.get("time")
+    if when and root in HANDED_ROOTS:
+        when -= (r.get("lock_wait_s") or 0.0) + (r.get("held_s") or 0.0)
+    return when
+
+
 def task_of(K, task):
     """Everything the page says about one task of the climb K, whatever state the task is in."""
     T = f"{K['root']}/{task}"
@@ -412,7 +424,7 @@ def task_of(K, task):
         points, kinds = [], list(starts)  # KINDS: what the rows before the start are, in their order, as far as they are still to come
         for p in source:
             r = raw.get((p.get("utc"), p.get("sha"))) or {}
-            when = r.get("time") or stamp(p["utc"])
+            when = handed(r, K["root"]) or stamp(p["utc"])
             before = t["start"] is None or when <= t["start"]  # a starting row: taken before the climb
             kind = kinds.pop(0) if before and p.get("qps") and kinds else ""
             unsynced = r.get("qps_unsynced") or p.get("qps_unsynced")
@@ -1128,6 +1140,8 @@ def simple_section():
         charts = [c for c in charts if c]
         if charts:
             out.append(f'<h3>{esc(t["name"])}, {esc(t["unit"])}</h3><div class="pair">' + "".join(f"<div>{c}</div>" for c in charts) + "</div>")
+    if K["root"] in HANDED_ROOTS:
+        out.append(para("A point stands where its state was handed in for measurement; one GPU was shared, and the measurement landed up to 85 minutes later."))
     return "".join(out)
 
 

@@ -440,7 +440,7 @@
    "Both sides end on nearly the same kernels. The gaps are host time before a launch, and who wrote one more custom kernel.",
    "As written, with no agent, `torch.vm` starts behind (0.8x eager on yolov3, 0.5x on the decoding loop); its agents spent the first hour getting to one region.",
    "Shapes that change every step are its weak spot: one compiled region per shape. Both agents rewrote the loop to fixed shapes.",
-   "Six agents on one GPU was too many: on the decoding loop `torch.vm` got its first measurement at minute 131, and its last state (7,805 by its own check) was never measured."
+   "Six agents on one GPU was too many: a state waited up to 85 minutes for its measurement, and each agent's last measured state was handed in between minute 57 and 136 of 180."
   ],
   "fixes": [
    [
