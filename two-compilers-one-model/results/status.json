@@ -1,13 +1,13 @@
 {
- "updated_utc": "2026-12-01 18:19 UTC",
+ "updated_utc": "2026-12-01 19:31 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
- "push": "101, 19:47 UTC on 30 November",
- "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
+ "push": "102, 19:31 UTC on 1 December",
+ "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
  "tests": {
   "test/test_rust.py": "Ran 102 tests, OK",
-  "test/test_vm.py": "CPU: Ran 473 tests, OK (expected failures=5)",
+  "test/test_vm.py": "CPU: Ran 595 tests, OK (expected failures=5)",
   "test/test_vm_modes.py": "CPU: Ran 1006 tests, OK (skipped=3)",
-  "test/test_vm_gate.py": "CPU: Ran 3217 tests, OK (skipped=121, expected failures=2)"
+  "test/test_vm_gate.py": "CPU: Ran 3334 tests, OK (skipped=131, expected failures=2)"
  },
  "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 100 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
  "latest_climb": 7,
@@ -429,6 +429,13 @@
    "body": "The first pair of the seventh climb started at 17:59 UTC: the LLM decode step and the decoding loop, three hours per agent, deadline 20:59 UTC. Both sides start from the model as written and from their stock configuration, and may read their own final states of the earlier climbs.\n\nNew this round: a skill file for each compiler in its agent's first prompt; a profile report each agent switches on with one environment variable; measurements with the call-depth accident taken out for both sides; one GPU queue in which a measurement is alone on the GPU for at most 90 seconds.\n\nThe charts at the top follow the climb as rows land. A row counts only after the checks, which run after the deadline. The second pair is yolov3 and a training step under FSDP2.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-01 19:31",
+   "title": "Push 102: a pass's check runs nothing a second time that the program can see",
+   "body": "Push 102 corrects the checked kernel swaps. A pass that checks a kernel it puts into a region's graph (`vm.swap_checked`, also `vm.run_until`, `verify=True` and `vm.swap`) ran the graph a second time on the traced call's own tensors, so a buffer written in place was written twice on that call (a counter read 6.0 where eager has 5.0) and a random draw was drawn twice. A check now computes nothing a second time that the program can see; a kernel that could only be checked that way is left out, with a row that says why.\n\nTested on the pushed tree: the four test files (102, 595, 1,006 and 3,334 tests), the differential suite's quick subset (0 regressions), the operator scan (95 known differences, none new), the model looks (nothing worse), and the GPU classes of the changed code (53, 3 and 122 tests). The published LLM and yolov3 configurations keep exactly the same graphs and kernels, so their measured throughput is untouched.\n\nTwo limits the push states: under the fast list a write through a view made by `unsafe_chunk` or `unsafe_split` is lost when the region runs, and the one call that is traced can hold memory the program has already dropped (5,824 MB where eager peaks at 623 in one ordinary form).",
+   "push": 102,
+   "head": "d985ad387ac2e8af368efb87876f808be389fafd"
   }
  ],
  "known": [
@@ -463,12 +470,13 @@
   "A place that was refused for a namespace key that is no string stays refused after the key is gone.",
   "Found on 30 November by the operator scan and by independent readings, not corrected yet: an exception raised inside a region that a try covers in part can skip the handler and the finally (also in a callee merged into the region); torch.linalg.matrix_rank(a, out=o) leaves o unwritten; F.bilinear, linalg.pinv, linalg.polar and chunked linear_cross_entropy under autocast compute without its casts; a direct call of __enter__ on a contextlib manager is not seen by a trace.",
   "Training, found on 30 November, a correction is built and being read: a region whose input has autograd history from outside it is built on stand-ins that do not require grad. In half precision on a GPU a backward through F.scaled_dot_product_attention gives NaN gradients under the default list (a small GPT-2 step under autocast: 34 of 60 losses NaN); a @ b with history on b differs in its last bits on the CPU; under the fast list the same step raises AttributeError.",
-  "Found on 1 December: under the fast list, a write through a view made by `unsafe_chunk` or `unsafe_split` is lost when the region runs."
+  "Found on 1 December: under the fast list, a write through a view made by `unsafe_chunk` or `unsafe_split` is lost when the region runs.",
+  "Found on 1 December: the one call that is traced can keep alive what the program has already dropped until that call ends (a loop that makes and drops a batch per turn and takes `len` of a list of it: 5,824 MB where eager peaks at 623); on a GPU that can be an out-of-memory error."
  ],
  "next": [
-  "Seventh climb, pair 1: LLM step and decoding loop, with a skill file and the profile report for each side; then yolov3 and a training step under FSDP2.",
-  "Small push: the corrected checked kernel swaps, after their GPU tests.",
-  "Larger push: a region runs the calls the program made; the default list merges across `with`, `no_grad` and objects a call makes and drops; entry checks."
+  "Seventh climb, pair 1 (LLM step, decoding loop) ends at 20:59 UTC; its checks follow; then yolov3 and a training step under FSDP2.",
+  "Next push: a region runs the calls the program made; the default list merges across `with`, `no_grad` and objects a call makes and drops (redesigned: what only the trace still holds is let go by a sweep); entry checks.",
+  "Then: `torch.vm.SKILL` and the profile inside the package."
  ],
  "so_what": {
   "learned": [
