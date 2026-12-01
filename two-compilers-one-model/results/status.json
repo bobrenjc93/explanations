@@ -440,7 +440,7 @@
    "Both sides end on nearly the same kernels. The gaps are host time before a launch, and who wrote one more custom kernel.",
    "As written, with no agent, `torch.vm` starts behind (0.8x eager on yolov3, 0.5x on the decoding loop); its agents spent the first hour getting to one region.",
    "Shapes that change every step are its weak spot: one compiled region per shape. Both agents rewrote the loop to fixed shapes.",
-   "Six agents on one GPU was too many: a state waited up to 85 minutes for its measurement, and each agent's last measured state was handed in between minute 57 and 136 of 180."
+   "The GPU queue starved the agents: measurements held the one GPU for 128 of the 180 minutes (54 of them only waiting on a second lock), and a measurement waited up to 85 minutes for its turn."
   ],
   "fixes": [
    [
@@ -460,8 +460,8 @@
     "Host time before a launch on the LLM step 128 to 86 us; about 100 us per call on yolov3 (measured by the agents)."
    ],
    [
-    "Two tasks at a time, an order at the GPU, checks through the same queue",
-    "Measurements land when a state is ready, not up to 80 minutes later."
+    "One GPU queue: one place per agent, a measurement alone on the GPU for at most 90 s (was 426 s on average), everything untimed shared",
+    "Longest wait for a turn 26 minutes with six agents, 16 with four (the bound, tested without the GPU); was 85."
    ]
   ]
  }

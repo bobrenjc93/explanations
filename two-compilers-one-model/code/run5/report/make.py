@@ -364,15 +364,15 @@ def reference_of(T):
     return out
 
 
-HANDED_ROOTS = ("/home/dev/local/hill6",)  # climbs whose rows are placed when their state was handed in
+HANDED_ROOTS = ("/home/dev/local/hill6",)  # climbs whose rows are placed when their state was fixed (the snapshot)
 
 
 def handed(r, root):
-    """A row's place in time: for the climbs of HANDED_ROOTS when its state was handed in for measurement (its
-    time less the wait for the GPU lock and the time the measurement held it), else when it was measured."""
+    """A row's place in time: for the climbs of HANDED_ROOTS when its state was fixed (the measurement snapshots
+    the tree when its turn at the GPU comes: the row's time less the time it held the lock), else when it was measured."""
     when = r.get("time")
     if when and root in HANDED_ROOTS:
-        when -= (r.get("lock_wait_s") or 0.0) + (r.get("held_s") or 0.0)
+        when -= r.get("held_s") or 0.0
     return when
 
 
@@ -1141,7 +1141,7 @@ def simple_section():
         if charts:
             out.append(f'<h3>{esc(t["name"])}, {esc(t["unit"])}</h3><div class="pair">' + "".join(f"<div>{c}</div>" for c in charts) + "</div>")
     if K["root"] in HANDED_ROOTS:
-        out.append(para("A point stands where its state was handed in for measurement; one GPU was shared, and the measurement landed up to 85 minutes later."))
+        out.append(para("A point stands where its state was fixed: when its turn at the one shared GPU came, up to 85 minutes after the agent asked for the measurement."))
     return "".join(out)
 
 

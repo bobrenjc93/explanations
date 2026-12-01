@@ -62,9 +62,9 @@ def spent(records, until):
 
 
 def handed(r):
-    """When a row's state was handed in for measurement: its time less the wait for the experiment's GPU lock
-    and the time the measurement held it."""
-    return r["time"] - (r.get("lock_wait_s") or 0.0) - (r.get("held_s") or 0.0)
+    """When a row's state was fixed: the measurement snapshots the tree when its turn at the GPU comes (after the
+    wait for the lock, not when the command starts), so that is the row's time less the time it held the lock."""
+    return r["time"] - (r.get("held_s") or 0.0)
 
 
 def collect(task):
