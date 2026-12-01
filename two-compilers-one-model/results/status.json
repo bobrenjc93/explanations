@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-11-30 23:34 UTC",
+ "updated_utc": "2026-12-01 00:23 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "101, 19:47 UTC on 30 November",
  "head_sha": "773ad34c7572cef39e86f63593757eab49ee9dd3",
@@ -13,7 +13,7 @@
  "latest_climb": 6,
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
-  "6": "The sixth climb is a restart: both agents begin from the models as they are written, on push 101, with three tasks; the third is new: greedy decoding with early exit, where neither compiler is ahead of eager as written (torch.compile 0.98 times eager, torch.vm 0.51). Six agents share one GPU behind one lock that has no order, so measurements wait a long time and unevenly (so far the torch.vm sides waited about 50 minutes each, the torch.compile sides 5 to 30): a mark on a chart stands at the minute it was measured, which can be much later than the minute its state was ready. Every recorded state is checked again after the deadline."
+  "6": "The sixth climb: three tasks from the models as written, three hours per agent, on push 101."
  },
  "log": [
   {
@@ -386,6 +386,13 @@
    "body": "Started 21:20 UTC on push 101, three hours per agent, both sides on the same model (Claude Fable 5.2). After 133 of 180 minutes, best measurements that count so far: yolov3 torch.compile 4,888 images/s, torch.vm 4,542 (eager 789); LLM decoding step torch.compile 5,842 tokens/s, torch.vm 7,637 (eager 227); greedy decoding with early exit torch.compile 6,603 new tokens/s, torch.vm 7,150 (eager 1,053). Both sides on the new task rewrote the loop as a reusable piece with a cache of fixed size. A mistake in the setup: with three tasks at once six agents share one GPU, and every GPU job of the experiment waits behind one lock with no order; for an hour hardly any measurement got through, and the waits fell unevenly on the two sides. Measurements queued before the deadline still count; the final charts will also be drawn against the minute a state was handed in.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-01 00:23",
+   "title": "The sixth climb ended: rows as recorded, checks running",
+   "body": "Best rows as recorded: yolov3 torch.compile 5,007 images/s, torch.vm 4,774 (eager 752); LLM step torch.compile 6,808 tokens/s, torch.vm 7,637 (eager 227); decoding loop torch.compile 7,666 new tokens/s, torch.vm 7,354 (eager 1,046). Every recorded state is being checked now; a state that fails counts for nothing. Several agents reported that they went around the GPU queue (timing through the speed check, several tickets for one measurement); the waits per side are in the rows.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -429,16 +436,16 @@
  ],
  "so_what": {
   "learned": [
-   "With an agent tuning it, `torch.vm` is ahead on two of three tasks so far (LLM step, decoding loop) and behind on yolov3.",
-   "As written, with no agent, `torch.vm` starts behind: 0.8x eager on yolov3 and 0.5x on the decoding loop. The default does too little by itself.",
+   "Rows as recorded (the checks are running): `torch.vm` ahead on the LLM step (+12%); `torch.compile` ahead on yolov3 (+5%) and on the decoding loop (+4%).",
+   "Both sides end on nearly the same kernels. The gaps are host time before a launch, and who wrote one more custom kernel.",
+   "As written, with no agent, `torch.vm` starts behind (0.8x eager on yolov3, 0.5x on the decoding loop); its agents spent the first hour getting to one region.",
    "Shapes that change every step are its weak spot: one compiled region per shape. Both agents rewrote the loop to fixed shapes.",
-   "Every wrong result found on plain regions has one cause: a region runs a rebuilt graph, not the calls the program made.",
-   "Six agents on one GPU was too many: measurements waited up to an hour, and unevenly between the two sides."
+   "Six agents on one GPU was too many: on the decoding loop `torch.vm` got its first measurement at minute 131, and its last state (7,805 by its own check) was never measured."
   ],
   "fixes": [
    [
     "A region runs the calls the program made",
-    "The wrong results on plain regions go: 18 of 18 failing programs become equal to eager (measured)."
+    "Every wrong result found on plain regions goes: 18 of 18 failing programs become equal to eager (measured)."
    ],
    [
     "The default merges across `with`, `no_grad` and throwaway objects",
@@ -449,12 +456,12 @@
     "Decoding loop as written: 0.5x to 0.64x eager from the lookup (measured once); toward 1x with size ranges (estimate)."
    ],
    [
-    "Python between regions runs at CPython's speed",
-    "Up to 100 of the decoding loop's 350 ms per call as written (estimate)."
+    "The agents' engine fixes go into the tree (cheaper checks at a region's entry)",
+    "Host time before a launch on the LLM step 128 to 86 us; about 100 us per call on yolov3 (measured by the agents)."
    ],
    [
-    "Two tasks at a time, and an order at the GPU",
-    "Measurements land when a state is ready, not up to an hour later."
+    "Two tasks at a time, an order at the GPU, checks through the same queue",
+    "Measurements land when a state is ready, not up to 80 minutes later."
    ]
   ]
  }
