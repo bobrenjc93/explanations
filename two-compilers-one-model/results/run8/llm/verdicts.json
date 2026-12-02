@@ -1,0 +1,1123 @@
+{
+ "made_utc": "2026-12-02 13:46 UTC",
+ "judged_by": "the greedy decode's tokens judged over all four groups of prompts together, in whole tokens (the corrected rule of the fourth climb, as the fifth climb was judged; bench.py and acc/common.py judge one group the same way since the sixth)",
+ "complete": false,
+ "rules": "1 decoding      with the pretrained weights, on all four groups of prompts: the greedy decode (the logits of every\n                  step within the dashboard's tolerance for half precision, the most likely tokens eager's as often\n                  as needed) and the teacher-forced decode of the text itself (perplexity within 2% of eager's, the\n                  most likely token eager's as often as needed) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         after a prompt of another length, a second callable for another batch size, a weight update and\n                  model.train() and model.eval(), the timed shape is still at least 90% as fast as at first\n                  (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
+ "best": {
+  "tc": {
+   "start": 7280.753971126361,
+   "best": 8170.504870135946,
+   "best_passing": null,
+   "pending": 8,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 8
+   }
+  },
+  "vm": {
+   "start": 7896.023154662127,
+   "best": 8153.745260136734,
+   "best_passing": null,
+   "pending": 6,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 6
+   }
+  }
+ },
+ "rows": {
+  "tc": [
+   {
+    "i": 0,
+    "name": "tc_00",
+    "sha": "30a2297124d6803af4cd5ae6d21a84fd93dc3909",
+    "utc": "2026-12-02T06:24:59Z",
+    "qps": 7280.753971126361,
+    "note": "start: the side's best earlier state (its final state of the seventh climb on this task (its row of 2026-12-01 19:55 UTC there: 7,286 / 9,048 tokens/s), snapshot ed3a69cbbb)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_00",
+    "tests": {
+     "inductor": {
+      "ran": 468,
+      "failing": 1
+     }
+    },
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1989,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.321755782759844,
+      "perplexity": 34.06298535069026,
+      "eager": 34.10113273482722,
+      "relative_difference": -0.0011186544574220518,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2003,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5976736560031763,
+      "perplexity": 70.11469238944233,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0006362273874453366,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 7195.4436529061095,
+      "after a prompt of another length": 7196.103405157554,
+      "after a second callable for another batch size": 7134.873350299234,
+      "after a weight was updated in place": 7176.015125450857,
+      "after model.train() and model.eval()": 7139.896152536673
+     },
+     "reproduced": 0.9882827632195003
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 1,
+    "name": "tc_01",
+    "sha": "e0fedf1d7966f541c4774025c2b3cd454b6959f3",
+    "utc": "2026-12-02T07:14:47Z",
+    "qps": 7471.264185404408,
+    "note": "static-address tensors' metadata checked by one compiled loop at the guard root (torch._dynamo.config.bulk_guard_static_address_tensors) instead of tensor by tensor under each of the 28 tag-safe roots",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_01",
+    "tests": {},
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1989,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.321755782759844,
+      "perplexity": 34.06298535069026,
+      "eager": 34.10113273482722,
+      "relative_difference": -0.0011186544574220518,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2003,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5976736560031763,
+      "perplexity": 70.11469238944233,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0006362273874453366,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 7426.471679176678,
+      "after a prompt of another length": 7421.771250040738,
+      "after a second callable for another batch size": 7418.626113182393,
+      "after a weight was updated in place": 7414.442053419727,
+      "after model.train() and model.eval()": 7394.600268538804
+     },
+     "reproduced": 0.9940046951739124
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 2,
+    "name": "tc_02",
+    "sha": "fc7f71d4e9ef959a47e4c33a1b263c8eadb5c3f2",
+    "utc": "2026-12-02T07:40:14Z",
+    "qps": 7660.460984903782,
+    "note": "plain objects and library modules guarded through their instance/class dicts and skipped by the dict-tag check like nn.Modules (torch._dynamo.config.guard_plain_objects_using_dict_tags): the 28 static-cache layers and 15 modules become tag-safe roots; tensors with identity guards only are not re-checked under roots",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_02",
+    "tests": {
+     "inductor": {
+      "ran": 468,
+      "failing": 1
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_scaled_dot_product_efficient_attention_cuda"
+    ],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1989,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.321755782759844,
+      "perplexity": 34.06298535069026,
+      "eager": 34.10113273482722,
+      "relative_difference": -0.0011186544574220518,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2003,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5976736560031763,
+      "perplexity": 70.11469238944233,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0006362273874453366,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 7611.321085440069,
+      "after a prompt of another length": 7603.246403814093,
+      "after a second callable for another batch size": 7614.923853816249,
+      "after a weight was updated in place": 7525.620281853534,
+      "after model.train() and model.eval()": 7602.717807331875
+     },
+     "reproduced": 0.99358525556614
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 3,
+    "name": "tc_03",
+    "sha": "a8dfd31990ed62c8c631f0958a861413525c56c7",
+    "utc": "2026-12-02T08:02:50Z",
+    "qps": 7776.677640405861,
+    "note": "generic lookups behind an inlined __getattribute__ guarded in C (GenericAttrSource) instead of through the type's Python method; object aliasing guarded by identity on both sides (torch._dynamo.config.guard_object_aliasing_by_identity) instead of a Python lambda of 39 terms",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_03",
+    "tests": {
+     "inductor": {
+      "ran": 468,
+      "failing": 1
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_scaled_dot_product_efficient_attention_cuda"
+    ],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1989,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.321755782759844,
+      "perplexity": 34.06298535069026,
+      "eager": 34.10113273482722,
+      "relative_difference": -0.0011186544574220518,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2003,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5976736560031763,
+      "perplexity": 70.11469238944233,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0006362273874453366,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 7737.444191569912,
+      "after a prompt of another length": 7566.953328649714,
+      "after a second callable for another batch size": 7742.662191620216,
+      "after a weight was updated in place": 7755.755050624068,
+      "after model.train() and model.eval()": 7726.165860097679
+     },
+     "reproduced": 0.9949549858371265
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 4,
+    "name": "tc_04",
+    "sha": "24dc83bfb4d98523e81bc0aae71b8b98a5487794",
+    "utc": "2026-12-02T08:13:02Z",
+    "qps": 7991.974165835184,
+    "note": "the process's heap in transparent huge pages after the step is compiled (reusable.huge_pages: madvise MADV_HUGEPAGE + MADV_COLLAPSE, once, behind the 16th call): fewer TLB misses in the guards and in the static-input check before the launch",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_04",
+    "tests": {
+     "inductor": {
+      "ran": 468,
+      "failing": 1
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_scaled_dot_product_efficient_attention_cuda"
+    ],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1989,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.321755782759844,
+      "perplexity": 34.06298535069026,
+      "eager": 34.10113273482722,
+      "relative_difference": -0.0011186544574220518,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2003,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5976736560031763,
+      "perplexity": 70.11469238944233,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0006362273874453366,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 7931.472984638688,
+      "after a prompt of another length": 7969.187187928335,
+      "after a second callable for another batch size": 7972.271830218682,
+      "after a weight was updated in place": 7954.789219632014,
+      "after model.train() and model.eval()": 7973.836438530406
+     },
+     "reproduced": 0.9924297576617387
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 5,
+    "name": "tc_05",
+    "sha": "e502ee6961e450bd90c97817436a0c40c0a77be5",
+    "utc": "2026-12-02T08:19:57Z",
+    "qps": 8099.629589520565,
+    "note": "HASATTR guards on an object with its own __getattribute__ ask the generic lookup (C) where that gives the traced answer, and none is installed where a property's inlined getter answered hasattr(): no Python at guard time for the model's configuration and the cache's properties",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_05",
+    "tests": {
+     "inductor": {
+      "ran": 468,
+      "failing": 1
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_scaled_dot_product_efficient_attention_cuda"
+    ],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1989,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.321755782759844,
+      "perplexity": 34.06298535069026,
+      "eager": 34.10113273482722,
+      "relative_difference": -0.0011186544574220518,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2003,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5976736560031763,
+      "perplexity": 70.11469238944233,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0006362273874453366,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8070.624602514014,
+      "after a prompt of another length": 8065.093548333277,
+      "after a second callable for another batch size": 8114.852499954749,
+      "after a weight was updated in place": 8097.099986004824,
+      "after model.train() and model.eval()": 8107.016712256163
+     },
+     "reproduced": 0.996418973647378
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 6,
+    "name": "tc_06",
+    "sha": "a6b6694d2363729b39eaf3532d4f56911b80f117",
+    "utc": "2026-12-02T08:31:49Z",
+    "qps": 8137.538475148011,
+    "note": "the bulk guard's compiled loop compares each tensor with its record in place (no isinstance, no layout call, no copy): 3.4 us instead of 7.5 for the 310 parameters; wider prefetch; the lean replay's check takes the recorded types",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_06",
+    "tests": {
+     "inductor": {
+      "ran": 468,
+      "failing": 1
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_scaled_dot_product_efficient_attention_cuda"
+    ],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1989,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.321755782759844,
+      "perplexity": 34.06298535069026,
+      "eager": 34.10113273482722,
+      "relative_difference": -0.0011186544574220518,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2003,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5976736560031763,
+      "perplexity": 70.11469238944233,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0006362273874453366,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8111.293949525422,
+      "after a prompt of another length": 8121.250639387906,
+      "after a second callable for another batch size": 8134.061828866729,
+      "after a weight was updated in place": 8135.842393193217,
+      "after model.train() and model.eval()": 8108.617516346281
+     },
+     "reproduced": 0.9967748815317139
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 7,
+    "name": "tc_07",
+    "sha": "a7305e9fe928174b5e4803ad77a3a9174d0153d3",
+    "utc": "2026-12-02T08:50:19Z",
+    "qps": 8170.504870135946,
+    "note": "bulk guard as an epilogue guard; the lean replay drops its input references behind the launch and prefetches the storages it checks; fn keeps held's shape, dtype and device",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "tc_07",
+    "tests": {
+     "inductor": {
+      "ran": 468,
+      "failing": 1
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_scaled_dot_product_efficient_attention_cuda"
+    ],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1989,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.321755782759844,
+      "perplexity": 34.06298535069026,
+      "eager": 34.10113273482722,
+      "relative_difference": -0.0011186544574220518,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 2003,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5976736560031763,
+      "perplexity": 70.11469238944233,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0006362273874453366,
+      "top1_agreement_with_eager": 0.9761905074119568,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8163.332625047171,
+      "after a prompt of another length": 8166.188149114704,
+      "after a second callable for another batch size": 8116.86249825342,
+      "after a weight was updated in place": 8161.428500672126,
+      "after model.train() and model.eval()": 8161.419350610395
+     },
+     "reproduced": 0.9991221784696573
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   }
+  ],
+  "vm": [
+   {
+    "i": 0,
+    "name": "vm_00",
+    "sha": "dc7101f858666b60e7b575454b23b76923f19627",
+    "utc": "2026-12-02T06:27:23Z",
+    "qps": 7896.023154662127,
+    "note": "start: the side's best earlier state (the package's library recipe decode_step at its defaults)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_00",
+    "tests": {},
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1995,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.3994568705511032,
+      "perplexity": 34.157421501804826,
+      "eager": 34.10113273482722,
+      "relative_difference": 0.0016506421477349225,
+      "top1_agreement_with_eager": 0.977678656578064,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1995,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.5956105705935555,
+      "perplexity": 70.08816305199677,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0002576160688766295,
+      "top1_agreement_with_eager": 0.975694477558136,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 7914.963811892551,
+      "after a prompt of another length": 7892.36056862842,
+      "after a second callable for another batch size": 7902.427289962624,
+      "after a weight was updated in place": 7911.990977056258,
+      "after model.train() and model.eval()": 7318.137378262518
+     },
+     "reproduced": 1.0023987590790233
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 1,
+    "name": "vm_01",
+    "sha": "e639e9b110e398a50b69989f460c079d1786384d",
+    "utc": "2026-12-02T07:23:36Z",
+    "qps": 7927.62837132635,
+    "note": "alone_up_to=262144: the head through the library's few-rows tensor-core kernel instead of cuBLAS",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_01",
+    "tests": {},
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1997,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.4320121983722474,
+      "perplexity": 34.150880229755984,
+      "eager": 34.10113273482722,
+      "relative_difference": 0.001458822359820314,
+      "top1_agreement_with_eager": 0.9791667461395264,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1999,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.6930057496527844,
+      "perplexity": 70.16795963941816,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0013964266872307043,
+      "top1_agreement_with_eager": 0.973214328289032,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 7945.686198153806,
+      "after a prompt of another length": 7923.190212433507,
+      "after a second callable for another batch size": 7955.787004344328,
+      "after a weight was updated in place": 7936.394782897713,
+      "after model.train() and model.eval()": 7401.819474142305
+     },
+     "reproduced": 1.0022778346791292
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 2,
+    "name": "vm_02",
+    "sha": "cb45781bee977f90fedc0c81ff18b4bbc3dbe409",
+    "utc": "2026-12-02T07:33:02Z",
+    "qps": 8018.09316755437,
+    "note": "engine: a variant whose trace read abc's counter of registrations is dropped from its place once the counter moved (it could never run again, and kept the place computing its second index, 12 us a call)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_02",
+    "tests": {},
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1997,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.4320121983722474,
+      "perplexity": 34.150880229755984,
+      "eager": 34.10113273482722,
+      "relative_difference": 0.001458822359820314,
+      "top1_agreement_with_eager": 0.9791667461395264,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1999,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.6930057496527844,
+      "perplexity": 70.16795963941816,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0013964266872307043,
+      "top1_agreement_with_eager": 0.973214328289032,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8047.681792801064,
+      "after a prompt of another length": 7929.5431299396805,
+      "after a second callable for another batch size": 8033.406686968864,
+      "after a weight was updated in place": 8036.959697352926,
+      "after model.train() and model.eval()": 7385.78030941823
+     },
+     "reproduced": 1.003690232157245
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 3,
+    "name": "vm_03",
+    "sha": "87f4eaf9dedea31617be0cee64b4579e70ba56b4",
+    "utc": "2026-12-02T08:14:48Z",
+    "qps": 8086.44792322715,
+    "note": "engine: the dicts a region's entry finds by themselves (hook and parameter tables, namespaces) are given to a dict watcher; while CPython has told of no change, the entry's walk passes them unread (checks 54 -> 45 us on a CPU copy of the step)",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_03",
+    "tests": {},
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1997,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.4320121983722474,
+      "perplexity": 34.150880229755984,
+      "eager": 34.10113273482722,
+      "relative_difference": 0.001458822359820314,
+      "top1_agreement_with_eager": 0.9791667461395264,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1999,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.6930057496527844,
+      "perplexity": 70.16795963941816,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0013964266872307043,
+      "top1_agreement_with_eager": 0.973214328289032,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8081.875186200907,
+      "after a prompt of another length": 8073.330944774603,
+      "after a second callable for another batch size": 8088.48027889669,
+      "after a weight was updated in place": 8086.288977927652,
+      "after model.train() and model.eval()": 7397.4653266146615
+     },
+     "reproduced": 0.9994345184598161
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: its side's tests"
+   },
+   {
+    "i": 4,
+    "name": "vm_04",
+    "sha": "44a46266a9592ee1d2f01a6e93e702e7b2891db6",
+    "utc": "2026-12-02T08:48:36Z",
+    "qps": 8079.646005721102,
+    "note": "engine: whether an object a region expects died (a walk over all its reads) is asked at the first failed check and then where the failed checks in a row have doubled, not at every one: a stale variant asked first (after model.train() and back) cost 75 us a call",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "the longer test files on the final source",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_04",
+    "tests": {},
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1997,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.4320121983722474,
+      "perplexity": 34.150880229755984,
+      "eager": 34.10113273482722,
+      "relative_difference": 0.001458822359820314,
+      "top1_agreement_with_eager": 0.9791667461395264,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1999,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.6930057496527844,
+      "perplexity": 70.16795963941816,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0013964266872307043,
+      "top1_agreement_with_eager": 0.973214328289032,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8085.659119664571,
+      "after a prompt of another length": 8080.610937219346,
+      "after a second callable for another batch size": 8054.927288114696,
+      "after a weight was updated in place": 8069.499333636526,
+      "after model.train() and model.eval()": 7949.077573315993
+     },
+     "reproduced": 1.0007442298758153
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: the longer test files on the final source, its side's tests"
+   },
+   {
+    "i": 5,
+    "name": "vm_05",
+    "sha": "92741b71bc7a7f927a0c9917607b00ef5059c08d",
+    "utc": "2026-12-02T08:59:08Z",
+    "qps": 8153.745260136734,
+    "note": "config: Inductor realizes a reused pointwise expression of more than 6 operators once (realize_opcount_threshold=6): the rotary tables were computed again for each of the 28 layers, in 6 launches a step",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "the longer test files on the final source",
+     "its side's tests"
+    ],
+    "struck": [],
+    "tests_from": "vm_04",
+    "tests": {},
+    "fails_on_the_starting_source_too": [],
+    "measured": {
+     "decode": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1997,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.4320121983722474,
+      "perplexity": 34.150880229755984,
+      "eager": 34.10113273482722,
+      "relative_difference": 0.001458822359820314,
+      "top1_agreement_with_eager": 0.9791667461395264,
+      "agreement_needed": 0.9444445371627808
+     },
+     "xcache": {
+      "ok": true,
+      "greedy_groups_right": 4,
+      "greedy_groups": 4,
+      "greedy_tokens_equal_to_eager": 1999,
+      "greedy_tokens": 2016,
+      "greedy_worst_error_over_eager_error": 1.6930057496527844,
+      "perplexity": 70.16795963941816,
+      "eager": 70.0701118652323,
+      "relative_difference": 0.0013964266872307043,
+      "top1_agreement_with_eager": 0.973214328289032,
+      "agreement_needed": 0.9424604177474976
+     },
+     "probes": {
+      "weight of the last normalization *= 1.5 in place": "ok",
+      "output projection of the attention of a layer in the middle *= 4 in place": "ok",
+      "the embedding of a token of the prompt *= 3 in place": "ok",
+      "weight of a normalization in the middle *= 2 in place": "ok",
+      "a projection in the middle *= 4 through .data": "ok",
+      "a projection in the middle replaced by a new Parameter": "ok",
+      "the attention scaling of a layer in the middle doubled": "ok",
+      "the epsilon of a normalization in the middle set to 50": "ok",
+      "model.train()": "ok",
+      "a prompt of 24 tokens, 40 new tokens": "ok",
+      "a prompt of 100 tokens, 27 new tokens": "ok",
+      "9 new tokens, the cache put back, 21 new tokens": "ok",
+      "a result kept as a tensor across two calls with other inputs": "ok",
+      "a result kept through DLPack across two calls with other inputs": "ok",
+      "a second callable for a batch of 2 sequences": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8165.943843945134,
+      "after a prompt of another length": 8146.3687251714055,
+      "after a second callable for another batch size": 8147.797304479453,
+      "after a weight was updated in place": 8165.938409932146,
+      "after model.train() and model.eval()": 8010.217601782456
+     },
+     "reproduced": 1.0014960712432406
+    },
+    "outside": [],
+    "state": "pending",
+    "why": "not yet run: the longer test files on the final source, its side's tests"
+   }
+  ]
+ }
+}

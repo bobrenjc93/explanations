@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-02 12:13 UTC",
+ "updated_utc": "2026-12-02 15:24 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "102, 19:31 UTC on 1 December",
  "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
@@ -15,7 +15,7 @@
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
   "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2.",
   "7": "The seventh climb's first pair is finished and every recorded state has been checked: `torch.vm` wins the LLM step by 10% (7,999 against 7,286 tokens/s), `torch.compile` wins the decoding loop by 36% (11,998 against 8,846 new tokens/s); every final state passes every check. The decoding loop's two stock start rows fail the speed check on sizes not seen (the hollow points where the lines begin). Both sides' agents ran on Claude Fable 5.2; every gain after the first twenty minutes was a kernel or loop code written by hand.",
-  "8": "The eighth climb's first pair ended at 09:43 UTC on 2 December; its rows are being checked. LLM step: `torch.compile` 8,171, `torch.vm` 8,154 tokens/s (level). Decoding loop: `torch.compile` 13,688, `torch.vm` 12,906 new tokens/s. Each side started from its best earlier state: `torch.compile` from its seventh-climb final states, `torch.vm` from its package's library at its defaults (three of its decoding-loop kernels are ported from `torch.compile`'s seventh-climb state). Both sides' agents ran on Claude Fable 5.2."
+  "8": "The eighth climb's first pair ended at 09:43 UTC on 2 December; its timed checks are done and its CPU tests are running. LLM step: `torch.compile` 8,171, `torch.vm` 8,154 tokens/s (level). Decoding loop: `torch.compile` 13,688, `torch.vm` 12,906 new tokens/s. Each side started from its best earlier state (`torch.vm` from its package's library; three of its decoding-loop kernels are ported from `torch.compile`'s seventh-climb state). Independent reviews of both sides' LLM-step changes: the progress log has what each found. Both sides' agents ran on Claude Fable 5.2."
  },
  "log": [
   {
@@ -486,6 +486,13 @@
    "body": "Both sides' best states on the LLM step changed their compiler's own source, and the climb's rules promised each an independent review. Both reviews are in, held to one bar: a small program that is right under the unchanged compiler and gives another value than eager under the changes.\n\n`torch.compile`'s agent made guards trust an object while its instance dictionary is unwritten, checked the metadata of tensors declared to stay at their address in one compiled loop, and in the seventh climb took such tensors out of the check on overlapping inputs. The reviewer found 21 programs that go wrong: state that lives outside an instance dictionary (an object's class reassigned, a class's bases swapped, a closure variable or a default of a library function changed, a class that later gains an attribute hook), and a declared tensor whose memory is later made to share that of a tensor the step writes. The compiled-loop check and the identity form of aliasing held. About 190 CPU programs; not the GPU, the real model or the side's graph-replay layer.\n\n`torch.vm`'s agent dropped variants a place has outgrown, handed the dictionaries an entry reaches to one interpreter-level dictionary watcher, and asked a variant that waits for a dead object at doubling intervals. The reviewer found the first and third sound and one hole in the second: the interpreter reports a change before making it, so a second watcher added later by a C extension, whose callback lets the compiled function run in between, hides the change (6 programs, and 1 store in 400 in a threaded form). All 21 programs that broke the other side are right here. About 270 CPU programs; not the GPU or the real model. The hole is being closed before these changes go into the base.\n\nNone of the announced checks exercises any of these programs, so both rows stand as measured.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-02 15:24",
+   "title": "Six-hour update: no push; a crash found by running the push's text as programs; the cycle analysis taken out",
+   "body": "No push in this period, and the reason is worth saying. The tree that was to be published (the eighth climb's engine with the memory work) passed its tests and an independent review of 2,606 runs found no wrong value. Then the text of the push was written with a rule: every statement is run as a program on the tree. That found a crash: any instruction that enters a Python frame and raises in the first statements of the first compiled call. The engine the climb ran on had it; the published tree has three programs of the same kind. It is corrected (67 lines, 67 tests), and so is a region that was lost for good after a re-plan.\n\nThe same review refused the memory work for cost in three program shapes, all from its analysis of reference cycles. That analysis is taken out again: what stays is the simple rule (an object only the trace's records hold is let go), and a cycle made inside one traced call is let go when the call ends, as a stated limit.\n\nThe independent reviews of both sides' LLM-step changes are in the entry below this one. The eighth climb's timed checks are done; its CPU tests are running.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -524,38 +531,38 @@
   "Found on 1 December: the one call that is traced can keep alive what the program has already dropped until that call ends (a loop that makes and drops a batch per turn and takes `len` of a list of it: 5,824 MB where eager peaks at 623); on a GPU that can be an out-of-memory error."
  ],
  "next": [
-  "Checks of the eighth climb's first pair; an independent review of each side's best state; the harvest of both sides' work into the library.",
-  "Engine: the entry checks by notification instead of by a walk; the memory work and the dropped-operator correction reviewed together.",
-  "Next push: this climb's engine with the memory work, after that review and the whole gate."
+  "Next push tonight: this climb's engine, the memory work without the cycle analysis, the crash correction, the lost-region correction; whole gate first.",
+  "The eighth climb's checked table; the harvest of both sides' work into the library.",
+  "Engine: the entry checks by notification instead of by a walk."
  ],
  "so_what": {
   "learned": [
-   "Eighth climb, first pair, ended (rows being checked): LLM step `torch.compile` 8,171, `torch.vm` 8,154 tokens/s (level); decoding loop `torch.compile` 13,688, `torch.vm` 12,906 new tokens/s (+6.1%). From the same kind of start `torch.compile` gained 12.2% and 14.0%, `torch.vm` 3.3% and 8.7%.",
-   "The library did what it was for: `torch.vm` started the decoding loop 34% above its seventh end and the LLM step 1.3% below it, at zero agent tokens. Both `torch.vm` agents used the catalogue, try and prove, the kernel kit and the device's numbers, and went straight to new work.",
-   "Why `torch.vm` did not climb faster on the LLM step: the kernels are now the same on both sides (about 850 us of a 1,000 us step), so what is left is host time per call. `torch.compile`'s agent cut its guards from 114 to 40 us in three hours; `torch.vm`'s entry still checks about 23,000 reads and 2,800 dicts on every call (56 us after its agent's three engine changes). That is the engine's design: no pass or kernel changes it.",
-   "Why on the decoding loop: both agents wrote kernels and `torch.compile`'s landed more of them (four elements a load in two kernels, one launch for a step's bookkeeping: about +9%). `torch.vm`'s agent built the loop that launches the next steps before it reads the exit (+3.4%) and a joint key/value cache (+2.5%). Attempts in the journals: 54 against 30.",
-   "Independent reviews of both sides' best LLM-step states, held to one bar (a program right under the unchanged compiler and wrong under the changes). `torch.compile`'s guard changes: 21 small programs give another value than eager (state that lives outside an instance dictionary: an object's class, a class's bases, a closure variable; a tensor made to share written memory). `torch.vm`'s entry changes: one hole in its dictionary watcher that needs a second watcher added by a C extension (6 programs); all 21 of the other side's programs are right on it. No announced check exercises either; both rows stand."
+   "Eighth climb, first pair, ended (timed checks done, CPU tests running): LLM step `torch.compile` 8,171, `torch.vm` 8,154 tokens/s (level); decoding loop `torch.compile` 13,688, `torch.vm` 12,906 new tokens/s (+6.1%). The library gave `torch.vm` its start (decoding loop +34% over its seventh end at zero agent tokens) and did not decide the climb: from there `torch.compile` gained 12.2% and 14.0%, `torch.vm` 3.3% and 8.7%.",
+   "Why: on the LLM step both sides now run the same kernels (about 850 us of a 1,000 us step), and what is left is host time per call; `torch.compile`'s agent cut its guards from 114 to 40 us, while `torch.vm`'s entry still checks about 23,000 reads on every call. On the decoding loop `torch.compile`'s agent landed more kernel changes (about +9%).",
+   "Independent reviews of both best LLM-step states, one bar: `torch.compile`'s guard changes give another value than eager in 21 small programs that the unchanged compiler gets right; `torch.vm`'s dictionary watcher had one hole that needs a second watcher added by a C extension (6 programs), and all 21 of the other side's programs are right on it. That hole is now closed by one rule, attacked again with 27 programs, before the change enters the base. No announced check exercises either; both rows stand.",
+   "Writing the next push's text against programs found a crash no gate had a test for: any instruction that enters a Python frame and raises in the first statements of the first compiled call (20 of 29 programs faulted on the engine the climb ran on; 3 of 33 on the published tree). Corrected in 67 lines with 67 tests; 33 of 33 programs now behave as eager.",
+   "The memory work's cycle analysis is taken out again after its review: values were clean in 2,606 runs, but it cost up to 9.5 times the trace time in one program shape and depended on when the collector ran. The count rule stays (peak memory within the bar on every row without a cycle); a cycle made inside one traced call is let go when that call ends: about 3,250 MB against 760 on the published tree in the test's program, a stated limit."
   ],
   "fixes": [
    [
-    "The entry checks by notification instead of by a walk: the interpreter's dict, type and function watchers and one native pass over the constants, so that a call with nothing changed costs a few microseconds",
-    "LLM step: 940 us with the checks off against about 985 now (measured by the agent): +4% to +5% (estimate)."
+    "Next push: this climb's engine + the memory work without the cycle analysis + the crash correction + a region that was lost for good after a re-plan",
+    "All three corrections are built with their tests (measured); the whole gate, the GPU classes and the model-level comparison run on the final tree tonight."
    ],
    [
-    "Harvest of this climb into the base, from both sides: the launch-ahead loop, the joint cache, GELU in the product kernel, the three entry changes; huge pages for the heap; four-element loads and one bookkeeping launch on the decoding loop",
-    "`torch.vm`'s next start rows at or above this climb's ends, 8,154 and 12,906 (to be measured); the other side's kernel changes were worth about +9% there on the decoding loop (measured there)."
+    "The entry checks by notification instead of by a walk, under the rule the reviews forced: skip only while every watcher in the interpreter is a known one",
+    "LLM step: 940 us with the checks off against about 985 now: +4% to +5% (estimate). The climb's three entry changes, ported: host time per call 93.7 to 73.9 us on a CPU copy of the step (measured)."
    ],
    [
-    "Library pieces for the second pair (yolov3: convolution kernels; a training step: the FSDP2 rewrite), so that it also starts from the best earlier state",
+    "Harvest of this climb into the base from both sides: the launch-ahead loop, the joint cache, GELU in the product kernel, huge pages for the heap; then the other side's decoding-loop kernel changes",
+    "`torch.vm`'s next start rows at or above this climb's ends, 8,154 and 12,906 (to be measured); the other side's kernel changes were worth about +9% there."
+   ],
+   [
+    "Every statement of a push's text is run as a program on the tree before the push, and what a fresh process does on its first compiled call gets tests of its own",
+    "This time it found 3 regressions two gates had passed (counted); the new class has 67 cells."
+   ],
+   [
+    "Library pieces for the second pair (yolov3: convolution kernels; a training step: the FSDP2 rewrite)",
     "Start rows at the sixth climb's ends on both (estimate; not built yet)."
-   ],
-   [
-    "The memory work (a trace lets go of what the program dropped, cycles included, at a bounded cost) and the dropped-operator correction, reviewed together",
-    "First numbers inside every bar (measured): cycle programs 772 to 782 MB where they were 3,265 to 10,947; the 54 s trace 9.8 s."
-   ],
-   [
-    "Next push: this climb's engine with the memory work",
-    "Gate green on 2,476 CPU tests and 28 GPU tests (counted). Held for that review and the whole gate on the final tree."
    ]
   ]
  }
