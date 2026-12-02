@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-02 23:08 UTC",
+ "updated_utc": "2026-12-02 23:27 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "105, 23:08 UTC on 2 December",
  "head_sha": "9847e039af3bbde5d1752f4ef0ab4e6a43e70304",
@@ -542,6 +542,13 @@
    "body": "A library-only push. The greedy decoding recipe now reads four weights a load in the product of the rows that still run, asks early for the first key row and values in their attention, and lets the chunk that holds the last prompt position choose the first token, so that no step computes it again. The first two come from the other agent's work in the eighth climb, the third from counting steps: per step this side was already cheaper, but it ran two more steps a call. Measured in one job, rounds in turn: 13,305 to 13,976 new tokens/s in the line's own loop (+5.0%), every sequence equal to the reference.\n\nTwo of the other agent's five kernel changes were not built because this side's versions are already cheaper per launch; one is in as a knob that is off because it does not pay here.\n\nTests for this push: the library's classes on the CPU (265 tests) and on a GPU (37 tests), every example (162 runs, 259 claims hold). The engine is unchanged against push 104.",
    "push": 105,
    "head": "9847e039af3bbde5d1752f4ef0ab4e6a43e70304"
+  },
+  {
+   "utc": "2026-12-02 23:27",
+   "title": "From the ninth climb on, both agents start from the model as written",
+   "body": "The eighth climb started each side from its best earlier state. That measures what each side carried in, not how well an agent climbs: on the LLM step the two lines began at 7,281 and 7,896, while the model as written runs at 1,034 under torch.compile and 612 under torch.vm (the seventh climb's first rows). From the ninth climb on both agents start from the model as written under their compiler's stock configuration. What a side built earlier stays readable to its agent: torch.vm's is the library in its package, torch.compile's is a folder with its own earlier kernels and modules; every recorded state is held to the same checks.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -650,19 +657,19 @@
   ],
   "next": [
    [
-    "With both agents' eighth-climb work in the library, `torch.vm` starts the ninth climb where the eighth ended for both sides.",
-    "Start rows at or above 8,154 (LLM step) and 13,688 (decoding loop), measured before the climb.",
-    "Decoding loop: the other agent's kernels plus one piece of our own are in the library (push 105): +5.0% measured in one job (13,305 to 13,976 in the line's own loop), not their +13%: two of their five were already cheaper on our side. That predicts a start near 13,530, about 1% short of 13,688. LLM step: push 104 holds the eighth climb's entry change."
+    "Both agents start the ninth climb from the model as written (LLM step as written in the seventh climb: `torch.compile` 1,034, `torch.vm` 612). With its library, `torch.vm`'s agent is back at its eighth-climb ends sooner than `torch.compile`'s agent with its own earlier modules.",
+    "Minutes and agent tokens to reach 8,154 (LLM step) and 12,906 (decoding loop).",
+    "In the seventh climb, also from the model as written, each agent put its earlier work back in about 20 to 25 minutes: `torch.vm` 7,508, `torch.compile` 6,844."
    ],
    [
     "Under one correctness bar for both sides (small programs that change state between calls; a wrong result strikes the state), `torch.vm` ends ahead on both tasks.",
     "The ninth climb's checked final rows, at equal agent tokens.",
-    "The suite exists: 215 programs. Both unchanged compilers: 215 right. `torch.compile`'s best LLM-step state: 42 wrong. All 13 `torch.vm` states of the eighth climb: right. `torch.compile`'s LLM-step state without the pieces that fail: 586 us of host time a call against 51 on a CPU copy, so its start row is expected near 5,300 (estimate, to be measured)."
+    "The suite exists: 215 programs. Both unchanged compilers: 215 right. `torch.compile`'s best LLM-step state of the eighth climb: 42 wrong; without the pieces that fail, it spends 586 us of host time a call against 51 (CPU copy). All 13 `torch.vm` states: right."
    ],
    [
     "A fresh process that reaches its first timed run sooner gives the `torch.vm` agent as many attempts as the other side.",
     "Check jobs at or below 48 / 40 / 67 s of GPU; timed measurements per hour in the ninth climb.",
-    "A change that lets the stock lowering's on-disk cache hit brings a second process from 49 s to 17 s and the check jobs to 68 / 55 / 82 s, but its review refused it: a kernel edited between two processes ran as before the edit. It is being corrected; not in the base yet."
+    "A change that lets the stock lowering's on-disk cache hit brings a second process from 49 s to 17 s and the check jobs to 68 / 55 / 82 s. Its first review refused it (a kernel edited between two processes ran as before the edit); it is corrected and in its second review."
    ],
    [
     "Entry checks by notification instead of by reading are worth +4% to +5% on the LLM step.",
@@ -670,7 +677,7 @@
     "Not started: one engine change at a time."
    ],
    [
-    "On a task the library has not seen, `torch.vm` with its tools is still ahead.",
+    "On a task the library has not seen, both agents starting from the model as written, `torch.vm` with its tools is still ahead.",
     "The tenth climb's checked final rows on that task, at equal agent tokens.",
     "Task to be picked by 12:00 UTC on 3 December."
    ]
