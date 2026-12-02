@@ -1249,9 +1249,11 @@ def hypotheses_section():
         out.append('<h2 id="hypotheses">Hypothesis validation</h2><div class="scroll"><table class="result"><thead><tr><th>Hypothesis</th><th>Verdict</th><th>Evidence</th></tr></thead>'
                    f"<tbody>{rows}</tbody></table></div>")
     if hy.get("next"):
-        rows = "".join(f"<tr><td>{marked(str(h))}</td><td>{marked(str(j))}</td></tr>" for h, j in hy["next"])
-        out.append('<h2 id="next">Next round of hypotheses</h2><div class="scroll"><table class="result"><thead><tr><th>Hypothesis</th><th>Judged by</th></tr></thead>'
-                   f"<tbody>{rows}</tbody></table></div>")
+        far = any(len(row) > 2 and row[2] for row in hy["next"])  # a third cell: what is known so far, before the round's verdict
+        rows = "".join(f"<tr><td>{marked(str(row[0]))}</td><td>{marked(str(row[1]))}</td>" + (f"<td>{marked(str(row[2])) if len(row) > 2 else ''}</td>" if far else "") + "</tr>"
+                       for row in hy["next"])
+        out.append('<h2 id="next">Next round of hypotheses</h2><div class="scroll"><table class="result"><thead><tr><th>Hypothesis</th><th>Judged by</th>'
+                   + ("<th>So far</th>" if far else "") + f"</tr></thead><tbody>{rows}</tbody></table></div>")
     return "".join(out)
 
 

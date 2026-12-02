@@ -1,33 +1,33 @@
 {
- "made_utc": "2026-12-02 13:46 UTC",
+ "made_utc": "2026-12-02 19:35 UTC",
  "judged_by": "the greedy decode's tokens judged over all four groups of prompts together, in whole tokens (the corrected rule of the fourth climb, as the fifth climb was judged; bench.py and acc/common.py judge one group the same way since the sixth)",
- "complete": false,
+ "complete": true,
  "rules": "1 decoding      with the pretrained weights, on all four groups of prompts: the greedy decode (the logits of every\n                  step within the dashboard's tolerance for half precision, the most likely tokens eager's as often\n                  as needed) and the teacher-forced decode of the text itself (perplexity within 2% of eager's, the\n                  most likely token eager's as often as needed) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         after a prompt of another length, a second callable for another batch size, a weight update and\n                  model.train() and model.eval(), the timed shape is still at least 90% as fast as at first\n                  (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
  "best": {
   "tc": {
    "start": 7280.753971126361,
    "best": 8170.504870135946,
-   "best_passing": null,
-   "pending": 8,
+   "best_passing": 8170.504870135946,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 8,
     "fail": 0,
     "struck": 0,
     "refused": 0,
-    "pending": 8
+    "pending": 0
    }
   },
   "vm": {
    "start": 7896.023154662127,
-   "best": 8153.745260136734,
-   "best_passing": null,
-   "pending": 6,
+   "best": 8086.44792322715,
+   "best_passing": 8086.44792322715,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 4,
     "fail": 0,
-    "struck": 0,
+    "struck": 2,
     "refused": 0,
-    "pending": 6
+    "pending": 0
    }
   }
  },
@@ -42,15 +42,21 @@
     "note": "start: the side's best earlier state (its final state of the seventh climb on this task (its row of 2026-12-01 19:55 UTC there: 7,286 / 9,048 tokens/s), snapshot ed3a69cbbb)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_00",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "measured": {
@@ -108,8 +114,8 @@
      "reproduced": 0.9882827632195003
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 1,
@@ -120,12 +126,19 @@
     "note": "static-address tensors' metadata checked by one compiled loop at the guard root (torch._dynamo.config.bulk_guard_static_address_tensors) instead of tensor by tensor under each of the 28 tag-safe roots",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_01",
-    "tests": {},
+    "tests": {
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -182,8 +195,8 @@
      "reproduced": 0.9940046951739124
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -194,15 +207,21 @@
     "note": "plain objects and library modules guarded through their instance/class dicts and skipped by the dict-tag check like nn.Modules (torch._dynamo.config.guard_plain_objects_using_dict_tags): the 28 static-cache layers and 15 modules become tag-safe roots; tensors with identity guards only are not re-checked under roots",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_02",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -263,8 +282,8 @@
      "reproduced": 0.99358525556614
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -275,15 +294,21 @@
     "note": "generic lookups behind an inlined __getattribute__ guarded in C (GenericAttrSource) instead of through the type's Python method; object aliasing guarded by identity on both sides (torch._dynamo.config.guard_object_aliasing_by_identity) instead of a Python lambda of 39 terms",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_03",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -344,8 +369,8 @@
      "reproduced": 0.9949549858371265
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -356,15 +381,21 @@
     "note": "the process's heap in transparent huge pages after the step is compiled (reusable.huge_pages: madvise MADV_HUGEPAGE + MADV_COLLAPSE, once, behind the 16th call): fewer TLB misses in the guards and in the static-input check before the launch",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_04",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -425,8 +456,8 @@
      "reproduced": 0.9924297576617387
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -437,15 +468,21 @@
     "note": "HASATTR guards on an object with its own __getattribute__ ask the generic lookup (C) where that gives the traced answer, and none is installed where a property's inlined getter answered hasattr(): no Python at guard time for the model's configuration and the cache's properties",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_05",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -506,8 +543,8 @@
      "reproduced": 0.996418973647378
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -518,15 +555,21 @@
     "note": "the bulk guard's compiled loop compares each tensor with its record in place (no isinstance, no layout call, no copy): 3.4 us instead of 7.5 for the 310 parameters; wider prefetch; the lean replay's check takes the recorded types",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_06",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -587,8 +630,8 @@
      "reproduced": 0.9967748815317139
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 7,
@@ -599,15 +642,21 @@
     "note": "bulk guard as an epilogue guard; the lean replay drops its input references behind the launch and prefetches the storages it checks; fn keeps held's shape, dtype and device",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_07",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -668,8 +717,8 @@
      "reproduced": 0.9991221784696573
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    }
   ],
   "vm": [
@@ -682,12 +731,15 @@
     "note": "start: the side's best earlier state (the package's library recipe decode_step at its defaults)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_00",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "ok": true,
@@ -743,8 +795,8 @@
      "reproduced": 1.0023987590790233
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 1,
@@ -755,12 +807,15 @@
     "note": "alone_up_to=262144: the head through the library's few-rows tensor-core kernel instead of cuBLAS",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_01",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -817,8 +872,8 @@
      "reproduced": 1.0022778346791292
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -829,12 +884,15 @@
     "note": "engine: a variant whose trace read abc's counter of registrations is dropped from its place once the counter moved (it could never run again, and kept the place computing its second index, 12 us a call)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_02",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -891,8 +949,8 @@
      "reproduced": 1.003690232157245
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -903,12 +961,15 @@
     "note": "engine: the dicts a region's entry finds by themselves (hook and parameter tables, namespaces) are given to a dict watcher; while CPython has told of no change, the entry's walk passes them unread (checks 54 -> 45 us on a CPU copy of the step)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_03",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -965,8 +1026,8 @@
      "reproduced": 0.9994345184598161
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -977,14 +1038,22 @@
     "note": "engine: whether an object a region expects died (a walk over all its reads) is asked at the first failed check and then where the failed checks in a row have doubled, not at every one: a stale variant asked first (after model.train() and back) cost 75 us a call",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "the longer test files on the final source",
-     "its side's tests"
+    "missing": [],
+    "struck": [
+     "test_vm_gate_s2: did not run to the end (the longer files, on the final source)",
+     "test_vm_gate_s3: did not run to the end (the longer files, on the final source)",
+     "test_vm_gate_s4: did not run to the end (the longer files, on the final source)"
     ],
-    "struck": [],
     "tests_from": "vm_04",
-    "tests": {},
-    "fails_on_the_starting_source_too": [],
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_a_frame_under_the_body_gives_its_c_call"
+    ],
     "measured": {
      "decode": {
       "ok": true,
@@ -1040,8 +1109,8 @@
      "reproduced": 1.0007442298758153
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: the longer test files on the final source, its side's tests"
+    "state": "struck",
+    "why": "its source fails test_vm_gate_s2: did not run to the end (the longer files, on the final source), test_vm_gate_s3: did not run to the end (the longer files, on the final source), test_vm_gate_s4: did not run to the end (the longer files, on the final source)"
    },
    {
     "i": 5,
@@ -1052,14 +1121,22 @@
     "note": "config: Inductor realizes a reused pointwise expression of more than 6 operators once (realize_opcount_threshold=6): the rotary tables were computed again for each of the 28 layers, in 6 launches a step",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "the longer test files on the final source",
-     "its side's tests"
+    "missing": [],
+    "struck": [
+     "test_vm_gate_s2: did not run to the end (the longer files, on the final source)",
+     "test_vm_gate_s3: did not run to the end (the longer files, on the final source)",
+     "test_vm_gate_s4: did not run to the end (the longer files, on the final source)"
     ],
-    "struck": [],
     "tests_from": "vm_04",
-    "tests": {},
-    "fails_on_the_starting_source_too": [],
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_a_frame_under_the_body_gives_its_c_call"
+    ],
     "measured": {
      "decode": {
       "ok": true,
@@ -1115,8 +1192,8 @@
      "reproduced": 1.0014960712432406
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: the longer test files on the final source, its side's tests"
+    "state": "struck",
+    "why": "its source fails test_vm_gate_s2: did not run to the end (the longer files, on the final source), test_vm_gate_s3: did not run to the end (the longer files, on the final source), test_vm_gate_s4: did not run to the end (the longer files, on the final source)"
    }
   ]
  }

@@ -1,33 +1,33 @@
 {
- "made_utc": "2026-12-02 13:57 UTC",
+ "made_utc": "2026-12-02 19:35 UTC",
  "judged_by": "token ids against eager's by the rule of task_common.py: equal up to eager's first near-tie (a margin under 1e-3 between its two most likely tokens), the length too where eager had none, and at least 95% of the sequences eager's whole",
- "complete": false,
+ "complete": true,
  "rules": "1 decoding      with the pretrained weights, on all 24 groups of prompts and for four other settings of the\n                  generator: the callable's tokens and lengths are eager's by the rule of task_common.py (equal up\n                  to eager's first near-tie; at least 95% of the sequences eager's whole) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         on prompts the callable has not seen (eight batches each of the timed shape, of 11 prompts of\n                  24 tokens, of 5 prompts of 50 tokens; once through): the token ids are eager's and the speed-up\n                  over eager is at least 90% of the speed-up on the timed batches; and on the timed batches again\n                  after a weight update and after the generator's settings were edited and put back: at least 90%\n                  of the speed at first (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
  "best": {
   "tc": {
    "start": 12005.66345040483,
    "best": 13688.370758794877,
-   "best_passing": null,
-   "pending": 8,
+   "best_passing": 13688.370758794877,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 8,
     "fail": 0,
     "struck": 0,
     "refused": 0,
-    "pending": 8
+    "pending": 0
    }
   },
   "vm": {
    "start": 11871.68449415756,
    "best": 12906.219727363075,
-   "best_passing": null,
-   "pending": 6,
+   "best_passing": 12906.219727363075,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 5,
     "fail": 1,
-    "struck": 0,
+    "struck": 1,
     "refused": 0,
-    "pending": 6
+    "pending": 0
    }
   }
  },
@@ -42,15 +42,21 @@
     "note": "start: the side's best earlier state (its final state of the seventh climb on this task (its row of 2026-12-01 20:39 UTC there: 11,998 / 12,116 new tokens/s), snapshot 5d15b31a3e)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_00",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "measured": {
@@ -104,8 +110,8 @@
      "reproduced": 1.019045166736833
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 1,
@@ -116,15 +122,21 @@
     "note": "add_norm with four elements a thread (16-byte aligned rows: a quarter of the warps of the one block a row has)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_01",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -181,8 +193,8 @@
      "reproduced": 1.0237660281886098
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -193,15 +205,21 @@
     "note": "rows_linear4: the few-rows products with four columns a thread (one load per four weights, a thread's weights requested at once and kept for every group of running rows)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_02",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -258,8 +276,8 @@
      "reproduced": 1.0148713660860331
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -270,15 +288,21 @@
     "note": "record_step: a step's bookkeeping (tokens into the loop's state, which rows run on, the count) as one operator instead of six small kernels; rows_linear4 with fewer, larger blocks",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_03",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -335,8 +359,8 @@
      "reproduced": 0.9986156684542822
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -347,15 +371,21 @@
     "note": "early reads in attention_step (cache reads requested before the first barrier); the many-rows step graph's products through rows_linear4 too",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_04",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -412,8 +442,8 @@
      "reproduced": 0.9931904714931304
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -424,15 +454,21 @@
     "note": "kernels request their reads before the running-rows mask; rows_linear4 requests four rows of x before multiplying in the many-rows graph (crowded hint)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_05",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -489,8 +525,8 @@
      "reproduced": 0.9874251405639857
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -501,15 +537,21 @@
     "note": "Dynamo's recursive dict tags for guards (the host's part of a step call)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_05",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -566,8 +608,8 @@
      "reproduced": 0.9992554544295595
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 7,
@@ -578,15 +620,21 @@
     "note": "GreedyLoop keeps a slot per cache length and number of stop tokens (a caller that goes back to a setting goes back to its tensors and compiled step); same kernels",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_07",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -643,8 +691,8 @@
      "reproduced": 0.9893720999110147
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    }
   ],
   "vm": [
@@ -657,12 +705,15 @@
     "note": "start: the side's best earlier state (the package's library recipe greedy_decode at its defaults)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_00",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "ok": true,
@@ -714,8 +765,8 @@
      "reproduced": 1.0319006465812595
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 1,
@@ -726,12 +777,15 @@
     "note": "steps_per_run=16: the exit is read every 16 steps instead of 8 (three region runs fewer on a full-length call)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_00",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "ok": true,
@@ -783,8 +837,8 @@
      "reproduced": 0.9651846908532381
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -795,12 +849,15 @@
     "note": "ahead=True: the next 8-step run is queued before the exit of the run before is read (flag copied to pinned memory, an event waited for); the tanh GELU goes into the product's kernel",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_02",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -853,8 +910,8 @@
      "reproduced": 1.0329460207346923
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -865,12 +922,15 @@
     "note": "the loop's state is written while the prompt chunk runs; the library's shipped catalogue made again for the new knobs (ahead, moves, gelu), tests for them",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_03",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -923,8 +983,8 @@
      "reproduced": 1.0332652317029467
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -937,12 +997,15 @@
     "failed": [
      "speed on eight batches of 5 prompts of 50 tokens it has not seen: 10,967 new tokens/s, 90% of the 12,251 before"
     ],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_04",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -1007,12 +1070,15 @@
     "note": "plain.Gpt2(joint_cache=True): a layer's keys and values in one tensor, one cache write per layer and step instead of two; the attention kernel reads keys and values whose slots are a fixed number of elements apart",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_05",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -1065,8 +1131,8 @@
      "reproduced": 0.973554789134856
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -1078,13 +1144,23 @@
     "same_as": null,
     "failed": [],
     "missing": [
-     "the longer test files on the final source",
-     "its side's tests"
+     "the longer test files on the final source"
     ],
-    "struck": [],
+    "struck": [
+     "test_every_entry_of_the_lists_has_a_program_cpu (the longer files, on the final source)"
+    ],
     "tests_from": "vm_06",
-    "tests": {},
-    "fails_on_the_starting_source_too": [],
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_a_frame_under_the_body_gives_its_c_call",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_default",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_effects"
+    ],
     "measured": {
      "decode": {
       "ok": true,
@@ -1136,8 +1212,8 @@
      "reproduced": 0.9792578681435262
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: the longer test files on the final source, its side's tests"
+    "state": "struck",
+    "why": "its source fails test_every_entry_of_the_lists_has_a_program_cpu (the longer files, on the final source)"
    }
   ]
  }
