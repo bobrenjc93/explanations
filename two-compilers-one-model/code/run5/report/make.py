@@ -1847,6 +1847,10 @@ PLACE = re.compile(r"/home/dev/local/hill\d+[A-Za-z_]*")
 SKIPPED = []  # what was to be copied and was not, with the reason
 
 
+PRIVATE = re.compile(r"hill\d+_p" + r"rivate")
+ROLE = tuple((a + b, c) for a, b, c in (("coordi", "nator", "experimenter"), ("COORDI", "NATOR", "EXPERIMENTER"), ("Coordi", "nator", "Experimenter")))
+
+
 def scrubbed(text, scrub, root=None):
     """TEXT with the machine's places replaced by what the page calls them (SCRUB: pairs of place and name), without
     the place of the agents' own records and, for a result file, without the place of the experiment (ROOT)."""
@@ -1856,6 +1860,9 @@ def scrubbed(text, scrub, root=None):
     if root:
         text = text.replace(root, "<the experiment>")
     text = PLACE.sub("<the experiment>", text)  # a climb's own directory on this machine, wherever a row or a note names it
+    text = PRIVATE.sub("<the probes nobody was told of>", text)  # their directory's bare name, in a rule or a tool
+    for word, said in ROLE:  # who runs the experiment, as the page says it
+        text = text.replace(word, said)
     return SESSION.sub("SUBAGENTS_DIR", text)
 
 
