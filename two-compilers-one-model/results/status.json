@@ -1,8 +1,8 @@
 {
- "updated_utc": "2026-12-02 21:45 UTC",
+ "updated_utc": "2026-12-02 22:13 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
- "push": "103, 19:01 UTC on 2 December",
- "head_sha": "ac37845b8a09c1e8b4a8ddcb1fcec0912de3b3fc",
+ "push": "104, 22:13 UTC on 2 December",
+ "head_sha": "3b65c92cbaa7bfa99a0ad02ebd47b82cdb7449a3",
  "tests": {
   "test/test_rust.py": "Ran 102 tests, OK",
   "test/test_vm.py": "CPU: Ran 595 tests, OK (expected failures=5)",
@@ -528,6 +528,13 @@
    "body": "The four test shards a memory guard had stopped ran to the end; every recorded state of the eighth climb is now checked. Best passing rows: LLM step torch.compile 8,171, torch.vm 8,154; decoding loop torch.compile 13,688, torch.vm 12,906 (its 12,592 fails the speed check on unseen prompts; its 12,889 is struck by a comparison of test shards that is the harness's own error, which does not move the best row).\n\nThese checks did not yet have the suite of small programs that change state between calls. With it, every torch.compile state of the LLM step from the middle of the seventh climb on fails. Its start state for the ninth climb is its best state with the failing pieces taken out: one stock guard option and its own changes to the compiler's guards. On a CPU copy that state spends 586 us of host time a call where its best state spent 51, so its start row is expected near 5,300 tokens/s; that is an estimate until it is measured.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-02 22:13",
+   "title": "Push 104: how a region is entered, and the eighth climb's library work",
+   "body": "One change of the engine with its library riders, taken from the eighth climb's torch.vm side after an independent review: the dictionaries an entry reaches (namespaces, a module's tables, hook tables) are handed to one interpreter-level dictionary watcher and passed unread while nothing was reported, only while every such watcher in the interpreter is one known to call nothing; with any other watcher present every row is read as before. Host time for a call of an LLM decode step on a CPU copy: 74 us against 93 us. In the library: the decode recipe's two defaults, the decoding loop that queues the next run of steps before it reads the last one's exit, a joint key and value cache, the activation inside the product's kernel.\n\nTests: 102, 604 and 1,006 pass in the three smaller files; the largest ran 5,591 with one failure, a test that compares two times of one process, on a machine over its CPU quota (it passes alone). Five GPU tests of one file were red on a GPU on the earlier pushes because their record said for both devices what the CPU does; the behaviour there was judged right and this push restates the record per device (46 tests of the two classes pass). Model-level comparison against push 103: nothing worse.",
+   "push": 104,
+   "head": "3b65c92cbaa7bfa99a0ad02ebd47b82cdb7449a3"
   }
  ],
  "known": [
