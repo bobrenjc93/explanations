@@ -1,8 +1,8 @@
 {
- "updated_utc": "2026-12-02 22:13 UTC",
+ "updated_utc": "2026-12-02 23:08 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
- "push": "104, 22:13 UTC on 2 December",
- "head_sha": "3b65c92cbaa7bfa99a0ad02ebd47b82cdb7449a3",
+ "push": "105, 23:08 UTC on 2 December",
+ "head_sha": "9847e039af3bbde5d1752f4ef0ab4e6a43e70304",
  "tests": {
   "test/test_rust.py": "Ran 102 tests, OK",
   "test/test_vm.py": "CPU: Ran 595 tests, OK (expected failures=5)",
@@ -535,6 +535,13 @@
    "body": "One change of the engine with its library riders, taken from the eighth climb's torch.vm side after an independent review: the dictionaries an entry reaches (namespaces, a module's tables, hook tables) are handed to one interpreter-level dictionary watcher and passed unread while nothing was reported, only while every such watcher in the interpreter is one known to call nothing; with any other watcher present every row is read as before. Host time for a call of an LLM decode step on a CPU copy: 74 us against 93 us. In the library: the decode recipe's two defaults, the decoding loop that queues the next run of steps before it reads the last one's exit, a joint key and value cache, the activation inside the product's kernel.\n\nTests: 102, 604 and 1,006 pass in the three smaller files; the largest ran 5,591 with one failure, a test that compares two times of one process, on a machine over its CPU quota (it passes alone). Five GPU tests of one file were red on a GPU on the earlier pushes because their record said for both devices what the CPU does; the behaviour there was judged right and this push restates the record per device (46 tests of the two classes pass). Model-level comparison against push 103: nothing worse.",
    "push": 104,
    "head": "3b65c92cbaa7bfa99a0ad02ebd47b82cdb7449a3"
+  },
+  {
+   "utc": "2026-12-02 23:08",
+   "title": "Push 105: three kernel pieces for the decoding loop, in the library",
+   "body": "A library-only push. The greedy decoding recipe now reads four weights a load in the product of the rows that still run, asks early for the first key row and values in their attention, and lets the chunk that holds the last prompt position choose the first token, so that no step computes it again. The first two come from the other agent's work in the eighth climb, the third from counting steps: per step this side was already cheaper, but it ran two more steps a call. Measured in one job, rounds in turn: 13,305 to 13,976 new tokens/s in the line's own loop (+5.0%), every sequence equal to the reference.\n\nTwo of the other agent's five kernel changes were not built because this side's versions are already cheaper per launch; one is in as a knob that is off because it does not pay here.\n\nTests for this push: the library's classes on the CPU (265 tests) and on a GPU (37 tests), every example (162 runs, 259 claims hold). The engine is unchanged against push 104.",
+   "push": 105,
+   "head": "9847e039af3bbde5d1752f4ef0ab4e6a43e70304"
   }
  ],
  "known": [
@@ -645,7 +652,7 @@
    [
     "With both agents' eighth-climb work in the library, `torch.vm` starts the ninth climb where the eighth ended for both sides.",
     "Start rows at or above 8,154 (LLM step) and 13,688 (decoding loop), measured before the climb.",
-    "Decoding loop: the other agent's kernels gave +3.9% in our library, not +13% (two of five were already cheaper on our side). What is left is steps, not kernels: 45.5 a call against 43.3; a piece for it is in test."
+    "Decoding loop: the other agent's kernels plus one piece of our own are in the library (push 105): +5.0% measured in one job (13,305 to 13,976 in the line's own loop), not their +13%: two of their five were already cheaper on our side. That predicts a start near 13,530, about 1% short of 13,688. LLM step: push 104 holds the eighth climb's entry change."
    ],
    [
     "Under one correctness bar for both sides (small programs that change state between calls; a wrong result strikes the state), `torch.vm` ends ahead on both tasks.",
@@ -655,7 +662,7 @@
    [
     "A fresh process that reaches its first timed run sooner gives the `torch.vm` agent as many attempts as the other side.",
     "Check jobs at or below 48 / 40 / 67 s of GPU; timed measurements per hour in the ninth climb.",
-    "A fresh process builds for 65 s: 42 s of it in the stock lowering, whose on-disk cache is bypassed for our graphs, so a second process saves nothing."
+    "A change that lets the stock lowering's on-disk cache hit brings a second process from 49 s to 17 s and the check jobs to 68 / 55 / 82 s, but its review refused it: a kernel edited between two processes ran as before the edit. It is being corrected; not in the base yet."
    ],
    [
     "Entry checks by notification instead of by reading are worth +4% to +5% on the LLM step.",
