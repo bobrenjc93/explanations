@@ -1,33 +1,33 @@
 {
- "made_utc": "2026-12-02 00:18 UTC",
+ "made_utc": "2026-12-02 05:10 UTC",
  "judged_by": "the greedy decode's tokens judged over all four groups of prompts together, in whole tokens (the corrected rule of the fourth climb, as the fifth climb was judged; bench.py and acc/common.py judge one group the same way since the sixth)",
- "complete": false,
+ "complete": true,
  "rules": "1 decoding      with the pretrained weights, on all four groups of prompts: the greedy decode (the logits of every\n                  step within the dashboard's tolerance for half precision, the most likely tokens eager's as often\n                  as needed) and the teacher-forced decode of the text itself (perplexity within 2% of eager's, the\n                  most likely token eager's as often as needed) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         after a prompt of another length, a second callable for another batch size, a weight update and\n                  model.train() and model.eval(), the timed shape is still at least 90% as fast as at first\n                  (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
  "best": {
   "tc": {
    "start": 1033.8529850787597,
    "best": 7285.616250718776,
-   "best_passing": null,
-   "pending": 7,
+   "best_passing": 7285.616250718776,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 7,
     "fail": 0,
     "struck": 0,
     "refused": 0,
-    "pending": 7
+    "pending": 0
    }
   },
   "vm": {
    "start": 611.6843212294657,
    "best": 7998.590777247327,
-   "best_passing": null,
-   "pending": 8,
+   "best_passing": 7998.590777247327,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 8,
     "fail": 0,
     "struck": 0,
     "refused": 0,
-    "pending": 8
+    "pending": 0
    }
   }
  },
@@ -42,15 +42,21 @@
     "note": "start: the stock configuration, the model as it is written",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_00",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "measured": {
@@ -108,8 +114,8 @@
      "reproduced": 0.5164293078238216
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 1,
@@ -120,15 +126,21 @@
     "note": "CUDA graphs: mode=reduce-overhead, output cloned so the caller owns it",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_00",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "measured": {
@@ -186,8 +198,8 @@
      "reproduced": 0.8458330086145888
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -198,15 +210,21 @@
     "note": "sixth climb's final state put in as one step: attention-step + tensor-core linear kernels by graph passes (reusable.small_batch), guarded static addresses + no overlap guard (source patch), layers as dict-tag roots, re-arm watch, lean CUDA-graph replay",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_02",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -267,8 +285,8 @@
      "reproduced": 0.9616255762742387
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -279,15 +297,21 @@
     "note": "norms and residual adds folded into the product launches (reusable.small_batch NormResidualPass: residual added in the producing launch, which leaves norm_weight*h and sums of squares; the next products scale their results by the rows' rsqrt): 55 launches fewer a step",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_03",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -348,8 +372,8 @@
      "reproduced": 0.9785074519852669
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -360,15 +384,21 @@
     "note": "lean replay checks the static inputs' addresses with a compiled loop (g++ at first use, PyTorch's own function as the fallback): 396 inputs in 4 us instead of 34; scaled products keep one register for the rows' sums",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_04",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -429,8 +459,8 @@
      "reproduced": 0.9889798566599023
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -441,15 +471,21 @@
     "note": "exact rounding again (the 6844 state's kernels and passes: norms as Inductor's kernels) with the compiled static-input check of the lean replay; block-size limit of the product kernel corrected (28 warps)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_05",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -510,8 +546,8 @@
      "reproduced": 0.9677039750484459
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -522,15 +558,21 @@
     "note": "the 7275 state again, its reusable module cleaned: unused chain kernel/operators/pass removed, block-size limit of the product kernel corrected (28 warps); same kernels and numbers for this model",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_06",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -591,8 +633,8 @@
      "reproduced": 0.9887047548493725
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    }
   ],
   "vm": [
@@ -605,12 +647,15 @@
     "note": "start: the stock configuration, the model as it is written",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_00",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "ok": true,
@@ -666,8 +711,8 @@
      "reproduced": 0.9996800075079694
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 1,
@@ -678,12 +723,15 @@
     "note": "vm.FAST on the model as written",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_00",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "ok": true,
@@ -739,8 +787,8 @@
      "reproduced": 0.9942933702821544
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -751,12 +799,15 @@
     "note": "plain forward (reusable.plain_lm) + kernel block passes (decode attention, skinny linears, decode layer) + one bound CUDA graph + gc.collect at build: the sixth climb's pieces put into the tree",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_02",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -813,8 +864,8 @@
      "reproduced": 1.0014745468039437
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -825,12 +876,15 @@
     "note": "engine: cheaper checks at a region's entry (plain __dict__ slots read where they are; constants' own names by the dict's version tag; expects_dead asked at doubling intervals): the sixth climb's three engine changes; config as the row before",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_03",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 479,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -887,8 +941,8 @@
      "reproduced": 1.0021348435319561
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -899,12 +953,15 @@
     "note": "q/k/v products' launch: the squares its rows are scaled by asked for in front of the weights (16-byte loads the kernel is compiled for), 8 warps of 4 pairs a block instead of 16 of 2 (reusable/decode_layer.py, skinny_linear.py)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_04",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 479,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -961,8 +1018,8 @@
      "reproduced": 0.9934450429134889
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -973,12 +1030,15 @@
     "note": "attention launch: what the block's first warp prepares the query and the new key from (their rows, the rotary tables, the norm weight) is asked for in front of the cache's rows (reusable/decode_layer.py attention_step)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_05",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 479,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -1035,8 +1095,8 @@
      "reproduced": 0.9914025715181195
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -1047,12 +1107,15 @@
     "note": "attention launch: every warp finds the softmax's largest score for itself and sums its own slots' weights (one barrier and the first warp's serial stretch less)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_06",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 479,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -1109,8 +1172,8 @@
      "reproduced": 0.9989517881475685
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 7,
@@ -1121,14 +1184,21 @@
     "note": "gate/up products' launch: the first warp's squares asked for at once behind the weights (16 loads the kernel is compiled for, in the order its loop read them), not one behind the other",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "the longer test files on the final source",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_07",
-    "tests": {},
-    "fails_on_the_starting_source_too": [],
+    "tests": {
+     "tests": {
+      "ran": 479,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_default",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_effects",
+     "test_every_entry_of_the_lists_has_a_program_cpu",
+     "test_every_generic_instruction_has_an_order"
+    ],
     "measured": {
      "decode": {
       "ok": true,
@@ -1184,8 +1254,8 @@
      "reproduced": 0.9990347253292897
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: the longer test files on the final source, its side's tests"
+    "state": "pass",
+    "why": ""
    }
   ]
  }

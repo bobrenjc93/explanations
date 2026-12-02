@@ -1,33 +1,33 @@
 {
- "made_utc": "2026-12-02 00:32 UTC",
+ "made_utc": "2026-12-02 05:10 UTC",
  "judged_by": "token ids against eager's by the rule of task_common.py: equal up to eager's first near-tie (a margin under 1e-3 between its two most likely tokens), the length too where eager had none, and at least 95% of the sequences eager's whole",
- "complete": false,
+ "complete": true,
  "rules": "1 decoding      with the pretrained weights, on all 24 groups of prompts and for four other settings of the\n                  generator: the callable's tokens and lengths are eager's by the rule of task_common.py (equal up\n                  to eager's first near-tie; at least 95% of the sequences eager's whole) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         on prompts the callable has not seen (eight batches each of the timed shape, of 11 prompts of\n                  24 tokens, of 5 prompts of 50 tokens; once through): the token ids are eager's and the speed-up\n                  over eager is at least 90% of the speed-up on the timed batches; and on the timed batches again\n                  after a weight update and after the generator's settings were edited and put back: at least 90%\n                  of the speed at first (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
  "best": {
   "tc": {
    "start": 1063.8718234648472,
    "best": 11998.473444534688,
-   "best_passing": null,
-   "pending": 8,
+   "best_passing": 11998.473444534688,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 8,
     "fail": 1,
     "struck": 0,
     "refused": 0,
-    "pending": 8
+    "pending": 0
    }
   },
   "vm": {
    "start": 540.7586652100669,
    "best": 8846.429051713874,
-   "best_passing": null,
-   "pending": 4,
+   "best_passing": 8846.429051713874,
+   "pending": 0,
    "counts": {
-    "pass": 0,
+    "pass": 4,
     "fail": 2,
     "struck": 0,
     "refused": 1,
-    "pending": 4
+    "pending": 0
    }
   }
  },
@@ -44,15 +44,21 @@
     "failed": [
      "speed on eight batches of 11 prompts of 24 tokens it has not seen: 40 new tokens/s, 4% of the 1,028 before"
     ],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_00",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "measured": {
@@ -118,15 +124,21 @@
     "note": "step 1: my sixth climb's final state put back as one step: StaticGreedy (reusable; StaticCache, masked rows, 1 step a graph call under CUDA graphs launched ahead, C++-wrapper prompt graph) + attention_step and add_norm NVRTC kernels by graph passes",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_01",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -183,8 +195,8 @@
      "reproduced": 0.9860825630708564
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -195,15 +207,21 @@
     "note": "step 2: GreedyLoop (loop state and results in static tensors, no clones a step) + the step tells which rows run: attention_step/add_norm skip rows that do not run, and with 6 or fewer rows running a second step graph uses rows_linear, a product kernel that computes the running rows only (cuBLAS takes as long for 1 row as for 16)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_02",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -260,8 +278,8 @@
      "reproduced": 0.9790539048380742
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -272,15 +290,21 @@
     "note": "step 3: kernels that wait for memory less: attention_step (max and sum by warp shuffles, the values' weighted sum by 4 threads an element with 32 positions requested at once), add_norm a thread per element, rows_argmax (16 elements requested at once, running rows only), rows_linear 8 columns a block for narrow products",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_03",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -337,8 +361,8 @@
      "reproduced": 0.9605012168893693
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -349,15 +373,21 @@
     "note": "step 4: with 6 or fewer rows running the vocabulary's product and the argmax become rows_linear_argmax (running rows only, no logits stored: a warp per candidate, the candidate's row of the matrix requested at once)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_04",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -414,8 +444,8 @@
      "reproduced": 0.9602284233351859
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -426,15 +456,21 @@
     "note": "step 5: fewer instructions per thread: vocab_best without index clamps (58.8 us, was 75.9), attention_step's values by a fixed stride, sums across a block's warps by the first warp's shuffles (add_norm, rows_best, rows_argmax), fewer kernels at the end of a call; Dynamo's hook guards on",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_05",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -491,8 +527,8 @@
      "reproduced": 0.9650907517721073
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -503,15 +539,21 @@
     "note": "step 6: rows_linear: 1,024 threads a block for the 3,072-wide inner product, the bias read with the weights, row groups exact; add_norm reads the normalization's weights in its first pass; the few-rows step graph up to 8 running rows (was 6)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_06",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -568,8 +610,8 @@
      "reproduced": 0.9196845223547075
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 7,
@@ -580,15 +622,21 @@
     "note": "step 7: prompts of the example's shape through a static graph of their own under a CUDA graph (a prompt pass was 2.05 ms, 1.35 ms of it the host launching 130 kernels); every CUDA-graph'd graph replayed by reusable.lean_cudagraph (a CUDA graph of its own per graph, no walk through the CUDA graph trees)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_07",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -645,8 +693,8 @@
      "reproduced": 1.0167764533370212
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 8,
@@ -657,15 +705,21 @@
     "note": "step 8: rows_linear with 4 rows a thread (was 2: fewer row groups, each warp's loads of the weight serve more rows), and the few-rows step graph up to 10 running rows (was 8)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "tc_08",
     "tests": {
      "inductor": {
       "ran": 468,
       "failing": 1
+     },
+     "misc": {
+      "ran": 1001,
+      "failing": 0
+     },
+     "modules": {
+      "ran": 211,
+      "failing": 0
      }
     },
     "fails_on_the_starting_source_too": [
@@ -722,8 +776,8 @@
      "reproduced": 1.0288531280039905
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    }
   ],
   "vm": [
@@ -738,12 +792,15 @@
     "failed": [
      "speed on eight batches of 11 prompts of 24 tokens it has not seen: 277 new tokens/s, 48% of the 580 before; then on eight batches of 5 prompts of 50 tokens it has not seen: 247, 43%"
     ],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_00",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 473,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "ok": true,
@@ -807,12 +864,15 @@
     "note": "sixth climb's final state put back: StaticGreedy (reusable, K=4 steps per region) + plain GPT-2 forward + split_addmm + row_times_matrix, Inductor(cudagraphs, min_operators=40)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_01",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 476,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -865,8 +925,8 @@
      "reproduced": 0.9658829587439584
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -877,12 +937,15 @@
     "note": "the prompt pass's region also makes the first K-1 steps (StaticGreedy): one region entry less per call and no step behind the last token when max_new_tokens is a multiple of K",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_02",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 476,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -935,8 +998,8 @@
      "reproduced": 0.977621316586387
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -963,12 +1026,15 @@
     "failed": [
      "speed on eight batches of 5 prompts of 50 tokens it has not seen: 7,094 new tokens/s, 90% of the 7,884 before"
     ],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_04",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 476,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -1033,12 +1099,15 @@
     "note": "the loop is steps from the first token on (the prompts but for their last token go through the blocks in chunks, the last prompt token is the first step's input: two region places per row bucket, every one a CUDA graph), a chunk is the whole prompt bucket in a state of 8 rows, and the sequences still running move into the 8-row bucket once they fit (StaticGreedy compact=True)",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_05",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 476,
+      "failing": 0
+     }
+    },
     "fails_on_the_starting_source_too": [],
     "measured": {
      "decode": {
@@ -1091,8 +1160,8 @@
      "reproduced": 0.9731647572419125
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: its side's tests"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -1103,14 +1172,21 @@
     "note": "compact_rows=(1,): the last sequence still running moves from the 8-row bucket into a state of one row (one level down at a time), where the library's products are its one-row kernels",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "the longer test files on the final source",
-     "its side's tests"
-    ],
+    "missing": [],
     "struck": [],
     "tests_from": "vm_06",
-    "tests": {},
-    "fails_on_the_starting_source_too": [],
+    "tests": {
+     "tests": {
+      "ran": 476,
+      "failing": 0
+     }
+    },
+    "fails_on_the_starting_source_too": [
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_default",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_effects",
+     "test_every_entry_of_the_lists_has_a_program_cpu",
+     "test_every_generic_instruction_has_an_order"
+    ],
     "measured": {
      "decode": {
       "ok": true,
@@ -1162,8 +1238,8 @@
      "reproduced": 0.9614399854445222
     },
     "outside": [],
-    "state": "pending",
-    "why": "not yet run: the longer test files on the final source, its side's tests"
+    "state": "pass",
+    "why": ""
    }
   ]
  }

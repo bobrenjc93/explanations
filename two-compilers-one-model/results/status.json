@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-02 03:55 UTC",
+ "updated_utc": "2026-12-02 05:11 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "102, 19:31 UTC on 1 December",
  "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
@@ -14,7 +14,7 @@
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
   "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2.",
-  "7": "The seventh climb's first pair is finished; its GPU checks are done and its CPU tests end this morning. `torch.vm` leads the LLM step by 10%, `torch.compile` leads the decoding loop by 36%. No LLM state fails a check so far; on the decoding loop both stock start rows fail the speed check on sizes not seen (the hollow points where the lines begin) and both final states pass. Both sides' agents ran on Claude Fable 5.2; every gain after the first twenty minutes was a kernel or loop code written by hand."
+  "7": "The seventh climb's first pair is finished and every recorded state has been checked: `torch.vm` wins the LLM step by 10% (7,999 against 7,286 tokens/s), `torch.compile` wins the decoding loop by 36% (11,998 against 8,846 new tokens/s); every final state passes every check. The decoding loop's two stock start rows fail the speed check on sizes not seen (the hollow points where the lines begin). Both sides' agents ran on Claude Fable 5.2; every gain after the first twenty minutes was a kernel or loop code written by hand."
  },
  "log": [
   {
@@ -457,6 +457,13 @@
    "body": "The seventh climb's lesson: both agents spent their first minutes re-making what earlier agents had made, and every later gain was a kernel or loop code written by hand. Nothing written in a climb had been carried into the package. So the base now gets a library: passes with parameters, presets, a catalogue, a kernel kit and a one-call check of a tuned state, there from the first minute and refilled from both sides' work after every climb.\n\nMeasured side by side before any climb: the decoding loop's library form, one compiled step that computes only the sequences still running, gives 10,230 new tokens/s against 8,789 for the seventh's settings (`torch.compile` ended at 11,998; the library's two running-rows kernels come from its seventh-climb state). The LLM step's library passes match the seventh's hand-written state (995.7 against 995.4 us a step). The library is not committed yet.\n\nTry and prove went through its second review and its corrections are in (a candidate with a NaN is refused; an interrupt leaves nothing waiting). A kernel edit is tried, proved and timed in 9 to 11 s against 28 to 32 s for a new process, and in 2.9 s with a new pass that compiles a repeated layer once. The eighth climb restarts on the same two tasks, each side from its best earlier state installed before the clock starts. No push in this period: the assembled engine's gate is running and its memory work on reference cycles is in review.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-02 05:11",
+   "title": "Seventh climb, first pair: checked",
+   "body": "Every recorded state of the seventh climb's first pair has been through the checks. The numbers stand: LLM step `torch.vm` 7,999 against `torch.compile` 7,286 tokens/s; decoding loop `torch.compile` 11,998 against `torch.vm` 8,846 new tokens/s. Every final state of both sides passes every check.\n\nThree states fail and count for nothing, all on the speed check for sizes not seen on the decoding loop: both stock start rows (`torch.compile` 4% of its speed there, `torch.vm` 48%) and one intermediate `torch.vm` state (just under the 90% bound). On changes made after warm-up that the agents were not told of, `torch.vm` follows all ten on every state; `torch.compile`'s stock and earliest states miss a hook registered after warm-up, its later states follow all ten. Eager measured again: within 2%.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -495,13 +502,12 @@
   "Found on 1 December: the one call that is traced can keep alive what the program has already dropped until that call ends (a loop that makes and drops a batch per turn and takes `len` of a list of it: 5,824 MB where eager peaks at 623); on a GPU that can be an out-of-memory error."
  ],
  "next": [
-  "The library's commits and their checks; then the eighth climb's start rows on the LLM step and the decoding loop, each side from its best earlier state.",
-  "The seventh climb's checked table (its CPU tests end this morning).",
+  "The library's commits are assembled on one tree; its checks, then the eighth climb's start rows on the LLM step and the decoding loop, each side from its best earlier state.",
   "Next push: the assembled engine, once its whole gate is clean and the memory work on reference cycles is reviewed."
  ],
  "so_what": {
   "learned": [
-   "Seventh climb, first pair (GPU checks done; CPU tests end this morning): LLM step `torch.vm` 7,999 against `torch.compile` 7,286 tokens/s (+10%); decoding loop `torch.compile` 11,998 against `torch.vm` 8,846 new tokens/s (+36%). No LLM state fails a check so far; on the decoding loop both stock start rows fail the speed check on sizes not seen (the hollow points where the lines begin) and both final states pass.",
+   "Seventh climb, first pair, every recorded state checked: LLM step `torch.vm` 7,999 against `torch.compile` 7,286 tokens/s (+10%); decoding loop `torch.compile` 11,998 against `torch.vm` 8,846 new tokens/s (+36%). Every final state passes every check. Three states fail the speed check on sizes not seen and count for nothing: both stock start rows of the decoding loop (the hollow points) and one intermediate `torch.vm` state.",
    "Both agents spent their first 6 to 18 minutes re-making what earlier agents had made, and every later gain was a kernel or loop code written by hand. Nothing written in a climb had been carried into the package for the next one: the same tokens were spent twice.",
    "Carried into the package and measured side by side before any climb: the decoding loop as one compiled step that computes only the sequences still running gives 10,230 new tokens/s against 8,789 for the seventh's settings; the LLM step's library passes match the seventh's hand-written state (995.7 against 995.4 us a step).",
    "Try and prove, reviewed on the tuned LLM step: a kernel edit is tried, proved and timed in 9 to 11 s against 28 to 32 s for a new process, and in 2.9 s with a new pass that compiles a repeated layer once. On a region of 8 decoding steps that pass cuts the compile from 146 s to 4.4 s.",
