@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-02 20:26 UTC",
+ "updated_utc": "2026-12-02 21:45 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "103, 19:01 UTC on 2 December",
  "head_sha": "ac37845b8a09c1e8b4a8ddcb1fcec0912de3b3fc",
@@ -521,6 +521,13 @@
    "body": "Push 103 went out at 19:01 UTC. The suite that both sides are held to in the ninth climb is built: 215 small programs that change state between two calls; both unchanged compilers get all of them right, the other side's best LLM-step state of the eighth climb gets 42 wrong, every torch.vm state of that climb gets them right. Each side starts the ninth climb from its best state with only the pieces that fail the suite taken out.\n\nThe other agent's decoding-loop kernels, ported into the library, gave +3.9% and not the +13% they gave under torch.compile: two of the five were already cheaper on this side. What is left is not a kernel: this side runs 45.5 steps a call against 43.3 (the last prompt position is computed twice, and about one step a call runs with no row left). A library piece for that is in test.\n\nThe eighth climb's checks ended, but a memory guard had stopped four test shards and the harness counted them as run, which struck torch.vm's best LLM-step state for no failure of its own; those four are being run again.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-02 21:45",
+   "title": "The eighth climb is checked: LLM step 8,171 against 8,154, decoding loop 13,688 against 12,906",
+   "body": "The four test shards a memory guard had stopped ran to the end; every recorded state of the eighth climb is now checked. Best passing rows: LLM step torch.compile 8,171, torch.vm 8,154; decoding loop torch.compile 13,688, torch.vm 12,906 (its 12,592 fails the speed check on unseen prompts; its 12,889 is struck by a comparison of test shards that is the harness's own error, which does not move the best row).\n\nThese checks did not yet have the suite of small programs that change state between calls. With it, every torch.compile state of the LLM step from the middle of the seventh climb on fails. Its start state for the ninth climb is its best state with the failing pieces taken out: one stock guard option and its own changes to the compiler's guards. On a CPU copy that state spends 586 us of host time a call where its best state spent 51, so its start row is expected near 5,300 tokens/s; that is an estimate until it is measured.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -636,7 +643,7 @@
    [
     "Under one correctness bar for both sides (small programs that change state between calls; a wrong result strikes the state), `torch.vm` ends ahead on both tasks.",
     "The ninth climb's checked final rows, at equal agent tokens.",
-    "The suite exists: 215 programs. Both unchanged compilers: 215 right. `torch.compile`'s best LLM-step state: 42 wrong. All 13 `torch.vm` states of the eighth climb: right."
+    "The suite exists: 215 programs. Both unchanged compilers: 215 right. `torch.compile`'s best LLM-step state: 42 wrong. All 13 `torch.vm` states of the eighth climb: right. `torch.compile`'s LLM-step state without the pieces that fail: 586 us of host time a call against 51 on a CPU copy, so its start row is expected near 5,300 (estimate, to be measured)."
    ],
    [
     "A fresh process that reaches its first timed run sooner gives the `torch.vm` agent as many attempts as the other side.",
@@ -654,9 +661,5 @@
     "Task to be picked by 12:00 UTC on 3 December."
    ]
   ]
- },
- "verdicts_hold": [
-  "/home/dev/local/hill8/llm",
-  "/home/dev/local/hill8/generate"
- ]
+ }
 }

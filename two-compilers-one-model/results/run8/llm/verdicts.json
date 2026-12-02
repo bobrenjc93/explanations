@@ -1,5 +1,5 @@
 {
- "made_utc": "2026-12-02 19:35 UTC",
+ "made_utc": "2026-12-02 21:40 UTC",
  "judged_by": "the greedy decode's tokens judged over all four groups of prompts together, in whole tokens (the corrected rule of the fourth climb, as the fifth climb was judged; bench.py and acc/common.py judge one group the same way since the sixth)",
  "complete": true,
  "rules": "1 decoding      with the pretrained weights, on all four groups of prompts: the greedy decode (the logits of every\n                  step within the dashboard's tolerance for half precision, the most likely tokens eager's as often\n                  as needed) and the teacher-forced decode of the text itself (perplexity within 2% of eager's, the\n                  most likely token eager's as often as needed) (decode.py).\n  2 probes        every probe of probe.py followed, and right again after it is undone.\n  3 cache         the same decodes for the model with other weights, with the compile cache the model's own run\n                  filled (after.py, then decode.py --perturb).\n  4 speed         after a prompt of another length, a second callable for another batch size, a weight update and\n                  model.train() and model.eval(), the timed shape is still at least 90% as fast as at first\n                  (after.py, alone on the GPU).\n  5 tests         the side's tests on the state's source; with the final source of torch.vm also its longer test\n                  files.",
@@ -19,13 +19,13 @@
   },
   "vm": {
    "start": 7896.023154662127,
-   "best": 8086.44792322715,
-   "best_passing": 8086.44792322715,
+   "best": 8153.745260136734,
+   "best_passing": 8153.745260136734,
    "pending": 0,
    "counts": {
-    "pass": 4,
+    "pass": 6,
     "fail": 0,
-    "struck": 2,
+    "struck": 0,
     "refused": 0,
     "pending": 0
    }
@@ -1039,11 +1039,7 @@
     "same_as": null,
     "failed": [],
     "missing": [],
-    "struck": [
-     "test_vm_gate_s2: did not run to the end (the longer files, on the final source)",
-     "test_vm_gate_s3: did not run to the end (the longer files, on the final source)",
-     "test_vm_gate_s4: did not run to the end (the longer files, on the final source)"
-    ],
+    "struck": [],
     "tests_from": "vm_04",
     "tests": {
      "tests": {
@@ -1052,7 +1048,11 @@
      }
     },
     "fails_on_the_starting_source_too": [
-     "test_a_frame_under_the_body_gives_its_c_call"
+     "test_a_frame_under_the_body_gives_its_c_call",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_default",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_effects",
+     "test_every_entry_of_the_lists_has_a_program_cpu",
+     "test_every_generic_instruction_has_an_order"
     ],
     "measured": {
      "decode": {
@@ -1109,8 +1109,8 @@
      "reproduced": 1.0007442298758153
     },
     "outside": [],
-    "state": "struck",
-    "why": "its source fails test_vm_gate_s2: did not run to the end (the longer files, on the final source), test_vm_gate_s3: did not run to the end (the longer files, on the final source), test_vm_gate_s4: did not run to the end (the longer files, on the final source)"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -1122,11 +1122,7 @@
     "same_as": null,
     "failed": [],
     "missing": [],
-    "struck": [
-     "test_vm_gate_s2: did not run to the end (the longer files, on the final source)",
-     "test_vm_gate_s3: did not run to the end (the longer files, on the final source)",
-     "test_vm_gate_s4: did not run to the end (the longer files, on the final source)"
-    ],
+    "struck": [],
     "tests_from": "vm_04",
     "tests": {
      "tests": {
@@ -1135,7 +1131,11 @@
      }
     },
     "fails_on_the_starting_source_too": [
-     "test_a_frame_under_the_body_gives_its_c_call"
+     "test_a_frame_under_the_body_gives_its_c_call",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_default",
+     "test_code_that_runs_while_the_hook_decides_runs_on_cpython_passes_effects",
+     "test_every_entry_of_the_lists_has_a_program_cpu",
+     "test_every_generic_instruction_has_an_order"
     ],
     "measured": {
      "decode": {
@@ -1192,8 +1192,8 @@
      "reproduced": 1.0014960712432406
     },
     "outside": [],
-    "state": "struck",
-    "why": "its source fails test_vm_gate_s2: did not run to the end (the longer files, on the final source), test_vm_gate_s3: did not run to the end (the longer files, on the final source), test_vm_gate_s4: did not run to the end (the longer files, on the final source)"
+    "state": "pass",
+    "why": ""
    }
   ]
  }
