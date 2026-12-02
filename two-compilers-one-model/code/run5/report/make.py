@@ -476,7 +476,7 @@ def task_of(K, task):
                       else " [disturbed: the machine was over its CPU quota, the number is too low]" if p.get("disturbed") else "")
                      + (f" [{thrown} process{'es' if thrown != 1 else ''} thrown away and run again: the machine was over its CPU quota]" if thrown else ""))
             points.append({"minutes": 0.0 if before else max(0.0, (when - t["start"]) / 60), "tokens_m": total_m(tokens), "qps": p.get("qps"), "state": state, "why": why,
-                           "utc": str(p.get("utc") or ""), "before": before, "anchor": bool(before and p.get("qps")) and state == "fail" and K["n"] >= ANCHOR_FAILING_START_FROM, "note": clean(p.get("note"), 220) + aside, "label": clean(p.get("note"), 90) + aside,
+                           "utc": str(p.get("utc") or ""), "before": before, "anchor": bool(before and p.get("qps")) and state == "fail" and K["n"] >= ANCHOR_FAILING_START_FROM, "note": clean(p.get("note"), 220) + aside, "full": clean(p.get("note"), 700), "label": clean(p.get("note"), 90) + aside,
                            "extra": clean(extra, 300), "start": kind, "unsynced": unsynced, "spread": r.get("spread"), "spread_unsynced": r.get("spread_unsynced"),
                            "also": ("without the synchronization", fq(unsynced)) if unsynced else None})
         t["points"][side] = points
@@ -1118,6 +1118,18 @@ def simple_line(t, side, xkey):
     return out if out[-1][1] == best else out + [(out[-1][0], best)]
 
 
+def jumps_of(t, side):
+    """The measurements that raised a side's best, in time order: entry 0 is where the side started, the others
+    are the chart's numbered marks and the entries of the lists under the hypotheses."""
+    out, best = [], 0.0
+    for p in sorted((p for p in t["points"][side] if p["qps"] and p["state"] in COUNTS and p["minutes"] is not None), key=lambda p: p["minutes"]):
+        if p["qps"] > best:
+            out.append({"n": len(out), "id": f'opt-{t["task"]}-{side}-{len(out)}', "minutes": p["minutes"], "qps": p["qps"], "from": best or None,
+                        "text": p.get("full") or p["note"]})
+            best = p["qps"]
+    return out
+
+
 def simple_chart(t, xkey, xlab, w=470, h=230):
     """Two lines and nothing else: each compiler's best so far against XKEY, named at its end with its value."""
     lines = {side: simple_line(t, side, xkey) for side in NAME}
@@ -1165,6 +1177,13 @@ def simple_chart(t, xkey, xlab, w=470, h=230):
         ends[side] = (X(end[side]), Y(line[-1][1]), line[-1][1])
     for side in lines:  # a failing start row: a hollow mark where its side's line begins
         o += [shape_of(SHAPE[side], X(p[xkey]), Y(p["qps"]), 3.5, "var(--surface)", f"var({COLOR[side]})", 1.75) for p in t["points"][side] if anchors(p) and p[xkey] is not None]
+    if xkey == "minutes":  # a numbered mark at each jump: a link to the optimization behind it
+        for side in lines:
+            for j in jumps_of(t, side)[1:]:
+                x, y = X(j["minutes"]), Y(j["qps"])
+                o.append(f'<a href="#{j["id"]}"><title>{NAME[side]} {j["n"]}: {fq(j["from"])} to {fq(j["qps"])}. {esc(j["text"][:160])}</title>'
+                         f'<circle class="jump" cx="{x:.1f}" cy="{y:.1f}" r="7" stroke="var({COLOR[side]})"/>'
+                         f'<text class="jn" x="{x:.1f}" y="{y + 3.2:.1f}" text-anchor="middle">{j["n"]}</text></a>')
     order = list(ends)
     for side, y in zip(order, C._spread([ends[side][1] for side in order], gap=14)):
         o.append(f'<text class="val" x="{L + pw + 8}" y="{y + 4:.1f}" style="fill:var({COLOR[side]})">{NAME[side]} {fq(ends[side][2])}</text>')
@@ -1187,6 +1206,7 @@ def simple_section():
             cells.append(f'<div><h3>{esc(t["name"])}, {esc(t["unit"])}</h3>{chart}</div>')
     if cells:
         out.append('<div class="pair">' + "".join(cells) + "</div>")
+        out.append('<p class="cap">A numbered mark is a jump. Click it for <a href="#optimizations">the optimization behind it</a>.</p>')
     if any(anchors(p) for t in tasks for side in NAME for p in t["points"][side]):
         out.append(para("A hollow mark where a line begins is that side's starting state, which fails a check: it counts for nothing, and the line shows where the side began."))
     if K["root"] in HANDED_ROOTS:
@@ -1196,6 +1216,25 @@ def simple_section():
     return "".join(out)
 
 
+
+
+def optimizations_section():
+    """Under the hypotheses: per task of the latest climb and per compiler, the measurements that raised its best,
+    numbered as on the chart, each with the agent's description of the change. A mark on a chart links here."""
+    out = []
+    for t in [t for t in NEW if t["start"]]:
+        for side in NAME:
+            js = jumps_of(t, side)
+            if not js:
+                continue
+            lis = "".join(f'<li id="{j["id"]}"><b>Minute {j["minutes"]:.0f}: {fq(j["from"])} to {fq(j["qps"])} ({(j["qps"] / j["from"] - 1) * 100:+.1f}%).</b> {marked(j["text"])}</li>' for j in js[1:])
+            out.append(f'<h3 class="optside"><code>{NAME[side]}</code>: {esc(t["name"])}, {esc(t["unit"])}</h3>'
+                       f'<p id="{js[0]["id"]}" class="optstart">Start: {fq(js[0]["qps"])}. {marked(re.sub(r"^start: *", "", js[0]["text"]))}</p>'
+                       + (f'<ol class="opt">{lis}</ol>' if lis else para("No jump: no later measurement was above the start.")))
+    if not out:
+        return ""
+    return ('<h2 id="optimizations">The optimization behind each jump</h2>'
+            + para("Numbered as on the charts: a mark on a chart links to its entry. Each text is the agent's own description of the change it handed in.") + "".join(out))
 
 
 def hypotheses_section():
@@ -1941,7 +1980,7 @@ LEAD = lead()
 FOLDED = [about_section()] + [later_section(K, tasks) for K, tasks in reversed(CLIMBS[1:-1])] + [fourth_section(), third_section(), climbs_section(), before_section(),
                                                                                            method_section(), first_section()]
 DETAIL = latest_section().replace('<h2 id="latest">The latest hill climb: the ' + KNEW["word"] + "</h2>", '<h2 id="detail">The latest climb in detail</h2>', 1)
-body = (simple_section() + hypotheses_section() + '<h2 id="earlier">More</h2>' + "".join(fold(section) for section in [log_section(), state_section(), DETAIL] + FOLDED))
+body = (simple_section() + hypotheses_section() + optimizations_section() + '<h2 id="earlier">More</h2>' + "".join(fold(section) for section in [log_section(), state_section(), DETAIL] + FOLDED))
 TITLE = "One model, two compilers: the hill climb, updated every six hours"
 SUB = ("A living progress report on torch.vm, an experimental compiler for PyTorch programs: how fast an AI coding agent makes one model under torch.compile and under "
        f"torch.vm, as throughput against time, which hypotheses held, the next round's hypotheses, then the progress log and the state of the pull request. Updated {UPDATED}.")  # the page's description
@@ -1950,6 +1989,13 @@ nav = '<p class="nav">More: ' + " · ".join(f'<a href="{href}">{text}</a>' for h
 EXTRA = """
 .pair { display:flex; flex-wrap:wrap; gap:8px 18px; margin:.2em 0 1.2em; }
 .pair > div { flex:1 1 400px; max-width:480px; }
+svg circle.jump { fill:var(--surface); stroke-width:1.75; cursor:pointer; }
+svg a:hover circle.jump, svg a:focus circle.jump { stroke-width:3.5; }
+svg text.jn { font-size:9px; font-weight:700; fill:var(--ink); pointer-events:none; }
+ol.opt { margin:.2em 0 1.2em; padding-left:1.7em; }
+ol.opt li { margin:.45em 0; padding:.1em .3em; }
+ol.opt li:target, p.optstart:target { background:var(--grid); border-radius:4px; }
+h3.optside { margin-top:1.4em; }
 h3 { margin:1.2em 0 .2em; font-size:1em; }
 svg text.gut { paint-order:stroke; stroke:var(--surface); stroke-width:4px; stroke-linejoin:round; }
 blockquote.note { margin:1em 0; }

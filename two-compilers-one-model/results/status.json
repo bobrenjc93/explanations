@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-02 18:43 UTC",
+ "updated_utc": "2026-12-02 18:51 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "102, 19:31 UTC on 1 December",
  "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
@@ -498,6 +498,13 @@
    "utc": "2026-12-02 18:43",
    "title": "The report's new form: throughput against time, which hypotheses held, the next round's hypotheses",
    "body": "The top of this page is now one chart per task of the latest climb (throughput against minutes, two lines), then which hypotheses the climb held or did not, then the hypotheses of the next round with what each is judged by. The whole gate on the next push's tree has ended: 7,132 tests, two failures, both stale test expectations that two test-only changes restate; the push follows when five test classes have passed on the final build.",
+   "push": null,
+   "head": ""
+  },
+  {
+   "utc": "2026-12-02 18:51",
+   "title": "Each jump on the charts is numbered and links to the optimization behind it",
+   "body": "Every measurement that raised a compiler's best is a numbered mark on the chart; a click goes to its entry in a list per compiler under the hypotheses, with the minute, the numbers and the agent's own description of the change.",
    "push": null,
    "head": ""
   }
