@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-01 22:28 UTC",
+ "updated_utc": "2026-12-02 03:55 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "102, 19:31 UTC on 1 December",
  "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
@@ -14,7 +14,7 @@
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
   "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2.",
-  "7": "The seventh climb's first pair is finished and its recorded states are being checked: `torch.vm` leads the LLM step by 10%, `torch.compile` leads the decoding loop by 36% (rows not yet through the checks). Both sides restarted from the stock model with a skill file and a profile report; every gain after the first twenty minutes was a kernel or a loop the agent wrote by hand. Both sides' agents ran on Claude Fable 5.2."
+  "7": "The seventh climb's first pair is finished; its GPU checks are done and its CPU tests end this morning. `torch.vm` leads the LLM step by 10%, `torch.compile` leads the decoding loop by 36%. No LLM state fails a check so far; on the decoding loop both stock start rows fail the speed check on sizes not seen (the hollow points where the lines begin) and both final states pass. Both sides' agents ran on Claude Fable 5.2; every gain after the first twenty minutes was a kernel or loop code written by hand."
  },
  "log": [
   {
@@ -450,6 +450,13 @@
    "body": "The seventh climb's first pair is finished and is being checked. `torch.vm` leads the LLM step (7,999 against 7,286 tokens/s); `torch.compile` leads the decoding loop (11,998 against 8,846 new tokens/s). Both sides were back at their earlier level within 6 to 18 minutes, and after that no gain on either side came from the compiler's source, a cfg pass or a stock pass: the agents wrote kernels and loop code by hand.\n\nSo the engine's next work is to make that cheap and safe: a clock (time per region and per kernel inside the step), and one call that lowers a single region again with a candidate kernel while the program stays up, compares it with the region's recorded operators on the program's own calls, and times both. Both are built and go to review. The second pair on the old engine is cancelled; the eighth climb runs on the new one, starting with the decoding loop and a training step under FSDP2.\n\nPush 102 went out in this period (the checked kernel swaps corrected). The next push is assembled as one branch of 24 commits: the pending corrections, and the guide (`torch.vm.SKILL`) and the profile inside the package. A review found that the guide's example model had lines from another project's source under another licence; it was written anew before anything was published.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-02 03:55",
+   "title": "Six-hour update: a library in the base, measured before the next climb",
+   "body": "The seventh climb's lesson: both agents spent their first minutes re-making what earlier agents had made, and every later gain was a kernel or loop code written by hand. Nothing written in a climb had been carried into the package. So the base now gets a library: passes with parameters, presets, a catalogue, a kernel kit and a one-call check of a tuned state, there from the first minute and refilled from both sides' work after every climb.\n\nMeasured side by side before any climb: the decoding loop's library form, one compiled step that computes only the sequences still running, gives 10,230 new tokens/s against 8,789 for the seventh's settings (`torch.compile` ended at 11,998; the library's two running-rows kernels come from its seventh-climb state). The LLM step's library passes match the seventh's hand-written state (995.7 against 995.4 us a step). The library is not committed yet.\n\nTry and prove went through its second review and its corrections are in (a candidate with a NaN is refused; an interrupt leaves nothing waiting). A kernel edit is tried, proved and timed in 9 to 11 s against 28 to 32 s for a new process, and in 2.9 s with a new pass that compiles a repeated layer once. The eighth climb restarts on the same two tasks, each side from its best earlier state installed before the clock starts. No push in this period: the assembled engine's gate is running and its memory work on reference cycles is in review.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -488,38 +495,38 @@
   "Found on 1 December: the one call that is traced can keep alive what the program has already dropped until that call ends (a loop that makes and drops a batch per turn and takes `len` of a list of it: 5,824 MB where eager peaks at 623); on a GPU that can be an out-of-memory error."
  ],
  "next": [
-  "Checks and unannounced probes of the seventh climb's first pair.",
-  "Engine: a region measured, tried and proved in place (a clock, a trial call, kernel times in the profile); then the eighth climb on it, starting with the decoding loop and a training step under FSDP2.",
-  "Next push: the pending corrections, `torch.vm.SKILL` and the profile in the package."
+  "The library's commits and their checks; then the eighth climb's start rows on the LLM step and the decoding loop, each side from its best earlier state.",
+  "The seventh climb's checked table (its CPU tests end this morning).",
+  "Next push: the assembled engine, once its whole gate is clean and the memory work on reference cycles is reviewed."
  ],
  "so_what": {
   "learned": [
-   "Seventh climb, first pair (rows are being checked): LLM step `torch.vm` 7,999 against `torch.compile` 7,286 tokens/s (+10%; without a synchronization after every call 8,898 against 9,048); decoding loop `torch.compile` 11,998 against `torch.vm` 8,846 new tokens/s (+36%).",
-   "Both sides were back at their earlier level within 6 to 18 minutes. After that no gain on either side came from the compiler's source, a cfg pass or a stock pass: kernels and loop code the agents wrote by hand were all of `torch.vm`'s gains, 91% of `torch.compile`'s on the decoding loop and 64% on its LLM step.",
-   "The skill file and the profile report went to both sides and helped `torch.compile` more: over its earlier final it gained 47% on the decoding loop, `torch.vm` 12%.",
-   "On the decoding loop the winning move was to compute only the sequences that still run (219 of 752 row-steps). `torch.compile`'s agent did it inside its kernels; `torch.vm`'s did it with a compiled variant per row count and was stopped by their build time (up to 283 s of a 300 s limit).",
-   "Sixth climb, measured again: `torch.vm`'s LLM lead stands (11.6% to 12.4%); `torch.compile`'s yolov3 lead is 5% to 7%."
+   "Seventh climb, first pair (GPU checks done; CPU tests end this morning): LLM step `torch.vm` 7,999 against `torch.compile` 7,286 tokens/s (+10%); decoding loop `torch.compile` 11,998 against `torch.vm` 8,846 new tokens/s (+36%). No LLM state fails a check so far; on the decoding loop both stock start rows fail the speed check on sizes not seen (the hollow points where the lines begin) and both final states pass.",
+   "Both agents spent their first 6 to 18 minutes re-making what earlier agents had made, and every later gain was a kernel or loop code written by hand. Nothing written in a climb had been carried into the package for the next one: the same tokens were spent twice.",
+   "Carried into the package and measured side by side before any climb: the decoding loop as one compiled step that computes only the sequences still running gives 10,230 new tokens/s against 8,789 for the seventh's settings; the LLM step's library passes match the seventh's hand-written state (995.7 against 995.4 us a step).",
+   "Try and prove, reviewed on the tuned LLM step: a kernel edit is tried, proved and timed in 9 to 11 s against 28 to 32 s for a new process, and in 2.9 s with a new pass that compiles a repeated layer once. On a region of 8 decoding steps that pass cuts the compile from 146 s to 4.4 s.",
+   "Try and prove calls the seventh climb's own LLM kernels wrong on 1 of 8 recorded calls (error 4.7 times the stock operators'), though they pass the task's check: speed had been bought with an error nobody had priced."
   ],
   "fixes": [
    [
-    "A clock in the engine: time per region in its rows, time per kernel inside the step in the profile (first part built)",
-    "The profile's first line names the most expensive kernel, with no hand-written profiler script. A product kernel read 5.8 us inside the step's replay against 5.7 launched alone (measured)."
+    "A library in the package from the first minute: passes with parameters for the decode step and the decoding loop, presets, a catalogue, a kernel kit, a one-call check of a tuned state; refilled from both sides' work after every climb",
+    "`torch.vm`'s start row at or above where the seventh ended (7,999 and 8,846): the test of this plan. Side by side today 10,230 on the decoding loop (measured before the climb). Its two running-rows kernels come from the other side's seventh-climb state."
    ],
    [
-    "Try and prove: one call lowers one region again with a candidate kernel while the program stays up, compares it with the recorded operators on the program's own calls, and times both (built; review next)",
-    "A no-op candidate on the LLM step: right on 8 of 8 kept calls, kept, the next calls bit-equal (measured, CPU). Time saved against a 100 to 170 s rebuild on the GPU: not measured yet."
+    "Each side starts from its best earlier state, installed and checked before the clock starts",
+    "Each agent's first 6 to 18 minutes go to new work (counted from the seventh's logs). `torch.compile` starts from its seventh-climb final states, its own changes of the compiler's source included."
    ],
    [
-    "Specialise inside the kernel or by a variant a pass names; a loop driver in the library; a native entry",
-    "Most of the decoding loop's 36% gap is the running-rows kernels (estimate). `torch.vm`'s entry costs the host about 80 us of a 1,000 us step (measured by its agent)."
+    "Try and prove with its review's corrections, and the compile-a-layer-once pass, in the climb's engine",
+    "An attempt costs 3 to 11 s instead of 28 to 32 s (measured): about three times as many attempts an hour (estimate). A candidate with a NaN is refused under every judge (measured)."
    ],
    [
-    "Builds for measurements run on each side's own cores, with a 450 s limit, for both sides",
-    "`torch.vm`'s builds took up to 283 s of 300, `torch.compile`'s 82 to 92 s (measured): a third variant did not fit."
+    "Every library pass states its measured error against the stock operators",
+    "An agent sees which pass buys speed with error before using it (not yet measured in a climb)."
    ],
    [
-    "Next push: the pending corrections, `torch.vm.SKILL` and the profile inside the package",
-    "24 commits on one branch. On the package tree the four test files pass (102, 595, 1,006 and 3,353 tests); its example model is rewritten so that no line comes from another project's source (measured)."
+    "Next push: the assembled engine",
+    "Held until its whole gate is clean and the memory work on reference cycles is reviewed. The gate is running: 1 known timing-dependent failure so far."
    ]
   ]
  }

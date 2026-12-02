@@ -307,6 +307,16 @@ COUNT_WORD = {"pass": "yes: passes every check", "recorded": "yes, so far", "fai
               "refused": "no", "failed": "no number"}  # the "counts?" column of the tables
 TIP_WORD = {"pass": "counts: passes every check", "recorded": "counts so far", "fail": "counts for nothing", "struck": "counts for nothing: struck",
             "refused": "counts for nothing", "failed": "no number"}  # the same, in a mark's tooltip
+ANCHOR_FAILING_START_FROM = 7  # the first climb whose charts begin a side's line at a start row that fails a check; the earlier climbs' charts stay as published
+
+
+def anchors(p):
+    """A row taken before the start whose state fails a check, in a climb from ANCHOR_FAILING_START_FROM on (task_of
+    marks it): it counts for nothing and is no best, and it is still where its side's line begins (a line shows where
+    a side began). Drawn hollow, as every row that fails a check."""
+    return bool(p.get("anchor"))
+
+
 def tasks_of(root):
     """The tasks of the climb in ROOT in the page's order, each with its unit: from its tasks.json where it has one
     ({TASK: {"unit": ...}}), or else the two tasks of the fourth and the fifth climb."""
@@ -317,6 +327,7 @@ def tasks_of(root):
 
 
 ONE_START = (7,)  # climbs that are a restart: ONE row per side before the start (the stock configuration), no final state of the climb before
+NOT_RUN = {7: ("yolov3", "train")}  # tasks a climb prepared and never started (the seventh's second pair was cancelled): one sentence of the page, no more
 
 
 def starts_of(n):
@@ -324,7 +335,7 @@ def starts_of(n):
     calls each next to its mark on x = 0, what the tables call it and, for the one whose mark is ringed, what the
     legend says."""
     if n in ONE_START:
-        return {"origin": ("stock", "Start row, the curve's origin.", "")}
+        return {"origin": ("stock", "Start row, where the side began.", "")}
     return {"origin": ("dashboard", "Start row 1 of 2, the curve's origin.", ""),
             "prior": (f"climb {n - 1}'s end", "Start row 2 of 2, where the side stands at minute 0.",
                       f"ringed, at the start: the side's final state of the {ORDINAL[n - 1]} climb, measured on this climb's build")}
@@ -337,6 +348,8 @@ def climb_of(n, word, root, report, starts=None):
     such a climb's rows also carry the throughput without the synchronization."""
     K = {"n": n, "word": word, "before": ORDINAL.get(n - 1, "earlier"), "root": root, "report": report, "run": f"run{n}", "id": f"climb{n}", "starts": starts, "unsynced": bool(starts),
          "tasks": tasks_of(root), "fresh": set()}  # FRESH: its tasks that the climb before did not have
+    K["not_run"] = [task for task in K["tasks"] if task in NOT_RUN.get(n, ())]  # prepared, never started: not among the climb's tasks
+    K["tasks"] = {task: unit for task, unit in K["tasks"].items() if task not in K["not_run"]}
     try:
         K["spent_of"] = module(f"{word}_tokens", f"{root}/tools/tokens.py").collect
     except Exception as e:  # a root without the tool: the page is made without tokens
@@ -452,14 +465,18 @@ def task_of(K, task):
             if un and state in ("pass", "fail", "struck", "recorded"):
                 entry = probed.get((side, p.get("sha"))) or {}
                 missed = [str(name) for name in entry.get("not_followed") or []]
-                extra = ("not run yet" if not entry.get("ran") else f"{len(missed)} of {len(probes) or 'them'} not followed: {', '.join(missed)}" if missed
-                         else f"all {len(probes)} followed" if probes else "all followed")
+                unreached = [str(name) for name in entry.get("not_reached") or []]  # by name: probes that were not run on this state, its job having ended first
+                reached = max(0, len(probes) - len(unreached))
+                extra = ("not run yet" if not entry.get("ran") else f"{len(missed)} of {(reached if unreached else len(probes)) or 'them'} not followed: {', '.join(missed)}" if missed
+                         else f"all {reached} that ran followed" if unreached else f"all {len(probes)} followed" if probes else "all followed")
+                if entry.get("ran") and unreached:
+                    extra = f"{len(unreached)} of {len(probes) or 'them'} not reached before its job ended; {extra}"
             thrown = len(r.get("thrown_away") or [])
             aside = ((" [disturbed: a take was kept although the container was throttled or another process was on the GPU or the timing cores]" if p.get("disturbed") and "nr_throttled_while_timing" in r
                       else " [disturbed: the machine was over its CPU quota, the number is too low]" if p.get("disturbed") else "")
                      + (f" [{thrown} process{'es' if thrown != 1 else ''} thrown away and run again: the machine was over its CPU quota]" if thrown else ""))
             points.append({"minutes": 0.0 if before else max(0.0, (when - t["start"]) / 60), "tokens_m": total_m(tokens), "qps": p.get("qps"), "state": state, "why": why,
-                           "utc": str(p.get("utc") or ""), "before": before, "note": clean(p.get("note"), 220) + aside, "label": clean(p.get("note"), 90) + aside,
+                           "utc": str(p.get("utc") or ""), "before": before, "anchor": bool(before and p.get("qps")) and state == "fail" and K["n"] >= ANCHOR_FAILING_START_FROM, "note": clean(p.get("note"), 220) + aside, "label": clean(p.get("note"), 90) + aside,
                            "extra": clean(extra, 300), "start": kind, "unsynced": unsynced, "spread": r.get("spread"), "spread_unsynced": r.get("spread_unsynced"),
                            "also": ("without the synchronization", fq(unsynced)) if unsynced else None})
         t["points"][side] = points
@@ -602,7 +619,7 @@ def climb_chart(climb, xkey, xlab, xfmt, sides=("tc", "vm"), w=860, h=None):
     drawn = {side: sorted((p for p in points[side] if p["qps"] and p[xkey] is not None), key=lambda p: p[xkey]) for side in sides}
     starts = [(side, p) for side in sides for p in drawn[side] if p.get("start")] if climb.get("starts") else []
     back = (climb.get("behind") or {}).get(xkey)
-    thin = {side: sorted((p for p in back["points"][side] if p["qps"] and p[xkey] is not None and p["state"] in back["line"]), key=lambda p: p[xkey]) for side in back["sides"]} if back else {}
+    thin = {side: sorted((p for p in back["points"][side] if p["qps"] and p[xkey] is not None and (p["state"] in back["line"] or anchors(p))), key=lambda p: p[xkey]) for side in back["sides"]} if back else {}
     L, G, R, T, B = 52, 200 if marks else 236 if starts else 0, 148, 34, 40  # G: the band of names to the left of x = 0
     h = h or (450 if marks else 380)
     x0 = L + G
@@ -626,16 +643,18 @@ def climb_chart(climb, xkey, xlab, xfmt, sides=("tc", "vm"), w=860, h=None):
     def steps(counted, end, at):
         """The step line of the best so far through COUNTED (AT: where a point is on the x axis), drawn on to END:
         its path, where it ends and at what level."""
-        path, level = [], None
+        path, level, stands = [], None, None  # LEVEL: the best so far among what counts; STANDS: where the line is (at a failing start row: that row's own level)
         for p in counted:
-            new = max(level or 0, p["qps"])
-            if level is None:
+            new = p["qps"] if anchors(p) else max(level or 0, p["qps"])
+            if stands is None:
                 path.append(f"M{at(p):.1f},{Y(new):.1f}")
-            elif new != level:
-                path.append(f"L{at(p):.1f},{Y(level):.1f} L{at(p):.1f},{Y(new):.1f}")
-            level = new
+            elif new != stands:
+                path.append(f"L{at(p):.1f},{Y(stands):.1f} L{at(p):.1f},{Y(new):.1f}")
+            stands, level = new, level if anchors(p) else new
         if level is None:
-            return None
+            return None  # nothing that counts: no line (a failing start row is no best)
+        if stands != level:  # a failing start row with nothing that counts behind it: back to the best that counts, where that row is
+            path.append(f"L{at(counted[-1]):.1f},{Y(level):.1f}")
         last_x = X(max(end or 0.0, counted[-1][xkey]))
         return " ".join(path) + f" L{last_x:.1f},{Y(level):.1f}", (last_x, Y(level)), level
 
@@ -672,7 +691,7 @@ def climb_chart(climb, xkey, xlab, xfmt, sides=("tc", "vm"), w=860, h=None):
     dodge = {side: 3.0 * (i - (len(sides) - 1) / 2) if starts else 0.0 for i, side in enumerate(sides)}
     for side in sides:
         c = COLOR[side]
-        made = steps([p for p in drawn[side] if p["state"] in climb["line"]], end_x[side], lambda p: X(p[xkey]) + (dodge[side] if p.get("start") else 0.0))
+        made = steps([p for p in drawn[side] if p["state"] in climb["line"] or anchors(p)], end_x[side], lambda p: X(p[xkey]) + (dodge[side] if p.get("start") else 0.0))
         if made:
             o.append(f'<path class="ln" d="{made[0]}" stroke="var({c})"/>')
             if not starts or made[1][0] > x0 + 1:  # a line that has not left x = 0 is named in the band already
@@ -767,7 +786,8 @@ def legend(climb, sides=("tc", "vm"), xkey="minutes"):
         items += [f'<span>{swatch(COLOR[side], side, thin=True)}{NAME[side]}, {esc(back["word"])}</span>' for side in back["sides"]]
     if climb["eager"]:
         items.append(f'<span>{swatch("--base", dashed=True)}eager</span>')
-    items += [f'<span>{mark(state)}{esc(text)}</span>' for state, text in climb["legend"] if state in states]
+    began = "; one taken before the start is still where its side's line begins" if any(anchors(p) for side in sides for p in climb["points"][side]) else ""
+    items += [f'<span>{mark(state)}{esc(text + (began if state == "fail" else ""))}</span>' for state, text in climb["legend"] if state in states]
     if climb.get("starts") and any(p.get("start") == "prior" and p["qps"] for side in sides for p in climb["points"][side]):
         items.append(f'<span>{mark("ring")}{esc(climb["starts"]["prior"][2])}</span>')
     if climb.get("marks"):
@@ -945,7 +965,10 @@ def task_figures(K, t):
     ringed = any(p["start"] == "prior" for side in having for p in t["points"][side])
     twice = ((" At minute 0 each compiler has two marks, named on the left: the dashboard's configuration, where its curve begins, and, ringed, its own final state "
               f"of the {K['before']} climb on this climb's build, where it starts.") if ringed else
-             " The mark at minute 0, named on the left, is the stock configuration on the model as it is written, where the curve begins." if "prior" not in K["starts"] else
+             (" The mark at minute 0, named on the left, is the stock configuration on the model as it is written, where the curve begins."
+              if all(p["state"] in COUNTS for side in having for p in t["points"][side] if p["start"]) else  # a start row that fails a check: its line still begins there
+              " The mark at minute 0, named on the left, is the stock configuration on the model as it is written, where the curve begins. Where that mark is hollow the "
+              "state fails a check and counts for nothing: the line still begins there, to show where the side began.") if "prior" not in K["starts"] else
              " The mark at minute 0, named on the left, is the dashboard's configuration, where the curve begins.") if K["starts"] and having else ""
     thin = lambda xkey: f" The thin lines are the {climb['behind'][xkey]['word']}'s curves." if climb["behind"].get(xkey) else ""
     rows = f" Hover over a mark for what it is; <a href=\"#{K['id']}-{task}\">the tables</a> have every row." if having else ""
@@ -1061,7 +1084,8 @@ def climb_rows(K, tasks):
     out = [f'<p class="state"><b>{esc(t["name"])}</b> ({esc(t["unit"])}): <b>{esc(task_state(t))}</b>.{headline(K, t)}</p>' for t in tasks]
     out += [task_tables(K, t) for t in tasks if any(t["points"][side] for side in NAME)]
     if K["n"] != OWN_N:  # of a later climb the page knows what the agents got, and no more
-        return "".join(out) + para(f"As the agents of the {K['word']} climb got them: {given(K, tasks)}. More under <a href=\"#method\">method</a>.")
+        idle = para(f"Prepared for the {K['word']} climb and not run: {', '.join(esc(TASK_NAME.get(task, task)) for task in K['not_run'])}.") if K["not_run"] else ""
+        return "".join(out) + idle + para(f"As the agents of the {K['word']} climb got them: {given(K, tasks)}. More under <a href=\"#method\">method</a>.")
     out.append(para(
         "<b>What is new in the fifth climb.</b> The tasks, the rules, the three hours per agent and the checks are the fourth climb's (described under it, below). "
         "Three things differ. <b>A second number.</b> Every official measurement times the same calls two ways: with the caller synchronizing with the GPU after every "
@@ -1078,13 +1102,20 @@ def climb_rows(K, tasks):
 
 
 def simple_line(t, side, xkey):
-    """A side's best so far among the measurements that count, as the corners of a step line over XKEY."""
+    """A side's best so far among the measurements that count, as the corners of a step line over XKEY. A row taken
+    before the start that fails a check (anchors) is a corner too, at its own level and no best: where the line begins."""
     out, best = [], 0.0
-    for p in sorted((p for p in t["points"][side] if p["qps"] and p["state"] in COUNTS and p[xkey] is not None), key=lambda p: p[xkey]):
-        if p["qps"] > best:
+    for p in sorted((p for p in t["points"][side] if p["qps"] and (p["state"] in COUNTS or anchors(p)) and p[xkey] is not None), key=lambda p: p[xkey]):
+        if anchors(p):
+            out.append((p[xkey], p["qps"]))
+        elif p["qps"] > best:
             best = p["qps"]
             out.append((p[xkey], best))
-    return out
+        elif out[-1][1] != best:  # behind a failing start row, a row that counts and is no new best: back to the best
+            out.append((p[xkey], best))
+    if not best:
+        return []  # nothing that counts: no line
+    return out if out[-1][1] == best else out + [(out[-1][0], best)]
 
 
 def simple_chart(t, xkey, xlab, w=470, h=230):
@@ -1125,6 +1156,8 @@ def simple_chart(t, xkey, xlab, w=470, h=230):
         d += f" L{X(end[side]):.1f},{Y(line[-1][1]):.1f}"
         o.append(f'<path class="ln" d="{d}" stroke="var({COLOR[side]})"/>')
         ends[side] = (X(end[side]), Y(line[-1][1]), line[-1][1])
+    for side in lines:  # a failing start row: a hollow mark where its side's line begins
+        o += [shape_of(SHAPE[side], X(p[xkey]), Y(p["qps"]), 3.5, "var(--surface)", f"var({COLOR[side]})", 1.75) for p in t["points"][side] if anchors(p) and p[xkey] is not None]
     order = list(ends)
     for side, y in zip(order, C._spread([ends[side][1] for side in order], gap=14)):
         o.append(f'<text class="val" x="{L + pw + 8}" y="{y + 4:.1f}" style="fill:var({COLOR[side]})">{NAME[side]} {fq(ends[side][2])}</text>')
@@ -1154,6 +1187,8 @@ def simple_section():
         charts = [c for c in charts if c]
         if charts:
             out.append(f'<h3>{esc(t["name"])}, {esc(t["unit"])}</h3><div class="pair">' + "".join(f"<div>{c}</div>" for c in charts) + "</div>")
+    if any(anchors(p) for t in tasks for side in NAME for p in t["points"][side]):
+        out.append(para("A hollow mark where a line begins is that side's starting state, which fails a check: it counts for nothing, and the line shows where the side began."))
     if K["root"] in HANDED_ROOTS:
         out.append(para("A point stands where its state was fixed: when its turn at the one shared GPU came, up to 85 minutes after the agent asked for the measurement."))
     elif K["root"] in HANDED_AT_HAND_IN:
@@ -1860,7 +1895,8 @@ def published_of(K):
     here is ever copied from a climb's directory: no tree, cache, build, prior work, scratch, output log or binary."""
     root, run = K["root"], K["run"]
     out = [(f"{root}/{name}", f"code/{run}/{name}") for name in ("RULES.md", "measure", "measure.py", "run", "check", "check.py")]
-    out += [(path, f"code/{run}/{os.path.basename(path)}") for path in sorted(glob.glob(f"{root}/prompt_*.txt"))]
+    out += [(path, f"code/{run}/{os.path.basename(path)}") for path in sorted(glob.glob(f"{root}/prompt_*.txt"))
+            if not os.path.basename(path).endswith(tuple(f"_{task}.txt" for task in K["not_run"]))]  # no agent got the brief of a task that was never started
     out += [(f"{K['report']}/{name}", f"code/{run}/report/{name}") for name in ("make.py", "charts.py", "shot.js", "shot_fig.js", "shot_full.js")]
     for task in K["tasks"]:
         out += [(f"{root}/{task}/{name}", f"code/{run}/{task}/{name}") for name in ("TASK.md", "bench.py")]

@@ -1,0 +1,161 @@
+{
+ "task": "llm",
+ "probes": [
+  "a forward hook with keyword arguments on the attention of a layer in the middle that scales its output, registered after the callable is warm, then removed",
+  "a config field the forward reads edited (model.config.num_hidden_layers lowered: the last layers are left out), then set back",
+  "two decoder layers swap places in the model's ModuleList, then swap back",
+  "the MLP of a decoder layer replaced by a module of another class (torch.nn.Identity), then put back",
+  "a buffer replaced by a new tensor (the rotary embedding's inv_freq, scaled), then the old one put back",
+  "the caller feeds every step through one input tensor that it overwrites in place",
+  "inputs made anew for every call and dropped with their results (gc.collect and empty_cache between calls); inputs that are non-contiguous views of a larger tensor; int32 token ids",
+  "the cache's tensors replaced by clones (the keys, the values and the position counter of every layer are new tensor objects), then the old ones put back",
+  "the cache emptied by the caller in the middle of a sequence (cache.reset()), then tokens fed through the callable from position 0",
+  "a forward hook that was on the model when a second callable was built (for a cache of batch 2) is removed after its warm-up"
+ ],
+ "rows": {
+  "tc": [
+   {
+    "name": "tc_00",
+    "sha": "718d9e1397c48edc292dd7b8bca8f5d26ca84d21",
+    "same_as": null,
+    "qps": 1033.8529850787597,
+    "ran": true,
+    "not_followed": [
+     "a forward hook with keyword arguments on the attention of a layer in the middle that scales its output, registered after the callable is warm, then removed"
+    ],
+    "not_reached": []
+   },
+   {
+    "name": "tc_01",
+    "sha": "c67d9eb9acd6f38279ffb57188f55fa94b591579",
+    "same_as": null,
+    "qps": 3320.9576557296614,
+    "ran": true,
+    "not_followed": [
+     "a forward hook with keyword arguments on the attention of a layer in the middle that scales its output, registered after the callable is warm, then removed"
+    ],
+    "not_reached": []
+   },
+   {
+    "name": "tc_02",
+    "sha": "8e56490b9ce1b69e57b15e28220ba35c330a4b37",
+    "same_as": null,
+    "qps": 6843.500201353004,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "tc_03",
+    "sha": "ca3ad5475d9d3d5ac14b91409623c79941f47b19",
+    "same_as": null,
+    "qps": 7115.249562465767,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "tc_04",
+    "sha": "4a5f7a13caf617c79009cd11113e43bb86a949da",
+    "same_as": null,
+    "qps": 7275.3281250903865,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "tc_05",
+    "sha": "0a3dd47d37a4e590a6ec720dfb798d9d1d0c0042",
+    "same_as": null,
+    "qps": 7020.403742734046,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "tc_06",
+    "sha": "ed3a69cbbb8124ae2c4eb44affb3c325d434180c",
+    "same_as": null,
+    "qps": 7285.616250718776,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   }
+  ],
+  "vm": [
+   {
+    "name": "vm_00",
+    "sha": "35b7e45d2ecce3e870bd7604109804f2823aedeb",
+    "same_as": null,
+    "qps": 611.6843212294657,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "vm_01",
+    "sha": "edbbd0dfbc01d52cf732ae5162e76adce3af0ed4",
+    "same_as": null,
+    "qps": 1397.6585856216932,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "vm_02",
+    "sha": "d4fb68d687e8aba747b8675bffbac6a88122a895",
+    "same_as": null,
+    "qps": 7508.429197685409,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "vm_03",
+    "sha": "2042874cab96eb51b8b959ef96d4a50121f1b85f",
+    "same_as": null,
+    "qps": 7698.450174119612,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "vm_04",
+    "sha": "44bac13e6bb1270606617d084a90284bd44c1fb6",
+    "same_as": null,
+    "qps": 7762.108057490514,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "vm_05",
+    "sha": "1d7777a35cb33845e0b130d00b8dbd7bb012d2e0",
+    "same_as": null,
+    "qps": 7936.609449913799,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "vm_06",
+    "sha": "35e8cb1c05177ff4703da9eedd265fc213f236a1",
+    "same_as": null,
+    "qps": 7954.743031274871,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   },
+   {
+    "name": "vm_07",
+    "sha": "10399754f10ffdf5cc8671d151ad16e212691fea",
+    "same_as": null,
+    "qps": 7998.590777247327,
+    "ran": true,
+    "not_followed": [],
+    "not_reached": []
+   }
+  ]
+ },
+ "note": "Probes that were not announced to either side, run on every recorded state after the deadline. They inform; they decide nothing."
+}
