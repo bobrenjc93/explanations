@@ -1132,15 +1132,22 @@ def simple_chart(t, xkey, xlab, w=470, h=230):
         xstep = nice_step(far, target=4)
         xmax = math.ceil(far / xstep) * xstep
     top = max(y for line in lines.values() for _, y in line)
-    ystep = nice_step(top * 1.05, target=4)
-    ymax = math.ceil(top * 1.05 / ystep) * ystep
+    low = min(y for line in lines.values() for _, y in line)
+    # the axis spans the climb, not zero to the top: a three-hour climb moves a line by a few percent
+    ystep = nice_step(max((top - low) * 1.3, top * 0.02), target=4)
+    ymin = math.floor(low / ystep) * ystep
+    if low - ymin < 0.15 * ystep:
+        ymin = max(0.0, ymin - ystep)
+    ymax = math.ceil(top / ystep) * ystep
+    if ymax - top < 0.1 * ystep:
+        ymax += ystep
     L, R, T, B = 50, 160, 10, 34
     pw, ph = w - L - R, h - T - B
     X = lambda v: L + pw * min(v, xmax) / xmax
-    Y = lambda v: T + ph * (1 - v / ymax)
+    Y = lambda v: T + ph * (1 - (v - ymin) / (ymax - ymin))
     o = []
-    v = 0.0
-    while v <= ymax * 1.0001:
+    v = ymin
+    while v <= ymax + ystep * 0.0001:
         o.append(f'<line class="grid" x1="{L}" x2="{L + pw}" y1="{Y(v):.1f}" y2="{Y(v):.1f}"/><text x="{L - 6}" y="{Y(v) + 4:.1f}" text-anchor="end">{v:,.0f}</text>')
         v += ystep
     v = 0.0
@@ -1165,28 +1172,21 @@ def simple_chart(t, xkey, xlab, w=470, h=230):
 
 
 def simple_section():
-    """The top of the page: where the latest climb stands in one line, one small table, and per task two charts
-    with two lines each."""
+    """The top of the page: where the latest climb stands in one line, and per task one chart, throughput against
+    time, with two lines."""
     K, tasks = KNEW, [t for t in NEW if t["start"]]
     out = ['<h2 id="latest">Latest hill climb</h2>']
     if not tasks:
         return out[0] + para("Not started yet.")
     state = task_state(tasks[0])
     out.append(para(f"The {K['word']} climb: {esc(state)}. Throughput (higher is better) is each compiler's best measurement that counts."))
-    rows = []
+    cells = []
     for t in tasks:
-        best = {side: max((p["qps"] for p in t["points"][side] if p["qps"] and p["state"] in COUNTS), default=None) for side in NAME}
-        lead_side = max((side for side in NAME if best[side]), key=lambda side: best[side], default=None)
-        cells = [f"{esc(t['name'])}, {esc(t['unit'])}"] + [(f"<b>{fq(best[side])}</b>" if side == lead_side else fq(best[side])) if best[side] else "" for side in NAME]
-        cells.append(fq(t["eager"]) if t["eager"] else "")
-        rows.append("<tr>" + "".join(f'<td{" class=num" if i else ""}>{c}</td>' for i, c in enumerate(cells)) + "</tr>")
-    head = "".join(f'<th{" class=num" if i else ""}>{c}</th>' for i, c in enumerate(["", *(f"<code>{NAME[side]}</code>" for side in NAME), "eager"]))
-    out.append(f'<div class="scroll"><table class="result"><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
-    for t in tasks:
-        charts = [simple_chart(t, "minutes", "minutes"), simple_chart(t, "tokens_m", "tokens spent, millions")]
-        charts = [c for c in charts if c]
-        if charts:
-            out.append(f'<h3>{esc(t["name"])}, {esc(t["unit"])}</h3><div class="pair">' + "".join(f"<div>{c}</div>" for c in charts) + "</div>")
+        chart = simple_chart(t, "minutes", "minutes")
+        if chart:
+            cells.append(f'<div><h3>{esc(t["name"])}, {esc(t["unit"])}</h3>{chart}</div>')
+    if cells:
+        out.append('<div class="pair">' + "".join(cells) + "</div>")
     if any(anchors(p) for t in tasks for side in NAME for p in t["points"][side]):
         out.append(para("A hollow mark where a line begins is that side's starting state, which fails a check: it counts for nothing, and the line shows where the side began."))
     if K["root"] in HANDED_ROOTS:
@@ -1196,6 +1196,24 @@ def simple_section():
     return "".join(out)
 
 
+
+
+def hypotheses_section():
+    """Under the charts: which hypotheses the latest climb held or did not (the status file's "hypotheses":
+    "validated" rows [hypothesis, verdict, evidence]), and the next round's ("next" rows [hypothesis, judged by])."""
+    hy = status.get("hypotheses")
+    if not isinstance(hy, dict) or not (hy.get("validated") or hy.get("next")):
+        return ""
+    out = []
+    if hy.get("validated"):
+        rows = "".join(f"<tr><td>{marked(str(h))}</td><td><b>{esc(str(v))}</b></td><td>{marked(str(e))}</td></tr>" for h, v, e in hy["validated"])
+        out.append('<h2 id="hypotheses">Hypothesis validation</h2><div class="scroll"><table class="result"><thead><tr><th>Hypothesis</th><th>Verdict</th><th>Evidence</th></tr></thead>'
+                   f"<tbody>{rows}</tbody></table></div>")
+    if hy.get("next"):
+        rows = "".join(f"<tr><td>{marked(str(h))}</td><td>{marked(str(j))}</td></tr>" for h, j in hy["next"])
+        out.append('<h2 id="next">Next round of hypotheses</h2><div class="scroll"><table class="result"><thead><tr><th>Hypothesis</th><th>Judged by</th></tr></thead>'
+                   f"<tbody>{rows}</tbody></table></div>")
+    return "".join(out)
 
 
 def so_what_section():
@@ -1923,10 +1941,10 @@ LEAD = lead()
 FOLDED = [about_section()] + [later_section(K, tasks) for K, tasks in reversed(CLIMBS[1:-1])] + [fourth_section(), third_section(), climbs_section(), before_section(),
                                                                                            method_section(), first_section()]
 DETAIL = latest_section().replace('<h2 id="latest">The latest hill climb: the ' + KNEW["word"] + "</h2>", '<h2 id="detail">The latest climb in detail</h2>', 1)
-body = (simple_section() + so_what_section() + '<h2 id="earlier">More</h2>' + "".join(fold(section) for section in [log_section(), state_section(), DETAIL] + FOLDED))
+body = (simple_section() + hypotheses_section() + '<h2 id="earlier">More</h2>' + "".join(fold(section) for section in [log_section(), state_section(), DETAIL] + FOLDED))
 TITLE = "One model, two compilers: the hill climb, updated every six hours"
 SUB = ("A living progress report on torch.vm, an experimental compiler for PyTorch programs: how fast an AI coding agent makes one model under torch.compile and under "
-       f"torch.vm, as throughput against the tokens and time it spent, then the progress log, newest first, and the state of the pull request. Updated {UPDATED}.")  # the page's description
+       f"torch.vm, as throughput against time, which hypotheses held, the next round's hypotheses, then the progress log and the state of the pull request. Updated {UPDATED}.")  # the page's description
 NAV = [("#log", "progress log"), ("#state", "current state"), ("#detail", "the latest climb in detail"), ("#open-all", "open every section")]
 nav = '<p class="nav">More: ' + " · ".join(f'<a href="{href}">{text}</a>' for href, text in NAV) + "</p>"
 EXTRA = """

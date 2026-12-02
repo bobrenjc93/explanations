@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-02 15:24 UTC",
+ "updated_utc": "2026-12-02 18:43 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "102, 19:31 UTC on 1 December",
  "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
@@ -493,6 +493,13 @@
    "body": "No push in this period, and the reason is worth saying. The tree that was to be published (the eighth climb's engine with the memory work) passed its tests and an independent review of 2,606 runs found no wrong value. Then the text of the push was written with a rule: every statement is run as a program on the tree. That found a crash: any instruction that enters a Python frame and raises in the first statements of the first compiled call. The engine the climb ran on had it; the published tree has three programs of the same kind. It is corrected (67 lines, 67 tests), and so is a region that was lost for good after a re-plan.\n\nThe same review refused the memory work for cost in three program shapes, all from its analysis of reference cycles. That analysis is taken out again: what stays is the simple rule (an object only the trace's records hold is let go), and a cycle made inside one traced call is let go when the call ends, as a stated limit.\n\nThe independent reviews of both sides' LLM-step changes are in the entry below this one. The eighth climb's timed checks are done; its CPU tests are running.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-02 18:43",
+   "title": "The report's new form: throughput against time, which hypotheses held, the next round's hypotheses",
+   "body": "The top of this page is now one chart per task of the latest climb (throughput against minutes, two lines), then which hypotheses the climb held or did not, then the hypotheses of the next round with what each is judged by. The whole gate on the next push's tree has ended: 7,132 tests, two failures, both stale test expectations that two test-only changes restate; the push follows when five test classes have passed on the final build.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -563,6 +570,62 @@
    [
     "Library pieces for the second pair (yolov3: convolution kernels; a training step: the FSDP2 rewrite)",
     "Start rows at the sixth climb's ends on both (estimate; not built yet)."
+   ]
+  ]
+ },
+ "hypotheses": {
+  "validated": [
+   [
+    "A library of ready passes, kernels and recipes in the base puts `torch.vm`'s first measurement at or above where its last climb ended, with no agent tokens spent.",
+    "TRUE",
+    "Decoding loop: 11,872 at the start against 8,846 at the end of the seventh climb (+34%). LLM step: 7,896 against 7,999 (1.3% short)."
+   ],
+   [
+    "With that library `torch.vm` climbs faster and ends ahead.",
+    "FALSE",
+    "Ends: LLM step 8,154 against 8,171; decoding loop 12,906 against 13,688. Gains during the climb: +3.3% and +8.7% against +12.2% and +14.0%."
+   ],
+   [
+    "Trying and proving a change in place gives the `torch.vm` agent more attempts in three hours.",
+    "FALSE",
+    "Timed measurements: 18 against 19 (LLM step), 28 against 37 (decoding loop). Its check jobs cost 154 / 88 / 112 s of GPU against 48 / 40 / 67 s."
+   ],
+   [
+    "Host time per call is where `torch.vm` leads.",
+    "FALSE",
+    "Its entry checks cost 56 us a call; the other agent cut `torch.compile`'s guards from 114 to 40 us (cuts that give wrong results in 21 small programs)."
+   ],
+   [
+    "Both compilers end on the same kernels; what decides a climb is host time and the kernels an agent writes.",
+    "TRUE",
+    "LLM step: throughput without waiting for the device stayed flat on both sides (9,040 to 9,084 and 8,909 to 9,008). Decoding loop: five kernel changes by the other agent were worth +13%."
+   ],
+   [
+    "The climb's checks catch a speed-up that breaks correctness.",
+    "FALSE",
+    "`torch.compile`'s best LLM-step state is wrong in 21 small programs that the unchanged compiler gets right; `torch.vm`'s had one hole, closed since. No check exercised either."
+   ]
+  ],
+  "next": [
+   [
+    "With both agents' eighth-climb work in the library, `torch.vm` starts the ninth climb where the eighth ended for both sides.",
+    "Start rows at or above 8,154 (LLM step) and 13,688 (decoding loop), measured before the climb."
+   ],
+   [
+    "Under one correctness bar for both sides (small programs that change state between calls; a wrong result strikes the state), `torch.vm` ends ahead on both tasks.",
+    "The ninth climb's checked final rows, at equal agent tokens."
+   ],
+   [
+    "A fresh process that reaches its first timed run sooner gives the `torch.vm` agent as many attempts as the other side.",
+    "Check jobs at or below 48 / 40 / 67 s of GPU; timed measurements per hour in the ninth climb."
+   ],
+   [
+    "Entry checks by notification instead of by reading are worth +4% to +5% on the LLM step.",
+    "A paired measurement before and after, on the LLM step."
+   ],
+   [
+    "On a task the library has not seen, `torch.vm` with its tools is still ahead.",
+    "The tenth climb's checked final rows on that task, at equal agent tokens."
    ]
   ]
  }
