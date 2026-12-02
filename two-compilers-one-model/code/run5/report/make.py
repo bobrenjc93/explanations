@@ -1200,7 +1200,8 @@ def simple_section():
     if not tasks:
         return out[0] + para("Not started yet.")
     state = task_state(tasks[0])
-    out.append(para(f"The {K['word']} climb: {esc(state)}. Throughput (higher is better) is each compiler's best measurement that counts."))
+    carried = " Each line starts from that side's best state of the earlier climbs (the work of earlier agents), not from the model as written." if "prior" in (K["starts"] or []) else ""
+    out.append(para(f"The {K['word']} climb: {esc(state)}. Throughput (higher is better) is each compiler's best measurement that counts.{carried}"))
     cells = []
     for t in tasks:
         chart = simple_chart(t, "minutes", "minutes")
