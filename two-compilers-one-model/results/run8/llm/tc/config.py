@@ -42,7 +42,7 @@ step.
   into the launch of a small product that comes after every reader of the position (28 launches fewer).
 """
 import torch
-from reusable import lean_cudagraph, rearm, small_batch
+from reusable import huge_pages, lean_cudagraph, rearm, small_batch
 
 
 def build(model, example_inputs, cache):
@@ -52,6 +52,19 @@ def build(model, example_inputs, cache):
     # Hooks registered on a module after the step was compiled are followed (off by default in Dynamo; under a
     # module the dict-tag check skips these guards with the rest).
     torch._dynamo.config.skip_nnmodule_hook_guards = False
+    # The metadata of the tensors declared below (dtype, device, shape, requires_grad, dispatch keys) is checked
+    # by one guard for all of them, in one compiled loop over the tensors, instead of tensor by tensor under every
+    # decoder layer on every call (a setting of this tree's torch/_dynamo: guards.py).
+    torch._dynamo.config.bulk_guard_static_address_tensors = True
+    # Plain objects and modules are guarded as nn.Modules are (another setting of this tree's guards.py): an
+    # attribute that the generic lookup reads from the instance dict (or, for a constant, from a class's dict) is
+    # guarded there, and the dict-tag check skips everything below such an object while its dicts are unwritten:
+    # here the 28 layers of the static cache and the library modules whose functions the step calls.
+    torch._dynamo.config.guard_plain_objects_using_dict_tags = True
+    # Two sources that are one object (the configuration every attention module holds is the model's) are guarded
+    # by that object's identity on both sides: two leaf guards under the dict tags instead of a Python function
+    # that walks to both on every call. (A model whose shared configuration object is replaced compiles again.)
+    torch._dynamo.config.guard_object_aliasing_by_identity = True
 
     for p in model.parameters():
         torch._dynamo.mark_static_address(p, guard=True)
@@ -84,14 +97,25 @@ def build(model, example_inputs, cache):
     torch._dynamo.config.automatic_dynamic_shapes = False
     compiled = torch.compile(step, options=options)
     compiled_general = torch.compile(rearm.own_code(general), dynamic=False, options=options)
-    watch = rearm.Watch(step.__code__)
+    # (a quarter of the roots: the model's modules are fewer than half of them now that the cache's layers and
+    # the library's modules are roots too, and model.train() loses the modules' at once)
+    watch = rearm.Watch(step.__code__, share=4)
+    # Behind the 16th call (the step is compiled and recorded by then) the process's heap is put into transparent
+    # huge pages, once (reusable.huge_pages: madvise). Before the graph is launched, the guards and the check of
+    # the static inputs' addresses read a few thousand small objects scattered over the heap (modules, dicts, 396
+    # tensors); with 4 KB pages much of that time is misses of the address translation cache. Nothing computed
+    # depends on it.
+    pages = huge_pages.Once(after=16)
+
+    shape, dtype, device = held.shape, held.dtype, held.device
 
     def fn(input_ids):
-        if input_ids.shape != held.shape or input_ids.dtype != held.dtype or input_ids.device != held.device:
+        if input_ids.shape != shape or input_ids.dtype != dtype or input_ids.device != device:
             return compiled_general(input_ids).clone()
         held.copy_(input_ids)
         out = compiled().clone()
         watch.after_call()
+        pages.after_call()
         return out
 
     return fn

@@ -1,14 +1,17 @@
 """What is timed for the torch.vm side: build(model, example_inputs, cache) returns the callable of one decode
-step. START STATE: the recipe for a decode step over a static cache that ships in the package's library,
-`torch.vm.library.decode_step`, every knob at its default: the model's plain forward (`decode_step.plain`: the
-same submodules in the same order, every weight read from the model on every call) under the recipe's pass list
-(`decode_step.passes(model)`: an attention step over the cache, the products of a few rows, a layer's products
-with their norms, the counters in one launch, and one CUDA graph bound to the weights and the cache).
-`python -m torch.vm library decode_step.passes` prints every knob with what it measured and what it costs in
-error against the stock operators; `decode_step.KNOBS` names the pass each keyword goes to."""
+step: the recipe for a decode step over a static cache that ships in the package's library,
+`torch.vm.library.decode_step` (the model's plain forward under the recipe's pass list), with two knobs off their
+defaults:
+- `alone_up_to=262144`: the head (one product of 151,936 output features) goes through the library's
+  tensor-core kernel for a few rows instead of cuBLAS;
+- `config={"realize_opcount_threshold": 6}` (a patch of torch._inductor.config while the region is compiled):
+  a pointwise expression of more than 6 operators that several nodes read is computed once. The rotary tables
+  (cos and sin of position times frequency) are read by every layer's attention launch; at Inductor's default
+  (30 operators) they are computed again for each of the 28 layers, in 6 launches a step."""
 import torch
 from torch.vm.library import decode_step
 
 
 def build(model, example_inputs, cache):
-    return torch.vm(decode_step.plain(model, cache), passes=decode_step.passes(model))
+    passes = decode_step.passes(model, alone_up_to=262144, config={"realize_opcount_threshold": 6})
+    return torch.vm(decode_step.plain(model, cache), passes=passes)

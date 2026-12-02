@@ -34,6 +34,19 @@ each weight read from memory: 23.5 us with one row running, 30 with four; cuBLAS
 vocabulary's product and the argmax behind it into rows_linear_argmax, which computes the running rows only and
 stores no logits (57 to 71 us with one to six rows running; cuBLAS and the argmax 95). In situ a threshold of 8
 gave 11,270 new tokens/s where 6 gave 11,007.
+
+Eighth climb: add_norm and rows_linear have variants that read four elements a load where the memory is 16-byte
+aligned (add_norm4: a quarter of the warps; rows_linear4: a thread has four columns and requests its weights once,
+for every group of running rows), chosen by the operators themselves; a step's bookkeeping (the chosen tokens
+into the loop's state, which rows run on, the count) is one operator, reusable::record_step (GreedyLoop(record=True)),
+instead of six small Triton kernels; attention_step requests what it reads of the cache before its first barrier;
+and since rows_linear4 is level with or ahead of the library's products up to 16 rows (a step's 24 products at 12 /
+16 rows running: 261 / 317 us; cuBLAS with its bias and GELU kernels about 310), the first step graph (more than 10
+rows running) has RowsLinearPass too, with the hint that most rows run (rows_linear4 then requests four rows of x
+before it multiplies: 286 against 311 us for a step's products at 16 rows, but 126 against 119 at one row): the two
+graphs differ in that and in the vocabulary's product (cuBLAS and rows_argmax above 10 rows, rows_linear_argmax
+below; with rows_linear_argmax at every count: 12,190 against 12,368). The kernels request what they read whether or
+not a row runs before they read which rows run.
 """
 import torch
 from reusable.decode_kernels import AddNormPass, LinearArgmaxPass, RowsArgmaxPass, RowsLinearPass, RunningRowsPass, SingleQueryAttentionPass
@@ -48,12 +61,16 @@ def build(model, example_inputs, generator):
     # compiled steps.
     torch._dynamo.config.skip_nnmodule_hook_guards = False
     torch._dynamo.config.recompile_limit = 32
+    # A step is now short enough for the host's part of a call to show: Dynamo checks the dict tags of the modules
+    # under a guarded object first and runs their guards only when one has changed (in situ, three times in turn:
+    # 14,040-14,065 new tokens/s against 13,900-14,000 without).
+    torch._dynamo.config.use_recursive_dict_tags_for_guards = True
     # Every graph compiled with CUDA graphs here is called by itself, again and again: each gets a CUDA graph of its
     # own (reusable.lean_cudagraph; whatever that does not cover goes through Inductor's CUDA graph trees).
     # (torch.compile's options do not take this setting.)
     torch._inductor.config.cudagraph_policy = LeanReplayPolicy()
     many = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": AddmmToMm(),
-            "pre_grad_custom_pass": [SingleQueryAttentionPass(), AddNormPass(), RowsArgmaxPass(), RunningRowsPass()]}
+            "pre_grad_custom_pass": [SingleQueryAttentionPass(), AddNormPass(), RowsLinearPass(crowded=True), RowsArgmaxPass(), RunningRowsPass()]}
     few = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": AddmmToMm(),
            "pre_grad_custom_pass": [SingleQueryAttentionPass(), AddNormPass(), RowsLinearPass(), LinearArgmaxPass(), RowsArgmaxPass(), RunningRowsPass()]}
     return GreedyLoop(generator, rows=example_inputs[0].shape[0], steps=1, ahead=1, few=10,
@@ -61,4 +78,4 @@ def build(model, example_inputs, generator):
                       compile_advance=lambda f: torch.compile(f, dynamic=False, options=many),
                       compile_few=lambda f: torch.compile(f, dynamic=False, options=few),
                       compile_fixed=lambda f: torch.compile(f, dynamic=False, options={"triton.cudagraphs": True}),
-                      fixed_shape=example_inputs[0].shape)
+                      fixed_shape=example_inputs[0].shape, record=True)
