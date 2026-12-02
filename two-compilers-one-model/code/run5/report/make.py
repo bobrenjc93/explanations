@@ -416,6 +416,8 @@ def task_of(K, task):
     t["done"] = bool(t["start"] and NOW >= t["deadline"])
     verdicts = load(f"{T}/acc/out/verdicts.json", {}) or {}
     verdicts = verdicts if isinstance(verdicts, dict) else {}
+    if T in (status.get("verdicts_hold") or []):  # verdicts known to be wrong (checks to be run again): the task reads as not checked yet
+        verdicts = {}
     found = {side: {r.get("sha"): r for r in (verdicts.get("rows") or {}).get(side, []) if isinstance(r, dict)} for side in NAME}
     t["verdicts"], t["checked"] = verdicts, bool(verdicts.get("complete"))
     # Probes that were not announced to the agents, run on every recorded state after the deadline. They inform and

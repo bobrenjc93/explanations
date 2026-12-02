@@ -654,5 +654,9 @@
     "Task to be picked by 12:00 UTC on 3 December."
    ]
   ]
- }
+ },
+ "verdicts_hold": [
+  "/home/dev/local/hill8/llm",
+  "/home/dev/local/hill8/generate"
+ ]
 }
