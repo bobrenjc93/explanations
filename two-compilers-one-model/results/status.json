@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-02 09:55 UTC",
+ "updated_utc": "2026-12-02 12:13 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "102, 19:31 UTC on 1 December",
  "head_sha": "d985ad387ac2e8af368efb87876f808be389fafd",
@@ -479,6 +479,13 @@
    "body": "The eighth climb's first pair ended at 09:43 UTC; its rows are being checked. LLM step: `torch.compile` 8,171, `torch.vm` 8,154 tokens/s (level). Decoding loop: `torch.compile` 13,688, `torch.vm` 12,906 new tokens/s. Each side started from its best earlier state; `torch.vm`'s was the package's new library at its defaults.\n\nThe library did its job at the start: `torch.vm` began the decoding loop 34% above where it ended the seventh climb, with no agent time spent, and both of its agents went straight to new work with the package's tools. It did not decide the climb. On the LLM step both sides now run the same kernels, and what is left is host time per call: `torch.compile`'s agent cut its guards from 114 to 40 us, while `torch.vm`'s entry still checks every read on every call. On the decoding loop `torch.compile`'s agent landed more kernel changes.\n\nSo the next engine work is the entry (checks by notification instead of by a walk), and the harvest of both sides' work from this climb into the library. No push in this period: the climb's engine passed its gate, and its memory work is in its last test runs before a joint review.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-02 12:13",
+   "title": "Independent reviews of both sides' LLM-step changes",
+   "body": "Both sides' best states on the LLM step changed their compiler's own source, and the climb's rules promised each an independent review. Both reviews are in, held to one bar: a small program that is right under the unchanged compiler and gives another value than eager under the changes.\n\n`torch.compile`'s agent made guards trust an object while its instance dictionary is unwritten, checked the metadata of tensors declared to stay at their address in one compiled loop, and in the seventh climb took such tensors out of the check on overlapping inputs. The reviewer found 21 programs that go wrong: state that lives outside an instance dictionary (an object's class reassigned, a class's bases swapped, a closure variable or a default of a library function changed, a class that later gains an attribute hook), and a declared tensor whose memory is later made to share that of a tensor the step writes. The compiled-loop check and the identity form of aliasing held. About 190 CPU programs; not the GPU, the real model or the side's graph-replay layer.\n\n`torch.vm`'s agent dropped variants a place has outgrown, handed the dictionaries an entry reaches to one interpreter-level dictionary watcher, and asked a variant that waits for a dead object at doubling intervals. The reviewer found the first and third sound and one hole in the second: the interpreter reports a change before making it, so a second watcher added later by a C extension, whose callback lets the compiled function run in between, hides the change (6 programs, and 1 store in 400 in a threaded form). All 21 programs that broke the other side are right here. About 270 CPU programs; not the GPU or the real model. The hole is being closed before these changes go into the base.\n\nNone of the announced checks exercises any of these programs, so both rows stand as measured.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -527,7 +534,7 @@
    "The library did what it was for: `torch.vm` started the decoding loop 34% above its seventh end and the LLM step 1.3% below it, at zero agent tokens. Both `torch.vm` agents used the catalogue, try and prove, the kernel kit and the device's numbers, and went straight to new work.",
    "Why `torch.vm` did not climb faster on the LLM step: the kernels are now the same on both sides (about 850 us of a 1,000 us step), so what is left is host time per call. `torch.compile`'s agent cut its guards from 114 to 40 us in three hours; `torch.vm`'s entry still checks about 23,000 reads and 2,800 dicts on every call (56 us after its agent's three engine changes). That is the engine's design: no pass or kernel changes it.",
    "Why on the decoding loop: both agents wrote kernels and `torch.compile`'s landed more of them (four elements a load in two kernels, one launch for a step's bookkeeping: about +9%). `torch.vm`'s agent built the loop that launches the next steps before it reads the exit (+3.4%) and a joint key/value cache (+2.5%). Attempts in the journals: 54 against 30.",
-   "Soundness this period: three defects found on the published tree are corrected on this climb's engine (a compiled variant per float value when a garbage collection was due; an operator nothing reads dropped even if it raises; a timing dependence in the new memory work, found by its own test before commit). One defect found in stock `torch.compile`'s no-op removal is inherited by the lowering and not corrected."
+   "Independent reviews of both sides' best LLM-step states, held to one bar (a program right under the unchanged compiler and wrong under the changes). `torch.compile`'s guard changes: 21 small programs give another value than eager (state that lives outside an instance dictionary: an object's class, a class's bases, a closure variable; a tensor made to share written memory). `torch.vm`'s entry changes: one hole in its dictionary watcher that needs a second watcher added by a C extension (6 programs); all 21 of the other side's programs are right on it. No announced check exercises either; both rows stand."
   ],
   "fixes": [
    [
