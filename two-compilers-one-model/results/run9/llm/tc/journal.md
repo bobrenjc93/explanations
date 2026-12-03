@@ -16,3 +16,4 @@
 03:14:31 test/dynamo/test_modules.py on the tree: 211 OK (tree/torch has no file changed since the start); test_misc.py started
 03:15:56 full check on the final state (official #5, snapshot 9dc721f04e): right, every probe followed (1989/2016 greedy tokens, perplexity 34.063 vs eager 34.101); speed check queued
 03:18:36 test/dynamo/test_misc.py on the tree: 1001 OK (16 skipped, 7 expected failures)
+03:21:22 check --speed on the final state: at first 8416; 100%, 100%, 101%, 100%
