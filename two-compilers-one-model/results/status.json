@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-03 01:40 UTC",
+ "updated_utc": "2026-12-03 03:01 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "105, 23:08 UTC on 2 December",
  "head_sha": "9847e039af3bbde5d1752f4ef0ab4e6a43e70304",
@@ -10,7 +10,7 @@
   "test/test_vm_gate.py": "CPU: Ran 3334 tests, OK (skipped=131, expected failures=2)"
  },
  "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 100 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
- "latest_climb": 9,
+ "latest_climb": 8,
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
   "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2.",
