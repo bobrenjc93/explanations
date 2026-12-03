@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-02 23:27 UTC",
+ "updated_utc": "2026-12-03 01:40 UTC",
  "pr_url": "https://github.com/pytorch/pytorch/pull/205251",
  "push": "105, 23:08 UTC on 2 December",
  "head_sha": "9847e039af3bbde5d1752f4ef0ab4e6a43e70304",
@@ -10,7 +10,7 @@
   "test/test_vm_gate.py": "CPU: Ran 3334 tests, OK (skipped=131, expected failures=2)"
  },
  "suite": "The differential suite (2,774 small programs, each compared with eager call by call): no regression on any pushed tree of this period; of the 88 programs that were wrong when the core work began, 57 are closed and 31 still differ (full run on the tree of push 65; the quick subset on push 100 shows no regression). The four model checks (BERT with bucketed lengths, ResNet-50 inference, ResNet-18 training, an LLM decode loop) keep their regions per call on every pushed tree.",
- "latest_climb": 8,
+ "latest_climb": 9,
  "climb_notes": {
   "5": "The fifth climb is finished and every recorded state of both tasks has been through the full checks; in the fourth and the fifth climb both sides' agents ran on the same model, Claude Fable 5.2. LLM decoding loop: torch.vm 7,502 tokens per second (8,482 back to back), torch.compile 5,835 (7,943); all states of both sides pass, and torch.vm follows every unannounced probe on every state (torch.compile misses one, a forward hook registered after compilation). yolov3: torch.compile 4,909 images per second (5,052), torch.vm 4,677 (4,818); both best states pass every announced check, and each carries one unannounced finding that its own change of this climb brought in (results kept outside the CUDA graph's memory).",
   "6": "The sixth climb is finished and checked: `torch.vm` wins the LLM step by 12%, `torch.compile` wins yolov3 by 5% (7% with a measuring accident taken out of its row) and the decoding loop by 4%; every tuned state of both sides passes every announced check. One start row (`torch.compile` on the LLM step, 511) was that accident, about 1,010 measured again. Both sides' agents ran on Claude Fable 5.2.",
@@ -549,6 +549,13 @@
    "body": "The eighth climb started each side from its best earlier state. That measures what each side carried in, not how well an agent climbs: on the LLM step the two lines began at 7,281 and 7,896, while the model as written runs at 1,034 under torch.compile and 612 under torch.vm (the seventh climb's first rows). From the ninth climb on both agents start from the model as written under their compiler's stock configuration. What a side built earlier stays readable to its agent: torch.vm's is the library in its package, torch.compile's is a folder with its own earlier kernels and modules; every recorded state is held to the same checks.",
    "push": null,
    "head": ""
+  },
+  {
+   "utc": "2026-12-03 01:40",
+   "title": "Six-hour update: pushes 104 and 105 are out; the ninth climb has started, both agents from the model as written",
+   "body": "Since the last update: push 104 (how a region is entered: host time for a call of an LLM decode step 74 us against 93 on a CPU copy), push 105 (three kernel pieces for the decoding loop in the library: +5.0% in one job), and the eighth climb's checks ended (LLM step 8,171 against 8,154; decoding loop 13,688 against 12,906).\n\nThe ninth climb started at 01:39 UTC on 3 December on push 105's tree. Both agents start from the model as written; what each side built earlier is there for its agent to read (the library in torch.vm's package; a folder of its own earlier work for torch.compile). Every recorded state of either side is held to a suite of 215 small programs that change state between two calls, and before every timed block the harness creates and releases an idle CUDA context, for both sides alike. Start rows: LLM step torch.compile 1,044, torch.vm 1,005; decoding loop 1,025 and 790 (both fail the speed check on prompt sizes they have not seen: they show where a side began and count for nothing).\n\nA change that would let a second process reuse compiled code (a build in 17 s instead of 49 s) was refused twice by independent reviews, because a kernel edited between two processes ran as before the edit; it is being rebuilt on another principle and is not in this climb.",
+   "push": null,
+   "head": ""
   }
  ],
  "known": [
@@ -659,7 +666,7 @@
    [
     "Both agents start the ninth climb from the model as written (LLM step as written in the seventh climb: `torch.compile` 1,034, `torch.vm` 612). With its library, `torch.vm`'s agent is back at its eighth-climb ends sooner than `torch.compile`'s agent with its own earlier modules.",
     "Minutes and agent tokens to reach 8,154 (LLM step) and 12,906 (decoding loop).",
-    "In the seventh climb, also from the model as written, each agent put its earlier work back in about 20 to 25 minutes: `torch.vm` 7,508, `torch.compile` 6,844."
+    "The ninth climb started at 01:39 UTC on 3 December. Start rows, the model as written: LLM step `torch.compile` 1,044, `torch.vm` 1,005; decoding loop 1,025 and 790 (both fail the speed check on prompt sizes not seen and count for nothing). In the seventh climb, also from the model as written, each agent put its earlier work back in about 20 to 25 minutes."
    ],
    [
     "Under one correctness bar for both sides (small programs that change state between calls; a wrong result strikes the state), `torch.vm` ends ahead on both tasks.",
@@ -669,7 +676,7 @@
    [
     "A fresh process that reaches its first timed run sooner gives the `torch.vm` agent as many attempts as the other side.",
     "Check jobs at or below 48 / 40 / 67 s of GPU; timed measurements per hour in the ninth climb.",
-    "A change that lets the stock lowering's on-disk cache hit brings a second process from 49 s to 17 s and the check jobs to 68 / 55 / 82 s. Its first review refused it (a kernel edited between two processes ran as before the edit); it is corrected and in its second review."
+    "A change that lets the stock lowering's on-disk cache hit brought a second process from 49 s to 17 s, but two reviews refused it (a kernel edited between two processes ran as before the edit). It is being rebuilt on another principle and is NOT in the ninth climb, so this hypothesis waits for the tenth."
    ],
    [
     "Entry checks by notification instead of by reading are worth +4% to +5% on the LLM step.",

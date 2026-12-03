@@ -1,0 +1,3 @@
+#!/bin/bash
+# measure TASK SIDE ...: measure.py under an isolated Python (as hill6 to hill8; the path is hill9).
+exec python3 -I <the experiment>/measure.py "$@"

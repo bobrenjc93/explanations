@@ -326,7 +326,7 @@ def tasks_of(root):
     return found or dict(UNIT)
 
 
-ONE_START = (7,)  # climbs that are a restart: ONE row per side before the start (the stock configuration), no final state of the climb before
+ONE_START = (7, 9)  # climbs that are a restart: ONE row per side before the start (the stock configuration), no final state of the climb before
 NOT_RUN = {7: ("yolov3", "train")}  # tasks a climb prepared and never started (the seventh's second pair was cancelled): one sentence of the page, no more
 
 
@@ -1200,7 +1200,8 @@ def simple_section():
     if not tasks:
         return out[0] + para("Not started yet.")
     state = task_state(tasks[0])
-    carried = " Each line starts from that side's best state of the earlier climbs (the work of earlier agents), not from the model as written." if "prior" in (K["starts"] or []) else ""
+    carried = (" Each line starts from that side's best state of the earlier climbs (the work of earlier agents), not from the model as written." if "prior" in (K["starts"] or [])
+               else " Both lines start from the model as written, under each compiler's stock configuration." if K["n"] in ONE_START else "")
     out.append(para(f"The {K['word']} climb: {esc(state)}. Throughput (higher is better) is each compiler's best measurement that counts.{carried}"))
     cells = []
     for t in tasks:

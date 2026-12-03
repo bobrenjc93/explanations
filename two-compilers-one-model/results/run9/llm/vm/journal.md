@@ -1,0 +1,1 @@
+- 01:40:23 start: read the brief; stock config is (*DEFAULT_PASSES, Inductor()) = 1,005 / 990 tokens/s, already ONE region run per call (as_written.txt). First move: the library's decode_step recipe at its defaults (plain forward + attention/product kernels + one bound CUDA graph); handed in as an official measurement.
