@@ -24,7 +24,9 @@ step.
   place) and the attention itself (before: three small Inductor kernels and the attention kernel per layer).
   SmallBatchLinearPass: the products x @ W.T of the same x (q, k and v) become one launch of a tensor-core
   kernel that reads the three weights at the same time, silu(x @ gate.T) * (x @ up.T) one launch as well, and
-  the other small products a launch each; the vocabulary's projection stays with cuBLAS.
+  the other small products a launch each. The vocabulary's projection (8 rows by 151,936 columns) goes to the
+  same kernel (max_weight): it is at the memory's bandwidth like cuBLAS's, without the memset and the two gaps
+  cuBLAS puts in front of its kernel (about 4 us a step).
   CounterAdvancePass: the update of each layer's cache position (an int64 input of the graph, += 1) is folded
   into the launch of a small product that comes after every reader of the position (28 launches fewer).
 - Every guard of Dynamo is evaluated on every call (no dict-tag skipping, no source change of the compiler), but
@@ -66,7 +68,7 @@ def build(model, example_inputs, cache):
     step = rearm.own_code(step)
     # (torch.compile's options do not take this setting: its declared type is a string)
     torch._inductor.config.cudagraph_policy = lean_cudagraph.LeanReplayPolicy()
-    options = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": small_batch.passes()}
+    options = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": small_batch.passes(max_weight=1 << 28)}
     # The step takes no input, so there are no shapes to be dynamic about; dynamic=False would patch Dynamo's
     # configuration around every call. The setting it stands for is made once instead.
     torch._dynamo.config.automatic_dynamic_shapes = False
