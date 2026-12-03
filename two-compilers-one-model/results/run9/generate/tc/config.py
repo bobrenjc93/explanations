@@ -47,6 +47,20 @@ before it multiplies: 286 against 311 us for a step's products at 16 rows, but 1
 graphs differ in that and in the vocabulary's product (cuBLAS and rows_argmax above 10 rows, rows_linear_argmax
 below; with rows_linear_argmax at every count: 12,190 against 12,368). The kernels request what they read whether or
 not a row runs before they read which rows run.
+
+Ninth climb: a graph call makes TWO decoding steps (GreedyLoop(steps=2): the step function calls the model twice and
+the CUDA graph holds both steps' kernels), because the host's part of a step call (Dynamo's guards over the model
+and the cache, 139 of about 165 us; gathering the graph's 99 inputs; the wrappers) had come to bind when one to three
+rows run: 232 us of host a step against 234 us of kernels at one row. Two steps a call halve it (136 us a step) and
+the loop reads the count of running rows every second step. The step graphs are compiled with Inductor's
+realize_reads_threshold 0 and SingleQueryAttentionPass hands the attention operators the model's mask before its
+expand: the mask is then one buffer computed once a step, where every one of the six attention operators had a
+copy of its own computed by a launch of its own (an operator outside Inductor's kernels gets a private copy of an
+input that is not yet a buffer). The prompt graph of the example's shape is launched AHEAD
+(GreedyLoop(launch_ahead=True), reusable.lean_cudagraph): its CUDA graph is replayed with the prompts before the
+compiled function is called, so the GPU computes the prompts while the host evaluates the call's guards and gathers
+its inputs (0.3 ms in which the GPU stood still at the start of every call); the call hands out what was launched
+when it arrives at that recording with the same prompts tensor, unchanged, and replays as before when it does not.
 """
 import torch
 from reusable.decode_kernels import AddNormPass, LinearArgmaxPass, RowsArgmaxPass, RowsLinearPass, RunningRowsPass, SingleQueryAttentionPass
@@ -65,13 +79,13 @@ def build(model, example_inputs, generator):
     # own (reusable.lean_cudagraph; whatever that does not cover goes through Inductor's CUDA graph trees).
     # (torch.compile's options do not take this setting.)
     torch._inductor.config.cudagraph_policy = LeanReplayPolicy()
-    many = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": AddmmToMm(),
+    many = {"triton.cudagraphs": True, "realize_reads_threshold": 0, "post_grad_custom_pre_pass": AddmmToMm(),
             "pre_grad_custom_pass": [SingleQueryAttentionPass(), AddNormPass(), RowsLinearPass(crowded=True), RowsArgmaxPass(), RunningRowsPass()]}
-    few = {"triton.cudagraphs": True, "post_grad_custom_pre_pass": AddmmToMm(),
+    few = {"triton.cudagraphs": True, "realize_reads_threshold": 0, "post_grad_custom_pre_pass": AddmmToMm(),
            "pre_grad_custom_pass": [SingleQueryAttentionPass(), AddNormPass(), RowsLinearPass(), LinearArgmaxPass(), RowsArgmaxPass(), RunningRowsPass()]}
-    return GreedyLoop(generator, rows=example_inputs[0].shape[0], steps=1, ahead=1, few=10,
+    return GreedyLoop(generator, rows=example_inputs[0].shape[0], steps=2, ahead=1, few=10,
                       compile_prefill=lambda f: torch.compile(f, dynamic=True, options={"cpp_wrapper": True}),
                       compile_advance=lambda f: torch.compile(f, dynamic=False, options=many),
                       compile_few=lambda f: torch.compile(f, dynamic=False, options=few),
                       compile_fixed=lambda f: torch.compile(f, dynamic=False, options={"triton.cudagraphs": True}),
-                      fixed_shape=example_inputs[0].shape, record=True)
+                      fixed_shape=example_inputs[0].shape, record=True, launch_ahead=True)

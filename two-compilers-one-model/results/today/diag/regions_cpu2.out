@@ -1,4 +1,0 @@
-regions: 255
-by state: [('not movable', 255)]
-by kind: [('call', 255)]
-why: [('called something unknown (never ran; a ? or ?)', 230), ("called <method '__instancecheck__' of 'type' objects>", 2), ("called <method 'append' of 'list' objects>", 2), ("entered torch.nn.parameter._ParameterMeta.__instancecheck__ indirectly: called <method '__instancech", 1), ("entered torch.nn.parameter._BufferMeta.__instancecheck__ indirectly: called <method '__instancecheck", 1), ("called <slot wrapper '__setattr__' of 'object' objects>", 1), ("called <method 'values' of 'collections.OrderedDict' objects>", 1), ('writes', 1), ("called <method 'discard' of 'set' objects>", 1), ('%19 LoadMethod(4) has for an operand a _io.TextIOWrapper (not shown to be only read)', 1), ("called <method 'write' of '_io.TextIOWrapper' objects>", 1), ('-> warnings._showwarnmsg_impl (own): %19 LoadMethod(4) has for an operand a _io.TextIOWrapper (not s', 1)]
