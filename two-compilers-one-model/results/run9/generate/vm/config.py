@@ -24,14 +24,10 @@ these pieces of this tree's `reusable` package and of the library:
   pays for about 5 steps nobody needs, not 11.5, and the 47 steps of a full call are 5 x (7 + 2) + 2 with none.
   `first_for_few=True`: the prompt's last chunk chooses the first token for a few prompts too.
 
-- the library's `one_cuda_graph` as the lowering (in the place of `vm.passes.Inductor` with Inductor's tree of
-  CUDA graphs): every region here reads its weights and writes the loop's state among its constants, which one
-  recorded graph bound to them does in place.
-
 It follows the original generator (the model, the stop tokens, `max_new_tokens` and `pad_id` are read from it on
 every call) and warms itself up on the example."""
 import torch
-from torch.vm.library import greedy_decode, one_cuda_graph, rows
+from torch.vm.library import greedy_decode, rows
 
 from reusable import cache_write, prompt_front
 
@@ -52,8 +48,6 @@ def build(model, example_inputs, generator):
     )
     listed = []
     for one in greedy_decode.passes():
-        if isinstance(one, torch.vm.passes.Inductor):
-            one = one_cuda_graph.one_cuda_graph()
         listed.append(one)
         if isinstance(one, rows.Kernels):
             listed.append(cache_write.fuse_cache_writes)
