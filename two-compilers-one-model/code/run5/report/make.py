@@ -1196,15 +1196,20 @@ def simple_section():
     """The top of the page: where the latest climb stands in one line, and per task one chart, throughput against
     time, with two lines."""
     K, tasks = KNEW, [t for t in NEW if t["start"]]
-    out = ['<h2 id="latest">Latest hill climb</h2>']
+    out = [f'<h2 id="latest">The {K["word"]} hill climb (the last finished one)</h2>']
     if not tasks:
         return out[0] + para("Not started yet.")
     state = task_state(tasks[0])
-    carried = (" In this climb neither line starts from the model as written or from default settings: each starts from that side's tuned state of the earlier climbs "
+    carried = (" <b>Neither line starts from zero in this climb</b>: each starts from that side's tuned state of the earlier climbs "
                "(custom kernels and a CUDA graph written by earlier agents; for <code>torch.vm</code> a library recipe that lowers, within tolerance, not its default passes, which keep eager's results bit for bit). "
                "As written, with default settings, <code>torch.vm</code> starts below <code>torch.compile</code>." if "prior" in (K["starts"] or [])
                else " Both lines start from the model as written, under each compiler's stock configuration." if K["n"] in ONE_START else "")
     out.append(f"<p>The {K['word']} climb: {esc(state)}. Throughput (higher is better) is each compiler's best measurement that counts.{carried}</p>")
+    newer = f"/home/dev/local/hill{K['n'] + 1}"  # a climb that is running is not charted: say that it runs
+    ends = [number_in(p) for p in glob.glob(f"{newer}/*/*/deadline") if os.path.exists(os.path.join(os.path.dirname(os.path.dirname(p)), "start_time"))]
+    ends = [e for e in ends if e]
+    if ends and NOW < max(ends) and (K["n"] + 1) in ORDINAL:
+        out.append(f"<p>The {ORDINAL[K['n'] + 1]} climb is under way ({(max(ends) - NOW) / 60:.0f} minutes left); its charts replace these when it has ended. Both of its lines start from the model as written.</p>")
     cells = []
     for t in tasks:
         chart = simple_chart(t, "minutes", "minutes")
