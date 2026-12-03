@@ -18,10 +18,10 @@ these pieces of this tree's `reusable` package and of the library:
   the first 32 slots of the layers' tensors, with the layers' own counters) and not over all 136 slots: a quarter
   of the scores, the softmax and the weighted sums, the same keys and values in the same memory.
 
-- `reusable.tail_run.Greedy(steps_per_run=15, spare_steps=2, tails=(2,))`: a run of the step function is 13 steps
-  whose exit is read while 2 more steps run behind it (two variants of the step region, 13 steps and 2), where
-  the library's driver queues a whole run before it reads the exit of the run before: the 47 steps of a full
-  call are 3 x (13 + 2) + 2, with no step for nothing, in 7 region runs.
+- `reusable.tail_run.Greedy(steps_per_run=9, spare_steps=2, tails=(2,))`: a run of the step function is 7 steps
+  whose exit is read while 2 more steps run behind it (two variants of the step region, 7 steps and 2), where
+  the library's driver queues a whole run before it reads the exit of the run before: a batch that ends early
+  pays for about 5 steps nobody needs, not 11.5, and the 47 steps of a full call are 5 x (7 + 2) + 2 with none.
   `first_for_few=True`: the prompt's last chunk chooses the first token for a few prompts too.
 
 - the library's `one_cuda_graph` as the lowering (in the place of `vm.passes.Inductor` with Inductor's tree of
@@ -46,7 +46,7 @@ def build(model, example_inputs, generator):
         decoder=prompt_front.Gpt2(joint_cache=True),
         running_rows="mask",
         row_buckets=(16,),
-        steps_per_run=15,
+        steps_per_run=9,
         ahead=True,
         first_from_prompt=True,
     )
