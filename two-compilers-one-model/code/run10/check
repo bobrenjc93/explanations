@@ -1,0 +1,3 @@
+#!/bin/bash
+# check TASK SIDE [--speed | --programs]: check.py under an isolated Python (as hill6 to hill8; the path is hill9).
+exec python3 -I /home/dev/local/hill10/check.py "$@"

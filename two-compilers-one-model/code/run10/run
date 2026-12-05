@@ -1,0 +1,56 @@
+#!/bin/bash
+# run TASK SIDE [--gpu [--untimed] [--limit SECONDS]] COMMAND...: a command in the environment of one side (tc or vm)
+# of one task. Changed from hill6: `--gpu` is ONE JOB OF THE QUEUE (tools/gpuq.py), not a wait for gpu.lock; it is
+# TIMED (alone on the GPU: hill6's --gpu-timed) unless --untimed, and its limit is 120 s unless --limit (at most 300).
+#   without a flag   no GPU (CUDA_VISIBLE_DEVICES is empty), the side's own cores (cores.json), under the guard
+#                    (48 GB, three hours: the whole session of the command is stopped then, or when the container is
+#                    over half its memory).
+#   --gpu            a TIMED job: alone on the GPU, on the timing cores: a timing of your own is right there.
+#   --gpu --untimed  an UNTIMED job: the GPU together with other untimed jobs (tracing, compiling, tests, a check of
+#                    values), on the side's own cores: nothing it times is to be believed.
+#   --limit SECONDS  the job's GPU time, 1 to 300 (default 120): at the limit everything of it is killed, with a line.
+# When it is handed in the command prints its ticket, how many jobs are ahead and the latest it can start. A side has
+# ONE place: a second GPU job while one waits or runs is refused at once (status 75). What the command leaves
+# behind (nohup, setsid, a daemon) is killed when its place ends. HILL_DRY=1: a dry run (tools/gpuq.py).
+TASK=$1; SIDE=$2; shift 2
+H=/home/dev/local/hill10
+if [ -n "$HILL_DRY" ]; then R=${HILL_DRY_ROOT:-$H/work_dry/default}; else R=$H; fi   # where the tasks' directories are
+CORES_JSON=${HILL_CORES_JSON:-$H/cores.json}
+[ -n "$TASK" ] && [ -d "$R/$TASK" ] && grep -q "\"$TASK\"" $H/tasks.json || { echo "run: TASK is a task of tasks.json that has been set up (run TASK SIDE COMMAND...)" >&2; exit 2; }
+case "$SIDE" in tc|vm) ;; *) echo "run: SIDE is tc or vm (run TASK SIDE COMMAND...)" >&2; exit 2;; esac
+D=$R/$TASK/$SIDE
+export PATH=/home/dev/local/g/pytorch-env/bin:$HOME/.cargo/bin:$PATH
+export TORCHINDUCTOR_CACHE_DIR=$D/cache
+export PYTHONPATH=$D/boot
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+# A process group of one rank (task train: FSDP2): NCCL finds no network interface in this container unless it is
+# told to take the loopback; its own log is turned down to warnings.
+export NCCL_SOCKET_IFNAME=lo NCCL_DEBUG=WARN
+unset HF_TOKEN HUGGING_FACE_HUB_TOKEN HUGGINGFACE_HUB_TOKEN
+CORES=$(python3 -I -c "import json,sys; c=json.load(open('$CORES_JSON')); print(c['$TASK']['$SIDE'], c['timed'])") || exit 2
+OWN=${CORES% *}; TIMED=${CORES#* }
+if [ "$1" = --gpu ]; then
+  shift
+  KIND=timed; LIMIT=120; USE=$TIMED
+  while :; do
+    case "$1" in
+      --untimed) KIND=untimed; USE=$OWN; shift;;
+      --limit) LIMIT=$2; shift 2;;
+      *) break;;
+    esac
+  done
+  case "$LIMIT" in ''|*[!0-9]*) echo "run: --limit SECONDS is a whole number from 1 to 300" >&2; exit 2;; esac
+  MAX=300; [ -n "$HILL_LIMIT_MAX" ] && [ ! -e "$R/$TASK/start_time" ] && MAX=$HILL_LIMIT_MAX   # before the start only (tools/startrows.sh: the survey)
+  [ "$LIMIT" -ge 1 ] && [ "$LIMIT" -le $MAX ] || { echo "run: --limit SECONDS is from 1 to $MAX (a longer job: split it; the other sides wait for the GPU behind you)" >&2; exit 2; }
+  [ $# -ge 1 ] || { echo "run TASK SIDE --gpu [--untimed] [--limit SECONDS] COMMAND..." >&2; exit 2; }
+  if [ -n "$HILL_DRY" ]; then GUARD=(); PIN=(); else unset CUDA_VISIBLE_DEVICES; GUARD=(taskset -c $USE python3 -I $H/tools/guard.py 64 $((LIMIT + 60))); PIN=(taskset -c $OWN); fi
+  # The guard's own time limit is behind the queue's: the queue's line is the one that says why a job was stopped.
+  [ $KIND = timed ] && WHAT="run --gpu: $*" || WHAT="run --gpu --untimed: $*"
+  exec "${PIN[@]}" python3 -I $H/tools/gpuq.py run --owner $TASK/$SIDE --kind $KIND --limit $LIMIT --log $D/gpu.log --what "$WHAT" -- "${GUARD[@]}" "$@"
+elif [ "$1" = --gpu-timed ]; then
+  echo "run: --gpu-timed is gone: \`run TASK SIDE --gpu COMMAND...\` is a timed job now (alone on the GPU), \`--gpu --untimed\` a shared one" >&2; exit 2
+elif [ -n "$HILL_DRY" ]; then
+  CUDA_VISIBLE_DEVICES="" exec "$@"
+else
+  CUDA_VISIBLE_DEVICES="" exec taskset -c $OWN python3 -I $H/tools/guard.py 48 10800 "$@"
+fi

@@ -1,0 +1,6 @@
+{
+ "yolov3": {"unit": "images/s", "check_kinds": ["probe", "probe2", "probe4", "infer"]},
+ "llm": {"unit": "tokens/s", "check_kinds": ["probe", "decode"]},
+ "generate": {"unit": "new tokens/s", "check_kinds": ["probe", "decode"], "check_limit_s": 420},
+ "train": {"unit": "steps/s", "check_kinds": ["probe", "steps"]}
+}
