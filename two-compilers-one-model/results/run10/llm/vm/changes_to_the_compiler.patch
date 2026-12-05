@@ -1,0 +1,855 @@
+diff --git a/engine/torch/_rust/csrc/tensor_ffi.cpp b/engine/torch/_rust/csrc/tensor_ffi.cpp
+index fbd7d68..0e8270c 100644
+--- a/engine/torch/_rust/csrc/tensor_ffi.cpp
++++ b/engine/torch/_rust/csrc/tensor_ffi.cpp
+@@ -225,24 +225,55 @@ extern "C" int tr_names_asks(PyObject* d);
+ 
+ namespace {
+ 
++// The names the thread's state is looked up by, each made a str at the first
++// look and kept for the process: the state is asked at every entry of a
++// region, and PyDict_GetItemString makes and drops a str per lookup. Every
++// caller holds the GIL (one first look at a time, and no guard: these are
++// not function statics); a name that could not be made is nullptr, with no
++// error left, and is made at the next look.
++enum Name { kTorchCuda, kInitialized, kFxModule, kFxTls, kThread, kLocal, kFlag, kNames };
++PyObject* kept_names[kNames] = {};
++constexpr const char* kNameText[kNames] = {
++    "torch.cuda", "_initialized", "torch.fx._symbolic_trace",
++    "_is_fx_tracing_tls", "_thread", "_local", "flag"};
++
++PyObject* kept_name(Name name) {
++  PyObject*& kept = kept_names[name];
++  if (kept == nullptr) {
++    kept = PyUnicode_InternFromString(kNameText[name]);
++    if (kept == nullptr) {
++      PyErr_Clear();
++    }
++  }
++  return kept;
++}
++
++// What PyDict_GetItemString(d, the name's text) gives (borrowed, or nullptr:
++// nothing there, or no answer; a pending error stays as it is), by the kept
++// str: PyDict_GetItem is what that function calls with the str it makes.
++PyObject* dict_item(PyObject* d, Name name) {
++  PyObject* key = kept_name(name);
++  return key ? PyDict_GetItem(d, key) : nullptr;
++}
++
+ // The global `name` of the Python module `module`, borrowed, or nullptr:
+ // a module that was never imported has none. `asked` goes false where a
+ // dict on the way (the table of loaded modules, the module's namespace)
+ // holds a key that is no str itself: the engine does not look a name up
+ // there (exec_ops.c tr_names_asks). No Python code runs.
+-PyObject* module_global(const char* module, const char* name, bool& asked) {
++PyObject* module_global(Name module, Name name, bool& asked) {
+   PyObject* modules = PyImport_GetModuleDict();
+   if (!modules || !tr_names_asks(modules)) {
+     asked = false;
+     return nullptr;
+   }
+-  PyObject* m = PyDict_GetItemString(modules, module);
++  PyObject* m = dict_item(modules, module);
+   PyObject* dict = m && PyModule_Check(m) ? PyModule_GetDict(m) : nullptr;
+   if (dict && !tr_names_asks(dict)) {
+     asked = false;
+     return nullptr;
+   }
+-  return dict ? PyDict_GetItemString(dict, name) : nullptr;
++  return dict ? dict_item(dict, name) : nullptr;
+ }
+ 
+ // Packs pieces of state into a word. `fits` goes false where a piece has a
+@@ -264,7 +295,7 @@ struct Packer {
+ static_assert(sizeof(c10::DeviceIndex) == 1, "the word has 8 bits for it");
+ std::uint64_t current_cuda_device() {
+   bool asked = true;
+-  PyObject* initialized = module_global("torch.cuda", "_initialized", asked);
++  PyObject* initialized = module_global(kTorchCuda, kInitialized, asked);
+   if (!asked) {
+     return 1 << 8;
+   }
+@@ -285,17 +316,23 @@ std::uint8_t fx_tracing() {
+   if (modules && !tr_names_asks(modules)) {
+     return kFxUnknown;
+   }
+-  if (modules && !PyDict_GetItemString(modules, "torch.fx._symbolic_trace")) {
++  if (modules && !dict_item(modules, kFxModule)) {
+     // Never imported: nothing of fx can be tracing.
+     return kFxOff;
+   }
+   bool asked = true;
+-  PyObject* tls = module_global("torch.fx._symbolic_trace", "_is_fx_tracing_tls", asked);
+-  PyObject* local = module_global("_thread", "_local", asked);
++  PyObject* tls = module_global(kFxModule, kFxTls, asked);
++  PyObject* local = module_global(kThread, kLocal, asked);
+   if (!tls || !local || reinterpret_cast<PyObject*>(Py_TYPE(tls)) != local) {
+     return kFxUnknown;
+   }
+-  PyObject* flag = PyObject_GetAttrString(tls, "flag");
++  // (PyObject_GetAttrString with the kept str: a threading.local has no
++  // tp_getattr. Without the str there is no answer.)
++  PyObject* name = kept_name(kFlag);
++  if (!name) {
++    return kFxUnknown;
++  }
++  PyObject* flag = PyObject_GetAttr(tls, name);
+   if (!flag) {
+     const bool absent = PyErr_ExceptionMatches(PyExc_AttributeError);
+     PyErr_Clear();
+@@ -813,6 +850,25 @@ void fetch_ahead(size_t address, int step) {
+   __builtin_prefetch(impl->unsafe_storage().unsafeGetStorageImpl());
+ }
+ 
++// The same for tensor_homes_are, which reads less of each: the object's
++// first line (its class, its tensor), the tensor, and the tensor's storage.
++void fetch_home_ahead(size_t address, int step) {
++  // NOLINTNEXTLINE(performance-no-int-to-ptr)
++  PyObject* obj = reinterpret_cast<PyObject*>(address);
++  if (step == 0) {
++    __builtin_prefetch(obj);
++    return;
++  }
++  const c10::TensorImpl* impl = THPVariable_Unpack(obj).unsafeGetTensorImpl();
++  if (step == 1) {
++    for (size_t line = 0; line < sizeof(c10::TensorImpl); line += 64) {
++      __builtin_prefetch(reinterpret_cast<const char*>(impl) + line);
++    }
++    return;
++  }
++  __builtin_prefetch(impl->unsafe_storage().unsafeGetStorageImpl());
++}
++
+ } // namespace
+ 
+ bool tensor_key_is(
+@@ -917,19 +973,28 @@ bool tensor_homes_are(
+   }
+   return edge(false, [&] {
+     const size_t ahead = 4;
++    // The classes this walk found to be tensors' (the last two: tensors
++    // and parameters alternate). Nothing runs between two objects of one
++    // walk, so a class that was a tensor's at one object is at the next.
++    PyTypeObject* known[2] = {nullptr, nullptr};
+     for (size_t i = 0; i < n; ++i) {
+       for (int step = 0; step < 3; ++step) {
+         const size_t next = i + (3 - step) * ahead;
+         if (next < n) {
+-          fetch_ahead(obj_at[next], step);
++          fetch_home_ahead(obj_at[next], step);
+         }
+       }
+       // NOLINTNEXTLINE(performance-no-int-to-ptr)
+       PyObject* obj = reinterpret_cast<PyObject*>(obj_at[i]);
+       std::uintptr_t home = 0;
+       std::uintptr_t storage = 0;
+-      if (!PyType_IsSubtype(Py_TYPE(obj), (PyTypeObject*)THPVariableClass)) {
+-        return false;
++      PyTypeObject* const cls = Py_TYPE(obj);
++      if (cls != known[0] && cls != known[1]) {
++        if (!PyType_IsSubtype(cls, (PyTypeObject*)THPVariableClass)) {
++          return false;
++        }
++        known[1] = known[0];
++        known[0] = cls;
+       }
+       // (As tensor_keys_hold says a tensor without a home: 0 and 0.)
+       if (!home_of(THPVariable_Unpack(obj), home, storage)) {
+diff --git a/torch/_rust_inductor/__init__.py b/torch/_rust_inductor/__init__.py
+index 9506754..aeb2b30 100644
+--- a/torch/_rust_inductor/__init__.py
++++ b/torch/_rust_inductor/__init__.py
+@@ -2501,13 +2501,13 @@ def _region_of_graph(
+             return None
+         why = [] if DEBUG else None
+         inputs = _inputs(region_args, plan, why)
+-        if inputs is not None and any(
++        if inputs is not None and one and any(
+             region_args[j] is not region_args[i] for i, j in one
+         ):
+             inputs, why = None, ["which of its arguments' objects are one object"]
+         if inputs is not None and pins and not _forgotten.same(pins, region_args):
+             inputs, why = None, ["an object it knows by which object it is"]
+-        if inputs is not None and any(
++        if inputs is not None and targets and any(
+             type(region_args[k] if kind == "arg" else held[k]) is not cls()
+             for (kind, k), cls in targets
+         ):
+diff --git a/torch/vm/library/host.py b/torch/vm/library/host.py
+index 8ed0b76..18313a4 100644
+--- a/torch/vm/library/host.py
++++ b/torch/vm/library/host.py
+@@ -11,6 +11,8 @@ library calls it.
+         out = fn(batch)
+         behind()                    # behind.report: None until then
+ 
++``huge_code()`` does the same for the code the process runs (below).
++
+ ``huge_pages()`` asks the kernel to keep the process's heap and its other
+ private anonymous memory in transparent huge pages. Before a compiled
+ function runs, its entry reads what it was made for (the modules, their
+@@ -39,19 +41,62 @@ raises; the report's ``said`` is the sentence:
+ A huge page is whole: resident memory grows by what the ranges had not
+ touched. A second call asks for the same ranges again, which changes
+ nothing that is already so.
++
++``huge_code()``: THE CODE. Between two calls of a compiled function the
++caller waits for the device, inside the driver; the entry of the next call
++then runs the interpreter, the bindings and the engine from 4 KB pages
++whose translations are gone, and what it has to do before it can launch
++anything takes several times what the same code takes when it is called
++again at once. The kernel here does not put a file's code into huge pages
++when asked (``MADV_COLLAPSE`` on it: EINVAL), so each WHOLE 2 MB of an
++executable mapping of a file that the process has run code from is copied
++into anonymous memory asked for as a huge page, made read-and-execute, and
++moved over the original with one ``mremap``: the same bytes at the same
++addresses, in one translation instead of 512.
++
++What it assumes, and what it does where that does not hold (it never
++raises either):
++
++  the conditions of             as there: nothing is asked
++  ``huge_pages()``
++  a private mapping of a file   only those are taken (``r-xp`` with a
++  that can be run and not       path): code the process cannot write, so
++  written                       the copy stays what the file's pages are;
++                                a mapping that is shared or writable is
++                                left alone
++  a whole 2 MB inside it        the rest of a mapping stays as it is: a
++                                library smaller than that, or one that
++                                lies across a boundary, gains nothing
++  ``mmap``, ``mprotect`` and    where one fails for a place (no memory, a
++  ``mremap`` do as asked        policy against anonymous code), the copy
++                                is given back and the original is not
++                                touched: ``mremap`` either moves the copy
++                                over it or leaves it as it was
++  no other thread unloads a     the places are read from /proc/self/maps
++  library meanwhile             and moved over one by one; CPython unloads
++                                no extension module
++
++A thread that runs code of a place while it is moved takes a page fault
++and goes on in the copy. The copies are private memory of the process:
++resident memory grows by 2 MB per place (``most`` bounds it), and a tool
++that reads /proc/self/maps finds those places without the file's name.
+ """
+ 
+ import ctypes
++import os
+ import sys
+ from dataclasses import dataclass
+ from typing import Any
+ 
+ 
+-__all__ = ["HugePages", "after_calls", "huge_pages"]
++__all__ = ["HugePages", "after_calls", "huge_code", "huge_pages"]
+ 
+ PAGE = 2 << 20
+ _SETTING = "/sys/kernel/mm/transparent_hugepage/enabled"
+ _MADV_HUGEPAGE, _MADV_COLLAPSE = 14, 25
++_PROT_READ, _PROT_WRITE, _PROT_EXEC = 1, 2, 4
++_MAP_PRIVATE, _MAP_ANONYMOUS = 0x02, 0x20
++_MREMAP_MAYMOVE, _MREMAP_FIXED = 1, 2
+ 
+ 
+ @dataclass(frozen=True)
+@@ -77,10 +122,17 @@ def _setting() -> str:
+     return text.partition("[")[2].partition("]")[0]
+ 
+ 
++def _libc() -> Any:
++    try:
++        return ctypes.CDLL(None, use_errno=True)
++    except OSError:
++        return None
++
++
+ def _madvise() -> Any:
+     try:
+-        call = ctypes.CDLL(None, use_errno=True).madvise
+-    except (OSError, AttributeError):
++        call = _libc().madvise
++    except AttributeError:
+         return None
+     call.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+     call.restype = ctypes.c_int
+@@ -150,6 +202,139 @@ def huge_pages(minimum: int = PAGE) -> HugePages:
+     return HugePages(asked, collapsed, ranges, said)
+ 
+ 
++def _moves() -> Any:
++    """mmap, munmap, mprotect and mremap of the C library, typed, or None
++    without one of them."""
++    try:
++        libc = _libc()
++        mmap, munmap, mprotect, mremap = libc.mmap, libc.munmap, libc.mprotect, libc.mremap
++    except AttributeError:
++        return None
++    address, size = ctypes.c_void_p, ctypes.c_size_t
++    mmap.argtypes = [address, size, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
++    munmap.argtypes = [address, size]
++    mprotect.argtypes = [address, size, ctypes.c_int]
++    mremap.argtypes = [address, size, size, ctypes.c_int, address]
++    mmap.restype = mremap.restype = address
++    munmap.restype = mprotect.restype = ctypes.c_int
++    return mmap, munmap, mprotect, mremap
++
++
++def _code(at_least: int) -> list[int]:
++    """Where each whole huge page of code starts that ``huge_code`` takes:
++    inside a private mapping of a file that can be run and not written,
++    with at least ``at_least`` of its small pages in the process's page
++    table (the process ran code from them, or read them)."""
++    try:
++        small = os.sysconf("SC_PAGE_SIZE")
++        with open("/proc/self/maps", encoding="ascii", errors="replace") as f:
++            lines = f.read().splitlines()
++        pagemap = open("/proc/self/pagemap", "rb", buffering=0)
++    except (OSError, ValueError):
++        return []
++    out = []
++    with pagemap:
++        for line in lines:
++            fields = line.split(None, 5)
++            if len(fields) < 6 or fields[1] != "r-xp" or fields[5][:1] != "/":
++                continue
++            first, _, last = fields[0].partition("-")
++            try:
++                start, end = int(first, 16), int(last, 16)
++            except ValueError:
++                continue
++            for at in range(-(-start // PAGE) * PAGE, end // PAGE * PAGE, PAGE):
++                try:
++                    pagemap.seek(at // small * 8)
++                    entries = pagemap.read(PAGE // small * 8)
++                except (OSError, OverflowError):
++                    return out
++                # (The last byte of an entry: bit 7, the page is present; bit 6, swapped.)
++                if sum(1 for byte in entries[7::8] if byte & 0xC0) >= at_least:
++                    out.append(at)
++    return out
++
++
++def _huge_code_now() -> int:
++    """The bytes of anonymous code of the process that are in huge pages."""
++    try:
++        with open("/proc/self/smaps", encoding="ascii", errors="replace") as f:
++            lines = f.read().splitlines()
++    except OSError:
++        return 0
++    total, ours = 0, False
++    for line in lines:
++        fields = line.split()
++        if len(fields) >= 5 and "-" in fields[0] and len(fields[1]) == 4:
++            ours = fields[1] == "r-xp" and len(fields) == 5
++        elif ours and len(fields) >= 2 and fields[0] == "AnonHugePages:":
++            try:
++                total += int(fields[1]) << 10
++            except ValueError:
++                pass
++    return total
++
++
++def huge_code(at_least: int = 1, most: int = 1 << 30) -> HugePages:
++    """Puts the code the process has run into huge pages: each whole 2 MB
++    of a file's executable mapping with at least ``at_least`` small pages
++    touched is copied into an anonymous huge page and moved over the
++    original, up to ``most`` bytes in all (see the module, THE CODE).
++    Returns what it did (``asked``: the bytes of the places it found,
++    ``collapsed``: the bytes of anonymous code that are in huge pages now,
++    ``ranges``: the places it moved); never raises."""
++    if not sys.platform.startswith("linux"):
++        return HugePages(0, 0, 0, f"nothing was asked: {sys.platform} is not Linux")
++    setting = _setting()
++    if setting not in ("madvise", "always"):
++        found = f"set to {setting}" if setting else "not to be read"
++        return HugePages(
++            0, 0, 0, f"nothing was asked: transparent huge pages are {found}"
++        )
++    madvise, moves = _madvise(), _moves()
++    if madvise is None or moves is None:
++        return HugePages(
++            0, 0, 0, "nothing was asked: the C library has no madvise, mmap, mprotect or mremap"
++        )
++    mmap, munmap, mprotect, mremap = moves
++    failed = ctypes.c_void_p(-1).value
++    asked = moved = 0
++    for at in _code(at_least):
++        if (moved + 1) * PAGE > most:
++            break
++        asked += PAGE
++        # Twice the size: the whole huge page inside is kept.
++        raw = mmap(None, 2 * PAGE, _PROT_READ | _PROT_WRITE, _MAP_PRIVATE | _MAP_ANONYMOUS, -1, 0)
++        if raw is None or raw == failed:
++            continue
++        copy = -(-raw // PAGE) * PAGE
++        if copy > raw:
++            munmap(raw, copy - raw)
++        if raw + PAGE > copy:
++            munmap(copy + PAGE, raw + PAGE - copy)
++        madvise(copy, PAGE, _MADV_HUGEPAGE)
++        ctypes.memmove(copy, at, PAGE)
++        # The copy is code before it is anywhere the process runs; the move
++        # is one call of the kernel's, which leaves the original as it was
++        # if it does not put the copy there.
++        if (
++            mprotect(copy, PAGE, _PROT_READ | _PROT_EXEC) != 0
++            or mremap(copy, PAGE, PAGE, _MREMAP_MAYMOVE | _MREMAP_FIXED, at) != at
++        ):
++            munmap(copy, PAGE)
++            continue
++        moved += 1
++    if not asked:
++        said = "nothing was asked: no whole 2 MB of a file's code that the process has run"
++    elif not moved:
++        said = f"asked for {asked >> 20} MB of code; the kernel moved none of it"
++    else:
++        huge = _huge_code_now()
++        said = f"moved {moved * PAGE >> 20} MB of code in {moved} place(s) into anonymous memory; {huge >> 20} MB of anonymous code are in huge pages now"
++        return HugePages(asked, huge, moved, said)
++    return HugePages(asked, 0, moved, said)
++
++
+ class _Behind:
+     """``huge_pages()`` once, behind the ``after``-th call of this."""
+ 
+diff --git a/torch/vm/library/layer_products.py b/torch/vm/library/layer_products.py
+index 771ba3b..1a37526 100644
+--- a/torch/vm/library/layer_products.py
++++ b/torch/vm/library/layer_products.py
+@@ -146,10 +146,13 @@ extern "C" __global__ void fused_linear(const elem_t* x, const elem_t* w0, const
+     }
+ #endif
+     // The first loads of the weight are asked for before the scales are computed.
++    // (ALLROWS: compiled for an x of all 8 rows of the instruction, where the load of x has no test of its row in
++    // front of it. Measured on an H100, 28 launches as one CUDA graph, the results bit for bit the same: q/k/v
++    // 5.37 us against 5.48, gate and up 6.98 against 7.04, o 4.42 against 4.46, down 5.47 against 5.55.)
+     for (int j = 0; j < UNROLL; ++j) {
+         const bool on = first + j < last;
+         const int o = on ? (first + j) * 4 : 0;
+-        a[j] = on ? wa[o] : zero; b[j] = on ? wb[o] : zero; xx[j] = (on && g < M) ? xr[o] : zero;
++        a[j] = on ? wa[o] : zero; b[j] = on ? wb[o] : zero; xx[j] = (on && (ALLROWS || g < M)) ? xr[o] : zero;
+     }
+     // What the block's first warp needs behind its products (the residual, the normalization's weight, the row
+     // scales) is read now, beside the weights, not behind the last product. `never` is 0 (M is at most 8),
+@@ -268,7 +271,7 @@ extern "C" __global__ void fused_linear(const elem_t* x, const elem_t* w0, const
+             for (int j = 0; j < UNROLL; ++j) {
+                 const bool on = s + j < last;
+                 const int o = on ? (s + j) * 4 : 0;
+-                a[j] = on ? wa[o] : zero; b[j] = on ? wb[o] : zero; xx[j] = (on && g < M) ? xr[o] : zero;
++                a[j] = on ? wa[o] : zero; b[j] = on ? wb[o] : zero; xx[j] = (on && (ALLROWS || g < M)) ? xr[o] : zero;
+             }
+         }
+ #if NORM
+@@ -337,13 +340,21 @@ _kernels: dict[Any, Any] = {}
+ 
+ 
+ def _kernel(
+-    unroll, norm, epi, with_squares=False, scaled=False, squares_per_lane=0, strided=0
++    unroll,
++    norm,
++    epi,
++    with_squares=False,
++    scaled=False,
++    squares_per_lane=0,
++    strided=0,
++    all_rows=False,
+ ):
+-    key = (unroll, norm, epi, with_squares, scaled, squares_per_lane, strided)
++    key = (unroll, norm, epi, with_squares, scaled, squares_per_lane, strided, all_rows)
+     kernel = _kernels.get(key)
+     if kernel is None:
+         source = (
+-            _SOURCE.replace("UNROLL", str(unroll))
++            _SOURCE.replace("ALLROWS", str(int(all_rows)))
++            .replace("UNROLL", str(unroll))
+             .replace("NORM", str(int(norm)))
+             .replace("EPI", str(epi))
+         )
+@@ -456,7 +467,16 @@ def launch(x, weights, norm_weight, eps, residual, swiglu, squares, warps, at_on
+             if sq is not None and swiglu and parts % 8 == 0 and parts // 8 <= at_once
+             else 0
+         )
+-        _kernel(unroll, norm is not None, epi, False, sq is not None, each, strided)(
++        _kernel(
++            unroll,
++            norm is not None,
++            epi,
++            False,
++            sq is not None,
++            each,
++            strided,
++            rows == skinny_linear.MAX_ROWS,
++        )(
+             grid=(tiles, 1, 1),
+             block=(32 * block_warps, 1, 1),
+             args=[
+@@ -548,7 +568,7 @@ def launch_summed(x, weight, residual, norm_weight, warps):
+     tiles = wide // 16
+     block_warps, unroll = skinny_linear.launch_shape(k, tiles, warps)
+     try:
+-        _kernel(unroll, False, 1, True, False)(
++        _kernel(unroll, False, 1, True, False, 0, 0, rows == skinny_linear.MAX_ROWS)(
+             grid=(tiles, 1, 1),
+             block=(32 * block_warps, 1, 1),
+             args=[
+diff --git a/torch/vm/library/one_cuda_graph.py b/torch/vm/library/one_cuda_graph.py
+index f2cab88..f34784c 100644
+--- a/torch/vm/library/one_cuda_graph.py
++++ b/torch/vm/library/one_cuda_graph.py
+@@ -74,11 +74,23 @@ the device the values it reads (``_CHECKED``) is not launched ahead. An
+ and the graph hands out, as one result more, a copy of the index made
+ where the embedding reads it: what the embedding read, whatever the graph
+ writes in front of the read or behind it and whatever memory the index
+-shares with a tensor it writes. One launch more (an ``index_select`` of
+-as many rows, of that copy) stops the device at an index out of range as
++shares with a tensor it writes. One launch more (a ``gather`` of as many
++elements by that copy, an ``index_select`` where the index is not int64)
++stops the device at an index out of range as
+ the code without the keyword does: behind a launch that is kept, and
+ behind the run of a call that is not launched ahead; never behind one
+-that is taken back.
++that is taken back. Where the index is itself an input of the region that
++is no constant and that shared no memory with a constant at the traced
++call (``_apart``), the graph makes no copy (a launch of its own in every
++run): no graph that is lowered here writes such an input (``_takes``), so
++what the embedding read is what the run read that input from, and the
++stop reads it there, behind the run: the fixed copy of a recording, which
++is this module's own memory; or the call's tensor, for a recording that
++reads the inputs where they are and for a run of the compiled code, and
++then only where no byte of it is in the storage of a constant the graph
++writes (``_Ahead._shares``: such inputs get no recording in place, and
++the compiled code runs on a copy of them, as the recording over the fixed
++copies reads them).
+ """
+ 
+ import contextlib
+@@ -116,7 +128,10 @@ _SAVED = 4 << 20
+ # strip's row, where its bytes are in ``saved``, the unit they are moved in (8 bytes, or 1 where a row is not whole
+ # words), and the address of the word that is set where restore 2 finds a difference. A position is read where it
+ # is when it saves, held into its range, and kept in ``at`` for the other two.
+-_ROWS_CHUNK = 4096
++# (How many units a block of 256 threads moves: one a thread. A thread that moves several asks for each load when
++# the store of the one before it is made, and what a run saves was last read a step ago: with 4096 units a block
++# the save of the rows a decode step writes, 16 KB each of 56 tensors, took 8 such round trips a thread.)
++_ROWS_CHUNK = 256
+ _ROWS_SOURCE = r"""
+ extern "C" __global__ void rows(const long long* table, unsigned char* saved, long long* at, int restore) {
+     const long long* e = table + 8 * blockIdx.x;
+@@ -173,6 +188,23 @@ def _origin(node):
+     return None
+ 
+ 
++def _apart(x, constants):
++    """Whether the tensor ``x`` is contiguous and has no byte in the storage of one of ``constants`` (False where
++    that cannot be told)."""
++    try:
++        if not isinstance(x, torch.Tensor) or not x.is_contiguous():
++            return False
++        first = x.data_ptr()
++        last = first + x.numel() * x.element_size()
++        for c in constants:
++            store = c.untyped_storage()
++            if first < store.data_ptr() + store.nbytes() and store.data_ptr() < last:
++                return False
++    except Exception:
++        return False
++    return True
++
++
+ def _takes(gm, inputs, const_names):
+     """Whether one recorded CUDA graph over fixed copies of the inputs that are no constants does what the
+     compiled graph does (see the top of this file), else why not."""
+@@ -394,15 +426,28 @@ class _Ahead(_Bound):
+     """A binding whose runs the region may launch ahead of its entry's comparison (the module, THE RUN AHEAD):
+     ``ahead`` and ``kept`` are what ``vm.lower_to`` asks of such a lowering. ``saves``: see _saves."""
+ 
+-    def __init__(self, compiled, constants, at, total, sightings, places, saves, indexed):
++    def __init__(self, compiled, constants, at, total, sightings, places, saves, indexed, sources=None):
+         super().__init__(compiled, constants, at, total, sightings, places)
+         self.saves = saves
++        # Of each embedding of the graph, where its stop reads the index: the place among the inputs of the one
++        # the embedding reads itself, or None (a copy the graph hands out, in their order). `direct`: those
++        # inputs. `wrote`: the storages of the constants the graph writes (those its operators name, and behind
++        # a recording those it was seen to write), as ranges of addresses (_shares).
++        self.sources = sources = [None] * len(indexed) if sources is None else list(sources)
++        self.direct = sorted({j for j in sources if j is not None})
++        self.copied = sum(1 for j in sources if j is None)
++        self.wrote: set[tuple[int, int]] = set()
++        if self.direct and type(saves) is list:
++            self._writes([self.constants[k] for k, _, _ in saves])
+         device = self.constants[0].device
+         self.device = device.index
+         # A tensor as long as the table of each embedding of the graph (_stop); the copies of the indexes they
+         # read (the last results of the compiled code, OneCudaGraph.__call__) of the run of the compiled code this
+         # call made (None: it made none), and those of each recording, by its results.
+         self.tables = [torch.empty(rows, dtype=torch.uint8, device=device) for rows in indexed]
++        # What `ahead` compares a call's inputs with: the shape, dtype, device and strides of each fixed copy,
++        # noted where the copies are made (_record), so that a call asks them of its inputs only.
++        self.shaped: list[Any] = []
+         self.last: Any = None
+         self.read: dict[int, Any] = {}
+         # Why no run of this binding is launched ahead (None: nothing so far), the launch that saves (restore 0),
+@@ -427,7 +472,7 @@ class _Ahead(_Bound):
+                 except Exception as e:
+                     self.rows, self.why = None, f"no launch ahead: the save was not recorded ({type(e).__name__})"
+             out = run(*args)
+-            n = len(out) - len(self.tables)
++            n = len(out) - self.copied
+             self.last = out[n:]
+             return out[:n]
+ 
+@@ -494,10 +539,37 @@ class _Ahead(_Bound):
+                     torch.cuda.synchronize()
+         plain = self._plain()
+         super()._record(inputs)
++        if self.direct:
++            self._writes(self.written)
++        self.shaped = [(f.shape, f.dtype, f.device, f.stride()) for f in self.fixed]
+         self.read[id(self.results)] = self.last
+         self.proved[self.graph] = self._proof(self.graph, plain, self.last)
+ 
++    def _writes(self, constants):
++        for c in constants:
++            store = c.untyped_storage()
++            self.wrote.add((store.data_ptr(), store.data_ptr() + store.nbytes()))
++
++    def _shares(self, inputs):
++        """Whether an input that an embedding reads as its index may have a byte in the storage of a constant the
++        graph writes: a run that reads that input where the call has it could then read an index the run itself
++        wrote, and the stop behind the run another one. (By addresses: the constants of a binding stay where
++        they are, the entry of the region looks, so what holds of an address holds at every call.)"""
++        for j in self.direct:
++            x = inputs[j]
++            if not x.is_contiguous():
++                return True
++            first = x.data_ptr()
++            last = first + x.numel() * x.element_size()
++            for begin, end in self.wrote:
++                if first < end and begin < last:
++                    return True
++        return False
++
+     def _in_place(self, key, inputs):
++        if self.direct and self._shares(inputs):
++            # No recording that reads these inputs where they are: the replay over the fixed copies instead.
++            return None
+         plain = self._plain()
+         made = super()._in_place(key, inputs)
+         if made is None:
+@@ -507,23 +579,42 @@ class _Ahead(_Bound):
+             self.proved[made[0]] = self._proof(made[0], plain, self.last)
+         return made
+ 
+-    def _stop(self, read):
++    def _stop(self, read, inputs):
+         # What an embedding does with an index that is not in its table, which the code compiled for this binding
+-        # does not do (the module): the device's stop, on the copies of what the embeddings of one run read.
+-        for table, index in zip(self.tables, read):
+-            torch.index_select(table, 0, index.reshape(-1))
++        # does not do (the module): the device's stop, on what the embeddings of one run read: the copies the
++        # run made (`read`), and of an index that is an input of the region, what the run read it from (`inputs`).
++        copies = iter(read)
++        for table, j in zip(self.tables, self.sources):
++            index = next(copies) if j is None else inputs[j]
++            # (aten::gather where it takes the index, int64: the same stop at an index below 0 or past the
++            # table, in a launch that is 2.5 us shorter on the device than aten::index_select's.)
++            if index.dtype == torch.int64:
++                torch.gather(table, 0, index.reshape(-1))
++            else:
++                torch.index_select(table, 0, index.reshape(-1))
+ 
+     def __call__(self, *inputs):
+         # A call that is not launched ahead. A run that draws random numbers is more than a launch.
+         generator = torch.cuda.default_generators[self.device] if self.why is None else None
+         state = generator.get_state() if generator is not None else None
+         self.last = None
++        if self.direct and self._shares(inputs):
++            shaped = self.state == 2 and all(
++                x.shape == shape and x.dtype == dtype and x.device == device and x.stride() == stride
++                for (shape, dtype, device, stride), x in zip(self.shaped, inputs)
++            )
++            if not shaped:
++                # The compiled code may run on the call's own tensors (no recording yet or none, or inputs that
++                # are not shaped as the recorded ones): on a copy of an index it could write, as the recording
++                # over the fixed copies reads it.
++                inputs = tuple(x.clone() if j in self.direct else x for j, x in enumerate(inputs))
+         out = super().__call__(*inputs)
+         if state is not None and self.why is None and not torch.equal(generator.get_state(), state):
+             self.why = "no launch ahead: the run draws random numbers"
+         if self.tables:
+             # (A replay: the copies are its recording's.)
+-            self._stop(self.read[id(out)] if self.last is None else self.last)
++            # (What the run read its inputs from: the fixed copies behind the replay of the recording over them.)
++            self._stop(self.read[id(out)] if self.last is None else self.last, self.fixed if out is self.results else inputs)
+         return out
+ 
+     def _plain(self):
+@@ -553,12 +644,10 @@ class _Ahead(_Bound):
+         written = [c.data for c in named]
+         before, why = None, None
+         try:
+-            stop = None
+-            if self.tables:
+-                stop = torch.cuda.CUDAGraph()
+-                with torch.cuda.graph(stop):
+-                    self._stop(read)
+-            recorded = torch._rust._region_ahead_recorded(graph, self.undo, stop, self.device)
++            # (No recording of the stop: `kept` launches it as `__call__` does, the operator itself. As a second
++            # recorded graph behind every kept launch it made a step 5 us longer where calls come back to back,
++            # 911 us against 906; where the caller waits after each call the two are the same.)
++            recorded = torch._rust._region_ahead_recorded(graph, self.undo, None, self.device)
+             if self.look is not None:
+                 look, noted, of = self.look
+                 before = [c.clone() for c in written]
+@@ -583,15 +672,14 @@ class _Ahead(_Bound):
+     def ahead(self, *inputs):
+         """For the region, behind its argument checks and in front of the comparison of what its trace read
+         (``vm.lower_to``, "A run ahead"): the engine's recording of the replay a call with these inputs comes to
+-        (with the replay that takes it back, and the one that stops the device at an index out of its table, behind
+-        a launch that is kept), and what ``kept`` is to be handed; or why this call is not launched ahead (a str).
++        (with the replay that takes it back), and what ``kept`` is to be handed; or why this call is not launched
++        ahead (a str). The stop of the device at an index out of its table, behind a launch that is kept, is ``kept``'s.
+         What a raw launch of the recording would not do as ``__call__`` does it (a call that records or runs the
+         compiled code, a replay with a hook, a run that draws random numbers) is not launched ahead."""
+         if self.why is not None or self.state != 2:
+             return self.why or "no launch ahead: no recording yet"
+-        fixed = self.fixed
+-        for f, x in zip(fixed, inputs):
+-            if x.shape != f.shape or x.dtype != f.dtype or x.device != f.device or x.stride() != f.stride():
++        for (shape, dtype, device, stride), x in zip(self.shaped, inputs):
++            if x.shape != shape or x.dtype != dtype or x.device != device or x.stride() != stride:
+                 return "no launch ahead: inputs that are not shaped as the recorded ones"
+         graphs = torch.cuda.graphs
+         if graphs._global_replay_start_hooks or graphs._global_replay_end_hooks:
+@@ -613,24 +701,32 @@ class _Ahead(_Bound):
+         if graph._tracker is not None or graph._replay_start_hooks or graph._replay_end_hooks or graph._retained.sync_before_fire or not graph._has_graph_exec:
+             return "no launch ahead: the recording's replay is more than a launch"
+         if graph is self.graph:
+-            for f, x in zip(fixed, inputs):
++            for f, x in zip(self.fixed, inputs):
+                 f.copy_(x)
+-        return self.recorded[graph], key
++        return self.recorded[graph], (key, self.fixed if graph is self.graph else inputs)
+ 
+-    def kept(self, key):
++    def kept(self, handed):
+         """The replay ``ahead`` named is launched and kept: what ``__call__`` does behind its replay, and the
+         results."""
++        key, inputs = handed
+         if self.written:
+             torch.autograd.graph.increment_version(self.written)
+         hit = self.in_place.get(key) if key is not None and self.in_place is not None else None
+         if hit is not None:
+-            return hit[1]
+-        if key is not None:
+-            seen = self.seen
+-            if len(seen) >= 64:
+-                seen.clear()
+-            seen[key] = seen.get(key, 0) + 1
+-        return self.results
++            out = hit[1]
++        else:
++            if key is not None:
++                seen = self.seen
++                if len(seen) >= 64:
++                    seen.clear()
++                seen[key] = seen.get(key, 0) + 1
++            out = self.results
++        if self.tables:
++            # The device's stop at an index out of its table, behind the launch that is kept, on the copies of
++            # the indexes that launch's recording makes and on what it read its inputs from (as __call__ behind a
++            # replay).
++            self._stop(self.read[id(out)], inputs)
++        return out
+ 
+ 
+ class OneCudaGraph:
+@@ -676,6 +772,10 @@ class OneCudaGraph:
+             return self.stock(gm, input_types)
+         patches = {**self.config, "triton.cudagraphs": False}
+         saves, lowered, indexed = _saves(gm, const_names) if self.ahead else None, gm, []
++        sources: list[int | None] = []
++        free = [n for n in names if n not in const_names]
++        examples = dict(zip(names, inputs)) if len(inputs) == len(names) else {}
++        consts = [examples.get(n) for n in names if n in const_names]
+         embeddings = [n for n in gm.graph.nodes if n.op == "call_function" and n.target is torch.ops.aten.embedding.default]
+         if type(saves) is list and embeddings:
+             results = next(iter(gm.graph.find_nodes(op="output"))).args[0]
+@@ -693,10 +793,19 @@ class OneCudaGraph:
+                 if node.op == "call_function" and node.target is torch.ops.aten.embedding.default:
+                     index, last = node.args[1], node.args[0].meta["val"].shape[0] - 1
+                     indexed.append(last + 1)
++                    # An index that is an input of the region and no constant: what the run reads that input
++                    # from holds what the embedding read (no graph lowered here writes it: _takes), so no copy.
++                    # (And only an input that shared no memory with a constant at the traced call: the compiled
++                    # code is AOT Autograd's for inputs that share memory as those did, and the region's entry
++                    # turns away a call whose tensors share it another way.)
++                    direct = index.op == "placeholder" and index.name in free and _apart(examples.get(index.name), consts)
++                    sources.append(free.index(index.name) if direct else None)
+                     with lowered.graph.inserting_before(node):
+-                        copies.append(lowered.graph.call_function(torch.ops.aten.clone.default, (index,)))
++                        if not direct:
++                            copies.append(lowered.graph.call_function(torch.ops.aten.clone.default, (index,)))
++                            copies[-1].meta = dict(index.meta)
+                         inside = lowered.graph.call_function(torch.ops.aten.clamp.default, (index, 0, last))
+-                    copies[-1].meta, inside.meta = dict(index.meta), dict(index.meta)
++                    inside.meta = dict(index.meta)
+                     node.replace_input_with(index, inside)
+             if copies:
+                 output.args = ((*output.args[0], *copies) if isinstance(output.args[0], tuple) else [*output.args[0], *copies],)
+@@ -713,7 +822,7 @@ class OneCudaGraph:
+         def bind(constants: Any) -> _Bound:
+             if saves is None:
+                 return _Bound(compiled, constants, at, total, sightings, places)
+-            return _Ahead(compiled, constants, at, total, sightings, places, saves, indexed)
++            return _Ahead(compiled, constants, at, total, sightings, places, saves, indexed, sources)
+ 
+         self.bound += 1
+         note(
+diff --git a/torch/vm/library/skinny_linear.py b/torch/vm/library/skinny_linear.py
+index e6a6beb..0ca5018 100644
+--- a/torch/vm/library/skinny_linear.py
++++ b/torch/vm/library/skinny_linear.py
+@@ -88,9 +88,11 @@ extern "C" __global__ void multi_linear(const elem_t* x, const elem_t* w0, const
+     for (int s = first; s < last; s += UNROLL) {
+         uint4 a[UNROLL], b[UNROLL], xx[UNROLL];
+         for (int j = 0; j < UNROLL; ++j) {
++            // (ALLROWS: compiled for an x of all 8 rows of the instruction, where the load of x has no test of
++            // its row in front of it.)
+             const bool on = s + j < last;
+             const int o = on ? (s + j) * 4 : first * 4;
+-            a[j] = on ? wa[o] : zero; b[j] = on ? wb[o] : zero; xx[j] = (on && g < M) ? xr[o] : zero;
++            a[j] = on ? wa[o] : zero; b[j] = on ? wb[o] : zero; xx[j] = (on && (ALLROWS || g < M)) ? xr[o] : zero;
+         }
+         for (int j = 0; j < UNROLL; ++j) {
+             MMA(a[j].x, b[j].x, a[j].y, b[j].y, xx[j].x, xx[j].y)
+@@ -119,7 +121,7 @@ extern "C" __global__ void multi_linear(const elem_t* x, const elem_t* w0, const
+ }
+ """
+ 
+-_kernels: dict[int, Any] = {}
++_kernels: dict[Any, Any] = {}
+ 
+ 
+ def plain(x: torch.Tensor, weights: list[torch.Tensor]) -> torch.Tensor:
+@@ -183,10 +185,16 @@ def launch(x: torch.Tensor, weights: list[torch.Tensor], warps: int) -> Any:
+     tiles = sum(sizes) // 16
+     block_warps, unroll = launch_shape(k, tiles, warps)
+     try:
+-        kernel = _kernels.get(unroll)
++        # (A kernel per form: for an x of all MAX_ROWS rows the test of the row in front of each load of x is
++        # folded away; measured on an H100, 28 launches as one CUDA graph: 5.37 us against 5.48 for three weights
++        # of K 1024 in 256 blocks, the results bit for bit the same.)
++        key = (unroll, rows == MAX_ROWS)
++        kernel = _kernels.get(key)
+         if kernel is None:
+-            source = _SOURCE.replace("UNROLL", str(unroll))
+-            kernel = _kernels[unroll] = torch.cuda._compile_kernel(
++            source = _SOURCE.replace("ALLROWS", str(int(key[1]))).replace(
++                "UNROLL", str(unroll)
++            )
++            kernel = _kernels[key] = torch.cuda._compile_kernel(
+                 source, "multi_linear"
+             )
+         kernel(
