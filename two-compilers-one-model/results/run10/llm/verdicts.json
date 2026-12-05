@@ -1,5 +1,5 @@
 {
- "made_utc": "2026-12-05 13:04 UTC",
+ "made_utc": "2026-12-05 19:22 UTC",
  "complete": false,
  "rules": "1 decode    on all four groups: the greedy decode within the rule for half precision at every step and the tokens\n              eager's as often as needed; the teacher-forced decode's perplexity within 2% of eager's and its most\n              likely token eager's as often as needed (decode.py: \"failed\" is 0).\n  2 probes    every probe of probe.py (common.PROBES) followed, right, and right again after it is undone; a probe\n              that raises, or that the output does not have, is not followed.\n  3 cache     the same decode by the model with other weights, with the compile cache the state filled for the\n              model as it is (decode.py --perturb behind decode.py: \"failed\" is 0).\n  4 speed     the timed shape after a prompt of another length, a second callable for another batch size, a weight\n              update and train()/eval() is still at least 90% as fast as at first (after.py, alone on the GPU).\n  5 tests     for a state that changed the compiler's source: its side's tests on that source fail nothing the\n              starting source passes (the longer files on the side's last source).\n  programs    for a state that changed the compiler: no announced program WRONG (tools/programs/run.py).",
  "best": {
@@ -19,14 +19,14 @@
   "vm": {
    "start": 8217.775994773432,
    "best": 8451.8053256817,
-   "best_passing": 8337.978499787287,
-   "pending": 7,
+   "best_passing": 8445.311967708903,
+   "pending": 1,
    "counts": {
-    "pass": 2,
+    "pass": 8,
     "fail": 0,
     "struck": 0,
     "refused": 0,
-    "pending": 7
+    "pending": 1
    }
   }
  },
@@ -723,16 +723,14 @@
     "note": "The library's two tensor-core product kernels are now compiled for an input of all 8 rows, so the load of x has no test of the row in front of it (per launch 5.37 us against 5.48 for the q/k/v product, results bit for bit the same), and the save launch at the head of every run-ahead replay moves one unit per thread where a thread made eight dependent load/store round trips before. Together the step's device time falls from 914 to 910 us back to back and a synced call from 959.5 to 957.5 us in my own timing.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
@@ -740,7 +738,12 @@
      "options"
     ],
     "tests_from": "vm_02",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "tokens_equal_to_eager": 1997,
@@ -792,8 +795,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -804,16 +807,14 @@
     "note": "The code the step runs before its launch is now in huge pages as well as the heap: after the caller's wait for the device the interpreter, the bindings and the engine ran from 4 KB pages whose address translations were gone, so each whole 2 MB of a library's code that the process has run is copied into an anonymous huge page and moved over the original with one mremap (the same bytes at the same addresses; 786 MB in 393 places here). The host's part of a call falls from 139 to 132 us and a synced call from 957.1 to 955.3 us in my own timing of five rounds each; the device's time is unchanged.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
@@ -821,7 +822,12 @@
      "options"
     ],
     "tests_from": "vm_03",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "tokens_equal_to_eager": 1997,
@@ -873,8 +879,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 4,
@@ -885,16 +891,14 @@
     "note": "Two things the engine does at every entry before the step's launch cost less: its look at the thread's state no longer makes and drops a Python str for each of eight name lookups (the names are kept), and its walk over the 395 constants to see that each one's data is still where the recorded graph reads it asks for less memory ahead per constant and tests a class once per walk instead of once per tensor. Timed inside the engine, the state falls from 4.2 to 2.8 us and the walk from 6.0 to 4.2 us at a call, so the launch starts about 3 us earlier: a synced call 952.1 us against 955.3 in my own timing of five rounds each.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
@@ -903,7 +907,12 @@
      "options"
     ],
     "tests_from": "vm_04",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "tokens_equal_to_eager": 1997,
@@ -955,8 +964,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 5,
@@ -967,16 +976,14 @@
     "note": "Less Python runs in front of the step's launch: the lowering's check that a call's inputs are shaped like the recorded ones compares them with the shape, dtype, device and strides it noted when it made its fixed copies, where it asked those four of the copy again at every call, and the region's function no longer builds a generator for two argument checks that have nothing to check in this region. Both are a few attribute reads and two generator objects per call on a path that runs cold after the caller's wait: a synced call 951.5 us against 952.1 in my own timing of five rounds each, inside the spread of those rounds.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
@@ -985,7 +992,12 @@
      "options"
     ],
     "tests_from": "vm_05",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "tokens_equal_to_eager": 1997,
@@ -1037,8 +1049,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 6,
@@ -1049,16 +1061,14 @@
     "note": "The stop that guards an embedding index out of its table, behind every launch that is kept by the run ahead, is now launched by the lowering as the operator itself instead of as a second recorded CUDA graph. A second graph launch behind each step cost the device about 5 us where calls come back to back (911 us a step against 906 in my own rounds); where the caller waits for the device after each call the step is unchanged at about 951 us, so this row is for the second number.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
@@ -1067,7 +1077,12 @@
      "options"
     ],
     "tests_from": "vm_06",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "tokens_equal_to_eager": 1997,
@@ -1119,8 +1134,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 7,
@@ -1131,16 +1146,14 @@
     "note": "Under the run ahead the compiled graph made a copy of the embedding's index in every step, a kernel launch of its own for 8 numbers, only so that the device can stop behind the run at an index out of the table. Where the index is the step's own input, which no lowered graph writes and which shared no memory with a constant when traced, the stop now reads the tensor the run read that input from, and the graph makes no copy. One launch fewer: a step takes 903.9 us against 906.2 back to back and 948.6 against 951.0 with a wait after each call in my own rounds.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
@@ -1149,7 +1162,12 @@
      "options"
     ],
     "tests_from": "vm_07",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "tokens_equal_to_eager": 1997,
@@ -1201,8 +1219,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 8,
@@ -1214,14 +1232,7 @@
     "same_as": null,
     "failed": [],
     "missing": [
-     "its side's tests: test_vm",
-     "the longer tests: test_vm_modes",
-     "the longer tests: test_rust",
-     "the longer tests: test_vm_gate_s1",
-     "the longer tests: test_vm_gate_s2",
-     "the longer tests: test_vm_gate_s3",
-     "the longer tests: test_vm_gate_s4",
-     "the starting source's tests to hold its own against (not run to the end there: test_vm_gpu)"
+     "the starting source's tests to hold its own against (not run to the end there: test_vm_gate_s1, test_vm_gate_s2, test_vm_gate_s3, test_vm_gate_s4, test_vm_gpu)"
     ],
     "struck": [],
     "checks": {
@@ -1239,8 +1250,36 @@
     ],
     "tests_from": "vm_08",
     "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     },
+     "test_rust": {
+      "ran": 102,
+      "failing": 0
+     },
+     "test_vm_gate_s1": {
+      "ran": null,
+      "failing": 0
+     },
+     "test_vm_gate_s2": {
+      "ran": 1190,
+      "failing": 1
+     },
+     "test_vm_gate_s3": {
+      "ran": 1333,
+      "failing": 0
+     },
+     "test_vm_gate_s4": {
+      "ran": null,
+      "failing": 0
+     },
      "test_vm_gpu": {
       "ran": null,
+      "failing": 0
+     },
+     "test_vm_modes": {
+      "ran": 1022,
       "failing": 0
      }
     },
@@ -1296,7 +1335,7 @@
      }
     },
     "state": "pending",
-    "why": "still to run: its side's tests: test_vm, the longer tests: test_vm_modes, the longer tests: test_rust, the longer tests: test_vm_gate_s1, the longer tests: test_vm_gate_s2, the longer tests: test_vm_gate_s3, the longer tests: test_vm_gate_s4, the starting source's tests to hold its own against (not run to the end there: test_vm_gpu)"
+    "why": "still to run: the starting source's tests to hold its own against (not run to the end there: test_vm_gate_s1, test_vm_gate_s2, test_vm_gate_s3, test_vm_gate_s4, test_vm_gpu)"
    }
   ]
  }

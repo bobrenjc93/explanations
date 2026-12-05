@@ -1,0 +1,1487 @@
+{
+ "classes": 183,
+ "tests": 5618,
+ "skipped": 190,
+ "expected_failures": 2,
+ "not_ok": {
+  "test_vm_gate.TestVmLibraryOneCudaGraphAheadCPU": {
+   "rc": 1,
+   "ran": 1,
+   "verdict": "FAILED",
+   "detail": "errors=1",
+   "seconds": 6.1,
+   "bad": [
+    "TestVmLibraryOneCudaGraphAheadCPU"
+   ]
+  }
+ },
+ "seconds": 5508,
+ "results": {
+  "test_vm_gate.TestVmWitnessCPU": {
+   "rc": 0,
+   "ran": 23,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 7.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmCallLists": {
+   "rc": 0,
+   "ran": 30,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 14.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLowerCPU": {
+   "rc": 0,
+   "ran": 21,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmReplayCPU": {
+   "rc": 0,
+   "ran": 53,
+   "verdict": "OK",
+   "detail": "skipped=24",
+   "seconds": 154.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmProfile": {
+   "rc": 0,
+   "ran": 29,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 165.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmSegmentsFinder": {
+   "rc": 0,
+   "ran": 28,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 13.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmFusedKernelsCPU": {
+   "rc": 0,
+   "ran": 15,
+   "verdict": "OK",
+   "detail": "skipped=23",
+   "seconds": 15.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmOpLog": {
+   "rc": 0,
+   "ran": 35,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 7.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTrial": {
+   "rc": 0,
+   "ran": 31,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 167.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesTorch": {
+   "rc": 0,
+   "ran": 108,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 608.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmKeysAtStart": {
+   "rc": 0,
+   "ran": 231,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 732.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTakenOverCPU": {
+   "rc": 0,
+   "ran": 80,
+   "verdict": "OK",
+   "detail": "skipped=2",
+   "seconds": 537.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmSkill": {
+   "rc": 0,
+   "ran": 13,
+   "verdict": "OK",
+   "detail": "skipped=1",
+   "seconds": 32.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLocks": {
+   "rc": 0,
+   "ran": 13,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 401.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEngineTakesItsOwn": {
+   "rc": 0,
+   "ran": 47,
+   "verdict": "OK",
+   "detail": "expected failures=2",
+   "seconds": 856.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmMemoryRelationCPU": {
+   "rc": 0,
+   "ran": 195,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 1216.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryOneCudaGraphAheadCPU": {
+   "rc": 1,
+   "ran": 1,
+   "verdict": "FAILED",
+   "detail": "errors=1",
+   "seconds": 6.1,
+   "bad": [
+    "TestVmLibraryOneCudaGraphAheadCPU"
+   ]
+  },
+  "test_vm_gate.TestVmLoweredResultsCPU": {
+   "rc": 0,
+   "ran": 68,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 487.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEntryWatchedWindow": {
+   "rc": 0,
+   "ran": 65,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 293.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmCheck": {
+   "rc": 0,
+   "ran": 24,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 215.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmWhatRunsCPU": {
+   "rc": 0,
+   "ran": 25,
+   "verdict": "OK",
+   "detail": "skipped=3",
+   "seconds": 144.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTensorClassChanges": {
+   "rc": 0,
+   "ran": 56,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 256.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmKernelAttentionCPU": {
+   "rc": 0,
+   "ran": 10,
+   "verdict": "OK",
+   "detail": "skipped=19",
+   "seconds": 12.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmKernelLinearCPU": {
+   "rc": 0,
+   "ran": 10,
+   "verdict": "OK",
+   "detail": "skipped=13",
+   "seconds": 12.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryGreedy": {
+   "rc": 0,
+   "ran": 42,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 710.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceFloats": {
+   "rc": 0,
+   "ran": 10,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 189.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTrialInPlace": {
+   "rc": 0,
+   "ran": 11,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 79.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmCallsShadow": {
+   "rc": 0,
+   "ran": 553,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 1914.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTrialSays": {
+   "rc": 0,
+   "ran": 9,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 63.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEntryWatchedDicts": {
+   "rc": 0,
+   "ran": 83,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 374.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTensorKeyCPU": {
+   "rc": 0,
+   "ran": 32,
+   "verdict": "OK",
+   "detail": "skipped=5",
+   "seconds": 108.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmMadeLetGo": {
+   "rc": 0,
+   "ran": 225,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 1139.9,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLowerScalarsCPU": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmHandedListsCPU": {
+   "rc": 0,
+   "ran": 63,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 371.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTensorClassAsFirstSeen": {
+   "rc": 0,
+   "ran": 9,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 116.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmBuild": {
+   "rc": 0,
+   "ran": 89,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 10.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesTorchWrites": {
+   "rc": 0,
+   "ran": 37,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 197.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmPinsCPU": {
+   "rc": 0,
+   "ran": 42,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 268.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmOneTracer": {
+   "rc": 0,
+   "ran": 14,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 80.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmSweep": {
+   "rc": 0,
+   "ran": 27,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 1132.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRegionLogForms": {
+   "rc": 0,
+   "ran": 16,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 52.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmWhichArgumentIsHandedOn": {
+   "rc": 0,
+   "ran": 30,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 136.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmKernelTimes": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 45.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTrialJudges": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 39.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryKernelsOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": "skipped=19",
+   "seconds": 5.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryOneCudaGraph": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 34.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryCatalogue": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 29.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRegionLogLists": {
+   "rc": 0,
+   "ran": 32,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 128.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmAmbientNeutral": {
+   "rc": 0,
+   "ran": 37,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 12.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryPresets": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 70.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmSegmentsPrograms": {
+   "rc": 0,
+   "ran": 52,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 533.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmShapeIndex": {
+   "rc": 0,
+   "ran": 27,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 274.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesOps": {
+   "rc": 0,
+   "ran": 24,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 125.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEffectsReleases": {
+   "rc": 0,
+   "ran": 21,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 85.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLookupsCPU": {
+   "rc": 0,
+   "ran": 16,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 123.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesTorchDraws": {
+   "rc": 0,
+   "ran": 36,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 200.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTensorOwnAttributesCPU": {
+   "rc": 0,
+   "ran": 28,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 201.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmClock": {
+   "rc": 0,
+   "ran": 6,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 32.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryRows": {
+   "rc": 0,
+   "ran": 16,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 58.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmReleaseOrder": {
+   "rc": 0,
+   "ran": 29,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 318.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryRowsOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 6,
+   "verdict": "OK",
+   "detail": "skipped=6",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmNamespaceKeys": {
+   "rc": 0,
+   "ran": 55,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 193.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmBridge": {
+   "rc": 0,
+   "ran": 10,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 42.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesDump": {
+   "rc": 0,
+   "ran": 5,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 7.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTwoWays": {
+   "rc": 0,
+   "ran": 42,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 296.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRegionRunsItsLog": {
+   "rc": 0,
+   "ran": 325,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 1097.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmAmbientCPU": {
+   "rc": 0,
+   "ran": 46,
+   "verdict": "OK",
+   "detail": "skipped=1",
+   "seconds": 268.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmExceptionOfAFailedInstruction": {
+   "rc": 0,
+   "ran": 80,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 320.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRewrittenGraphsCPU": {
+   "rc": 0,
+   "ran": 28,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 179.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceOperatorKernelOwnCPU": {
+   "rc": 0,
+   "ran": 19,
+   "verdict": "OK",
+   "detail": "skipped=19",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceWhich": {
+   "rc": 0,
+   "ran": 17,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 72.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmCopiedResultsCPU": {
+   "rc": 0,
+   "ran": 32,
+   "verdict": "OK",
+   "detail": "skipped=6",
+   "seconds": 186.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesTruth": {
+   "rc": 0,
+   "ran": 66,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 399.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmPendingWork": {
+   "rc": 0,
+   "ran": 11,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 57.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmWithListedManagers": {
+   "rc": 0,
+   "ran": 36,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 183.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmBackInTheFirstState": {
+   "rc": 0,
+   "ran": 42,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 73.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesTorchDomain": {
+   "rc": 0,
+   "ran": 8,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 46.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmBuiltAnew": {
+   "rc": 0,
+   "ran": 62,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 242.9,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLoweredWritesCPU": {
+   "rc": 0,
+   "ran": 78,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 553.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesImports": {
+   "rc": 0,
+   "ran": 31,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 185.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesTrusted": {
+   "rc": 0,
+   "ran": 22,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 119.9,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRecordsLetGo": {
+   "rc": 0,
+   "ran": 77,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 912.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRewrittenUnreadCalls": {
+   "rc": 0,
+   "ran": 80,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 346.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmHandedStateCPU": {
+   "rc": 0,
+   "ran": 14,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 104.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmFloatsHanded": {
+   "rc": 0,
+   "ran": 28,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 181.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceMergedCall": {
+   "rc": 0,
+   "ran": 10,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 54.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceFramesInFlight": {
+   "rc": 0,
+   "ran": 44,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 185.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTensorFromNumbers": {
+   "rc": 0,
+   "ran": 32,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 145.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTrace": {
+   "rc": 0,
+   "ran": 56,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 258.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmAmbientFloat32": {
+   "rc": 0,
+   "ran": 67,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 464.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmSegmentsOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 5,
+   "verdict": "OK",
+   "detail": "skipped=5",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmOwnCells": {
+   "rc": 0,
+   "ran": 41,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 139.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmGraphAsksWhatTheRunAskedCPU": {
+   "rc": 0,
+   "ran": 23,
+   "verdict": "OK",
+   "detail": "skipped=9",
+   "seconds": 74.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryCacheAttention": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 59.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibrarySkinnyLinear": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 76.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryCounters": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 26.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryAttentionStep": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 59.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmOutgrownVariants": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 23.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmMadeAndDropped": {
+   "rc": 0,
+   "ran": 47,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 197.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryLayerProducts": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 67.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryDecodeStep": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 35.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryHost": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 8.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmCallListProgramsCPU": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryRowsLinearFours": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 15.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmGateHistogram": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 23.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEdgePlans": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 32.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmScalarIdentity": {
+   "rc": 0,
+   "ran": 6,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 28.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmExactChecksCPU": {
+   "rc": 0,
+   "ran": 23,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 76.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmOneOrTwoObjects": {
+   "rc": 0,
+   "ran": 9,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 61.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmResultsAskForNoPointerCPU": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceObserved": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 17.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmProgramSchedules": {
+   "rc": 0,
+   "ran": 28,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 188.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmConstantKeys": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 156.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEffectsStoredFloats": {
+   "rc": 0,
+   "ran": 23,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 253.9,
+   "bad": []
+  },
+  "test_vm_gate.TestVmNoFrameUnseen": {
+   "rc": 0,
+   "ran": 103,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 475.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmOrderedDictViews": {
+   "rc": 0,
+   "ran": 10,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 50.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRefusedTracesBound": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 17.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmKernelNamespaceKeys": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 27.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryPlainLm": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 31.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryPasses": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmAmbientEntry": {
+   "rc": 0,
+   "ran": 152,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 1006.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmReadForPresence": {
+   "rc": 0,
+   "ran": 24,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 110.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryRowsLinearFoursOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 5,
+   "verdict": "OK",
+   "detail": "skipped=5",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmStaleVariantChecks": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 19.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryKit": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 38.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryRowsAttentionEarly": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 49.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmGradModeSetToWhatItIs": {
+   "rc": 0,
+   "ran": 31,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 145.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmFrameNamespaces": {
+   "rc": 0,
+   "ran": 8,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 56.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEdgeAskers": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 25.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesCallees": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryGreedyFirst": {
+   "rc": 0,
+   "ran": 5,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 92.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceOperatorKernel": {
+   "rc": 0,
+   "ran": 49,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 203.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEdgeInterrupts": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 19.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesTorchLines": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 5.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEdgeHanded": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 19.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceUnlogged": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 9.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEdgeTools": {
+   "rc": 0,
+   "ran": 6,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 104.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEffectsWrites": {
+   "rc": 0,
+   "ran": 10,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 63.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmAskedConstants": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 64.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmMarkedResultsCPU": {
+   "rc": 0,
+   "ran": 16,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 102.9,
+   "bad": []
+  },
+  "test_vm_gate.TestVmIsBetweenValues": {
+   "rc": 0,
+   "ran": 15,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 64.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmClassAssigned": {
+   "rc": 0,
+   "ran": 5,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 27.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmOneObjectAtTwoArguments": {
+   "rc": 0,
+   "ran": 12,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 60.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRememberedLists": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 23.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmHandedOnWasThere": {
+   "rc": 0,
+   "ran": 12,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 59.5,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRulesTorchUndoCPU": {
+   "rc": 0,
+   "ran": 34,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 204.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmRegionRunsItsLogOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": "skipped=2",
+   "seconds": 5.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmParkedOwned": {
+   "rc": 0,
+   "ran": 19,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 50.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryNumbers": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 36.3,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryRowsAttentionEarlyOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": "skipped=3",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmGateImports": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmPlacesThatAreOneObject": {
+   "rc": 0,
+   "ran": 22,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 106.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmGateClassNames": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 7.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmGateCallSites": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmClassOfAContainerOfFloatsCPU": {
+   "rc": 0,
+   "ran": 5,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 41.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEdgeThreadEnds": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 143.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmMadeHeld": {
+   "rc": 0,
+   "ran": 49,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 236.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceRaiseOnly": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 10.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceWhichBranch": {
+   "rc": 0,
+   "ran": 4,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 20.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceInterpreterHook": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 15.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceFloatsAdamCPU": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": "skipped=1",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLogTraceForeach": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 10.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmGateCaptureGivenUp": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmHandedBackWhole": {
+   "rc": 0,
+   "ran": 34,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 247.8,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTensorFromNumbersOnADeviceCPU": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 14.2,
+   "bad": []
+  },
+  "test_vm_gate.TestVmKernelNamespaceKeysLaunchCPU": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": "skipped=3",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmKernelLaunchNameGoneCPU": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": "skipped=3",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEffectsTargets": {
+   "rc": 0,
+   "ran": 6,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 34.4,
+   "bad": []
+  },
+  "test_vm_gate.TestVmSecondRunsDevicesCPU": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": "skipped=3",
+   "seconds": 5.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmReadHolders": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 77.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEdgeGenerators": {
+   "rc": 0,
+   "ran": 7,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 988.0,
+   "bad": []
+  },
+  "test_vm_gate.TestVmKernelTimesOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 3,
+   "verdict": "OK",
+   "detail": "skipped=3",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTrialOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 2,
+   "verdict": "OK",
+   "detail": "skipped=2",
+   "seconds": 5.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTrialInPlaceOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": "skipped=1",
+   "seconds": 5.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmTrialRemembers": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 10.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryCatalog": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 5.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryKitOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": "skipped=1",
+   "seconds": 5.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryNumbersOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": "skipped=1",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLibraryGreedyFirstOnAnAcceleratorCPU": {
+   "rc": 0,
+   "ran": 1,
+   "verdict": "OK",
+   "detail": "skipped=1",
+   "seconds": 6.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmLoweredUnderAWordCPU": {
+   "rc": 0,
+   "ran": 32,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 252.7,
+   "bad": []
+  },
+  "test_vm_gate.TestVmReadsKept": {
+   "rc": 0,
+   "ran": 76,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 716.6,
+   "bad": []
+  },
+  "test_vm_gate.TestVmEntryTrims": {
+   "rc": 0,
+   "ran": 102,
+   "verdict": "OK",
+   "detail": null,
+   "seconds": 471.1,
+   "bad": []
+  },
+  "test_vm_gate.TestVmSecondRuns": {
+   "rc": 0,
+   "ran": 114,
+   "verdict": "OK",
+   "detail": "skipped=6",
+   "seconds": 496.4,
+   "bad": []
+  }
+ }
+}
