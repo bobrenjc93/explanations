@@ -1,0 +1,340 @@
+NOTES of the independent reader r29/modread on work/module_entry.patch (the cold bypass and Module instances)
+==========================================================================================================
+(UTC, 2026-12-05; MEASURED and ARGUED are kept apart; FINAL 21:13; no process of mine is running)
+
+VERDICT: ACCEPT WITH NAMED CORRECTIONS. It is a partial repair, not the repair of the defect: do not close the
+finding on it. WHY: it changes no result (57 programs + 21 controls, 80 calls each beside eager) and repairs
+the shapes its author measured and more; but (1) the same loss of the region is still there, on the corrected
+engine, for a Module instance with a forward hook or pre-hook on one child, a Lazy* child, spectral_norm on a
+child, or a first call that calls no child, and for a plain function; (2) it makes Module instances that have
+no region up to 47% slower a call (30,600 -> 20,800 calls a second); (3) its tests hold only shapes it repairs.
+
+  For it: no wrong result on either engine; it repairs every shape its author measured and more (also
+  nn.TransformerEncoderLayer and an LSTM with a head, which have the defect on the merged engine, and a
+  function-only form of the defect); the door is read-only; no engine test I ran fails; with either of its
+  two working places taken out its 7 tests fail again.
+  Against it, by weight:
+  (1) F1, F2. The defect is still there for common shapes: a Module instance with a forward hook (or pre-hook)
+      on ONE child (also nn.TransformerEncoderLayer with a hook on self_attn; torch.nn.utils.spectral_norm or
+      weight_norm on a child), with a Lazy* child, or that calls no child in its first call: region runs on
+      calls 26..35 only, on the corrected engine as on the merged one, while the same model inside a function
+      keeps its region. What happens in call 1 decides: a hook that is there in the first call ALONE is
+      enough. And it is not a defect of Module instances: a plain FUNCTION whose first call does not reach
+      the function with the work loses its region the same way, on both engines.
+  (2) F3. It costs where the bypass was right: a Module instance with no region anywhere runs slower for the
+      life of the process (the mark is never taken back): +47% on a toy made of frames alone (33 -> 48
+      us/call), +17% on a 24-layer MLP in eval mode (154 -> 180), +11% on 12 layers, in the noise on 4.
+      About +4% on a function that has its region and then calls 40 cold modules.
+  (3) F5. Its tests cover only shapes the correction repairs; none of the shapes in (1), no cost, no state
+      change.
+  NAMED CORRECTIONS (what I would ask for before it is called done; none of them built or tested by me):
+  C1. The account and the test class's docstring say the defect is one of Module instances whose entry code
+      is deep, and that a function is "hot, never cold". Both are too narrow (F1, F2). Say that the patch
+      repairs ONE way the first plan's record is incomplete (a clone passed over) and that two more are open:
+      a site with NO record, and a clone that NEVER RAN (its empty record counts as deep).
+  C2. Put the programs of F1 and F2 in the test file as expected failures, so that 11 green tests are not read
+      as "a Module instance keeps its region".
+  C3. The cost: either show it is not paid in the floor's programs (the author measured five programs where
+      the mark fires and four toys; F3's programs are Module INSTANCES without a region, which he did not
+      time beyond the 4-layer one), or do not honour the mark for a program that has no region at all
+      (ARGUED: then nothing can be lost under a deep frame; not tried).
+  C4. Small: the door has no program column (F5); the test of the door holds only in a process of its own.
+
+Engines (both built by me on cores 54-59 from the merged source, 20:24 and 20:26):
+  merged     r29/modread/tree      (copy_merged_to.sh; engine source byte-equal to r29/merge; so 694f7c8ebad2d81d)
+  corrected  r29/modread2/tree     (merged + module_entry.patch; mod.rs and lib.rs byte-equal to the author's tree)
+Method: work/probes/common.py: 80 calls beside eager on a SECOND copy of the model made from the same seed;
+region runs counted by a callable the program puts in with vm.lower_to (not the engine's counter, not the
+door); exact compare of results (dtype, shape, bits). One process per case and engine:
+  cd r29/modread  && ./py work/probes/shapes.py CASE              merged engine
+  cd r29/modread2 && ./py ../modread/work/probes/shapes.py CASE   corrected engine
+  ... shapes.py CASE function                                     the control: the same model in `lambda *a: m(*a)`
+Outputs: work/out/shapes/CASE.{merged,corrected}.txt, CASE.function.{merged,corrected}.txt.
+"10 (26..35)" below means: 10 region runs in 80 calls, on calls 26 to 35, none behind the bypass.
+
+FINDINGS BY WEIGHT
+==================
+F1. LOST REGION, the correction does not help. (MEASURED; programs: shapes.py, the cases named)
+      case (M: two Linear children, as the author's)          merged        corrected     as a function (both engines)
+      hook_on_one_child   m.a.register_forward_hook(hook)     10 (26..35)   10 (26..35)   55 (26..80)
+      hook_on_second_child  m.b.register_forward_hook(hook)   10 (26..35)   10 (26..35)   55 (26..80)
+      prehook_on_one_child  m.a.register_forward_pre_hook     10 (26..35)   10 (26..35)
+      hook_on_one_child_changes_output                        10 (26..35)   10 (26..35)
+      hook_on_child_in_call_1_only  the hook on m.a is removed
+                          before call 2: the author's program
+                          from the second call on             10 (26..35)   10 (26..35)   55 (26..80)
+      hook_on_child_removed_at_11                             10 (26..35)   10 (26..35)
+      lazy_first_child    a = nn.LazyLinear(8), b = Linear    10 (26..35)   10 (26..35)   55 (26..80)
+      lazy_both_children  a, b = nn.LazyLinear(8)             10 (26..35)   10 (26..35)
+      late_child_at_2     forward calls no child in call 1    20 (26..35)   20 (26..35)   55 (26..80)
+      real_transformer_hook_on_attn  nn.TransformerEncoderLayer(16, 2, 32).eval() with
+                          m.self_attn.register_forward_hook   16 (28..35)   16 (28..35)   110 (26..80)
+      real_lstm_head_hook_on_rnn   (LSTM + Linear head).eval() 10 (26..35)   10 (26..35)
+      real_lstm_head_hook_on_head                             10 (26..35)   10 (26..35)
+      real_spectral_norm_one_child  m.a = torch.nn.utils.spectral_norm(m.a)  (it sets a forward pre-hook)
+                                                              20 (26..35)   20 (26..35)   110 (26..80)
+      real_weight_norm_one_child    m.a = torch.nn.utils.weight_norm(m.a)   10 (26..35)   10 (26..35)
+    (as a function: `shapes.py CASE function`, the same model called inside a lambda; blank = not run.)
+    (Without the hook the correction repairs both models: 16 -> 106 and 10 -> 55. With the hook on another
+    child it can go either way: real_transformer_hook_on_norm2 16 -> 106, repaired.)
+    Results are equal to eager in all of them (the region is lost, nothing is wrong).
+    What the bypass decided there (MEASURED with the door, corrected engine, work/probes/door_rows.py CASE,
+    work/out/rows/CASE.txt):
+      hook_on_one_child:    Module._wrapped_call_impl COLD not deep; Module._call_impl (depth 0, its OWN
+                            Compiled) COLD DEEP; M.forward warm, regions=1. The mark fired (Linear.forward d2).
+      hook_on_second_child: Module._wrapped_call_impl COLD DEEP; the mark fired nowhere.
+      lazy_first_child, late_child_at_2: as hook_on_one_child (own _call_impl COLD DEEP under an entry code
+                            that is not deep). lazy_both_children: as hook_on_second_child (entry COLD DEEP).
+    WHY. MEASURED are the rows (work/out/rows/hook_on_one_child.txt, hook_on_second_child.txt); how `deep`
+    reads them is ARGUED from exec/mod.rs, not single-stepped:
+      a. hook on the second child. Row: the clone `Module._call_impl <- Module._wrapped_call_impl:1787` is
+         COLD DEEP and its only clones are `is_compiling <- ...:1889` and `Module._call_impl.<locals>.inner
+         <- ...:1893`: the hooks path. Its first frame was the hooked child, so its record has nothing at
+         module.py:1798 and no clone there. M.forward arrives at 1798 at every call: no clone at the site, so
+         no mark (the mark needs a clone that is passed over), and `deep` finds no record at 1798: deep.
+      b. hook on the first child (and LazyLinear, whose first call runs a pre-hook; and a first call that
+         calls no child). Rows: the entry code COLD, not deep; the clone under it not deep (its clone
+         `Linear.forward <- ...:1787 > ...:1798` PASSED); but `Module._call_impl` depth 0, the code's OWN
+         Compiled, COLD DEEP, with a clone `M.forward <- Module._call_impl:1798` optimized=0 (it never ran).
+         The entry code is run by CPython and hands nothing to a clone, so _call_impl under it is found BY
+         CODE: the own Compiled. That was optimized in call 1 when its first frame returned, and by then the
+         only frame recorded at 1798 was M.forward (the hooked child calls forward at 1841, inside `inner`):
+         1798 gets a clone of M.forward. The own plan is not entered again before the bypass, so the clone
+         never runs: its record is empty, and `deep` over an empty record is true. No mark can fire on a
+         clone that never runs. In the author's case this path is open only because the own _call_impl
+         recorded TWO forwards at 1798 in call 1 and so has no clone there (row in work/out/rows/base.txt:
+         `Module._call_impl` depth 0 COLD, not deep).
+      The author's other idea (weak point 3: "do not make an ENTRY code deep while any code of its program
+      has a region") would not cover b: there the entry code IS not deep and the region is lost one frame down.
+    So the author's weak point 2 ("it sees a mismatch only before call 36") is not the hole that matters:
+    these lose the region from the first bypass on, with every mismatch happening in call 1 or 2.
+
+F2. THE ROOT CAUSE IS WIDER THAN STATED: not Module instances. (MEASURED; shapes.py function_first_plain)
+      def hot(x): y = torch.relu(x @ w) * 2 + 1; return torch.relu(y @ w) * 2 + 1
+      def g(x):                      # seen = [False]
+          if not seen[0]: seen[0] = True; return x * 1
+          return hot(x)
+      f = vm(g)                      merged 20 (26..35, 2 a call)   corrected 20 (26..35)
+    Door (work/out/rows/function_first_plain.txt): g COLD DEEP regions=0; hot warm regions=2. Two codes, no
+    module, no clone. Also function_first_plain_module (g calls m.forward(x)): 10 (26..35) on both.
+    And on the merged engine the author's own defect has a function form, which the correction repairs
+    (shapes.py function_switch_at_11): g calls `f = small if n <= 10 else hot; return f(x)`, one call site,
+    a small function in the first ten calls and the function with the work after: merged 20 (26..35),
+    corrected 110 (26..80); door: the clone of `small` PASSED, g cold and not deep. So the defect was never
+    about Module._wrapped_call_impl: any entry code is cold and deep when the code with the region is found
+    by code under it and the first plan's record does not show it.
+    The author's root cause ("deep trusted the engine's record of the first plan; that record was
+    incomplete") is RIGHT; "Why a Module instance and not a function ... hot, never cold" is NOT: a function is
+    cold and deep whenever its first call recorded no frame at the site that later enters the code with the
+    region. The correction repairs one way the record is incomplete (a clone passed over); a site with NO
+    record and a clone that NEVER RAN are two more, and F1 is made of them.
+
+F3. COST, where the bypass was right. (MEASURED; work/probes/cost.py CASE, run_cost.sh: merged and corrected
+    alternating, one process at a time, 3 rounds, each best of 9 x 2000 calls after 300; one thread, cores
+    54-59, other builders on the machine; work/out/cost/CASE.txt. No region in any of them: 0 runs.)
+      us/call, the rounds (three unless it says)       merged               corrected            eager
+      identity40  Sequential of 40 modules of two      33.0 31.9 33.2       48.0 48.9 47.3       29
+                  classes that return their input      (30,600 calls/s)     (20,800 calls/s)     +47%
+      identity40_one_class  the same, ONE class        30.5 31.1 30.9       45.2 45.3 46.0       27    +48%
+      mlp24_eval  Sequential of 8 x (Linear(8,8),     160.6 146.0 153.8    189.7 184.4 169.1    134   mean +17%
+                  ReLU, Dropout).eval(), 4 rounds      153.7                177.5                      (153.5 -> 180.2)
+      seq12  Sequential of 6 x (Linear(8,8), ReLU),    91.1 85.2 84.4 82.9  97.9 95.0 95.0 97.5  70    mean +11%
+                  7 rounds                             86.4 83.9 85.4       92.2 96.8 91.8             (85.6 -> 95.2)
+      seq4   the author's (Linear, ReLU) x 2           38.2 35.0 41.6       41.0 38.2 41.3       24    in the noise
+      tree   8 children, each from its own site        13.9 14.2 13.8       13.9 14.2 14.4       10    none seen
+      loop_functions  a function, 40 calls of 2 fns     7.9  7.9  8.0        8.3  8.1  8.2        1.4  +3% (noise?)
+    Noise: identity40's rounds differ by 1.3 us on an engine and by 15 on the correction: resolved. mlp24_eval:
+    the rounds of an engine differ by 15 to 20 us, the engines' means by 27, every corrected round above every
+    merged round: real, its size not well resolved. seq12: an engine's rounds differ by 6 to 8 us, the means
+    by 9.6, every corrected round above every merged round (91.8 against 91.1 at the closest): real, small.
+    seq4: the merged rounds differ by 6.6 us, more than the engines do: nothing can be said (the author's
+    40.0 / 39.9 neither). mlp_eval (6 layers, 4 rounds, cost/mlp_eval.txt): eager itself
+    moved between 254 and 376 us: nothing can be said. The timed processes ran beside two test chains of mine
+    on the same six cores, and show more than one busy thread each with OMP_NUM_THREADS=1 (ps: 130%): absolute
+    numbers are inflated; the two engines alternate, so the comparison is fair.
+    WHERE THE PROGRAM HAS ITS REGION AT THE ENTRY CODE on both engines (work/probes/cost_shapes.py,
+    run_cost_shapes.sh, cost/shapes.CASE.txt; 3 rounds, one region run a call on both): sequential_mixed
+    208 206 197 -> 205 202 198 us/call; stack 499 605 511 -> 520 515 478: no cost seen (noise 10 to 100 us).
+    A FUNCTION WITH A REGION OF ITS OWN that then calls 40 cold modules of two classes (it never had the
+    defect; cost.py function_region_then_identity40, and ..._item_... where a float() ends the region in front
+    of the modules; 2 region runs a call on both engines): 169.8 163.0 165.5 -> 174.5 172.2 171.9 us/call
+    (mean +4%) and 187.1 192.0 190.3 -> 195.9 192.9 197.4 (mean +3%); every corrected round above every
+    merged round, by 1 to 12 us with 4 to 7 us between an engine's rounds: small, probably real.
+    A MARK SET BY ONE CALL ONLY (cost.py one_off_in_call_5 against one_off_never: a function that calls 40
+    modules of one class; in its 5th call alone one of them is of another class): the mark is set (door:
+    A.forward depth 6 PASSED) and stays, but NO cost is seen: 37.4 38.0 36.6 -> 37.9 38.1 38.0 us/call with
+    the event, 36.5 37.0 35.6 -> 35.8 36.8 37.7 without. (The marked clone hangs under the function; behind
+    the bypass the function is run by CPython and its module calls are found by code, not by that clone.)
+    Door (corrected): entry code cold, NOT deep, in every module-instance case; the mark on a clone of a forward
+    two levels down (work/out/rows/cost_identity40_one_class.txt, cost_tree.txt). In identity40_one_class the
+    mark is set although every child is of ONE class: the clone at `_wrapped_call_impl:1787 > _call_impl:1798`
+    is A.forward and the other forward entered there can only be Sequential.forward itself.
+    ARGUED (from the rows and who_runs; not single-stepped): the mark takes `deep` from the OWN Compiled of
+    Module._wrapped_call_impl, and that one code is the entry code AND the code of every module call under
+    it. Behind the bypass every module call is found by code and asked, and so are _call_impl and
+    Sequential.forward, whose own Compileds are not deep either (rows: all three COLD, not deep): about 123
+    questions a call in identity40, 0.12 us each = the 15 us measured. The merged engine asks none
+    (outside_executor takes the hook off the thread). Where the model's own forward is deep the price is
+    three questions a call (tree: Tree.forward COLD DEEP, no cost seen); in a Sequential, whose forward
+    enters every child through the one marked code, it is three per child. With a region under the entry
+    code this is the repair itself; with none it is pure cost, and nothing takes the mark back (`warm`
+    clears `cold` only), so it is paid for the life of the process.
+
+F4. BEHIND A STATE CHANGE the region does not come back, on BOTH engines and in the function form too: NOT the
+    correction's, but the correction only brings a Module instance to where a function is. (MEASURED)
+      change at call 46                         merged   corrected              as a function (both engines)
+      late_branch (other side, other children)  10       20 (26..45)            20 (26..45)
+      data_branch (decided by x.shape[0])       10       39 (26..45, 62..80)    20 (26..45)
+      hook_on_child_at_45                       10       20 (26..45)            20 (26..45)
+      child_replaced_other_class                10       20 (26..45)            20 (26..45)
+      reclassed (__class__ = M2)                10       20 (26..45)            20 (26..45)
+      instance_forward_at_45                    10       20 (26..45)            20 (26..45)
+      late_child (children from call 46)        20       20 (26..45)            20 (26..45)
+      hook_on_self_removed_at_45                17       17 (29..45)            20 (26..45)
+    35 calls with no region after one state change, never traced again. ARGUED (mod.rs:1489, not shown): code a
+    program first runs behind its bypass is cold at once. Reported because the brief asks for these shapes;
+    it is the engine's state before the correction, equal with it.
+
+F5. THE TESTS. (MEASURED: work/out/tests/)
+    corrected engine: TestVmModuleEntry 11 OK (63 s). merged engine with the corrected test file: 7 fail
+    (module, bound_call, partial_of_a_module, sequential, sequential_inside; counted: module; the door test,
+    by AttributeError: no door), 4 pass: sequential_around_the_model, function, bound_forward, counted:
+    function. As the author says. The 4 are controls: shapes that never had the defect.
+    THE CORRECTION WITH ONE PLACE TAKEN OUT (MEASURED; work/probes/variants.sh builds, run_variants.sh runs;
+    the engines are work/engines/v1_no_mark.so and v2_no_deep_test.so; work/out/tests/v*.TestVmModuleEntry.out):
+      v1: who_runs does not set the mark        the same 7 fail, 4 pass; the door test fails at
+      v2: `deep` does not read the mark         `first[0][3:5] == (True, False)` (entry code cold AND deep)
+    In v2 the door shows the mark set (Linear.forward depth 2 PASSED) and the entry code COLD DEEP: region
+    runs 10 (26..35). So both places are needed and each is covered by the 7 tests. The third place (the
+    field) can not go alone. The door is covered by its one test only.
+    WEAKNESSES of the tests (ARGUED from reading them):
+    - every Module shape tested is one the correction repairs; no hook, no Lazy child, no first call that is
+      not like the others, no state change, nothing behind call 60;
+    - `test_what_the_cold_pass_decided` asserts the entry code is cold and not deep: it tests the mechanism,
+      and F1b shows a program where that row is exactly so and the region is still lost;
+    - nothing tests that code which SHOULD be deep still is, except `any(cold and deep)`, which
+      Module.__getattr__ alone satisfies; nothing measures speed;
+    - the door has no program column: with two programs its rows can not be told apart (three_instances: three
+      rows 'Module._wrapped_call_impl' depth 0), and the test's `len(first) == 1` holds only in a process of
+      its own.
+
+F6. NOT THE CORRECTION'S, both engines, for the coordinator: some Module instances get NO region at all where
+    the same model inside a function gets one. (MEASURED; shapes.py CASE and CASE function)
+      real_mlp_dropout_train  Sequential(Linear, ReLU, Dropout, Linear, GELU, Linear)   instance 0 of 80, function 55
+      first_call_plain        a model whose first call calls no child                    instance 0 of 80, function 55
+      hook_on_child_at_11     M, a hook set on m.a before call 11                        instance 0 of 80, function 0: not this
+    (hook_on_children: 0 in both forms.) The author counts such an instance as "right" ("its blocks are too
+    small: no region, no defect"); it is where F3's cost falls: an instance that has no region and pays the mark.
+
+WHAT HELD (MEASURED, corrected engine, 80 calls, every result equal to eager)
+============================================================================
+  Region runs merged -> corrected:
+  base 10 -> 55; partial of the module 10 -> 55; forward patched on the instance before torch.vm 10 -> 55;
+  three instances of one class, each its own program 30 -> 165 (3 a call, 26..80); a module in two programs
+  (vm(m) and vm(lambda x: m(x) * 3)) 65 -> 110; children of four classes through one loop (ModuleList) 10 -> 55;
+  Stack with a hook on one Block 16 -> 106, with a hook on its head 8 -> 53;
+  weight changed in place at call 46: 10 -> 55, no gap; train()/eval() toggled at 41, 51, 61, 71 (BatchNorm,
+  Dropout, seeded): 10 -> 54, one call (41) without a region; input shape changed at 46 and dtype+shape at 61
+  (with m.double()): 10 -> 53, one call without a region after each; a child replaced by one of the same
+  class at 46: 10 -> 54, one call without; hook on the model itself added at call 46: 10 -> 55.
+  Models as people write them, eval mode (shapes.py real_*): nn.TransformerEncoderLayer(16, 2, 32,
+  batch_first=True) 16 (28..35) -> 106 (28..80, 2 a call); LSTM + Linear head 10 -> 55. No defect on either
+  engine (the region is at the entry code): Sequential CNN (Conv2d, BatchNorm2d, ReLU, pool, Linear) 55 -> 55;
+  a small ResNet (two BasicBlocks) eval and train 55 -> 55. No region at all on either: an MLP with Dropout.
+  A LONG RUN, corrected engine, 3000 calls beside eager (CALLS=3000 ./py shapes.py CASE; work/out/long/): base,
+  the LSTM with a head, Stack: a region run on every call from 26 to 3000; three instances: 3 a call from 26
+  to 3000; no result differs from eager in any of the 3000 calls of each.
+  Equal on both engines (no defect before, none after): recursion (a module calling itself, 3 a call),
+  a generator in forward (children(), a generator expression), Stack (blocks with children), a Sequential of
+  five mixed children, hook / pre-hook / output-changing hook on the model itself, Stack with a child replaced.
+  NO RESULT DIFFERS FROM EAGER in any case on either engine (57 cases + 21 controls, 80 calls each;
+  checked over all 156 output files: every one ends `exit 0` and says `results that differ from eager: 0`).
+  (An early run showed 35 differing results for the three "replaced" cases: my harness made the new child
+  with another seed for the eager copy. Corrected in common.py, rerun: 0.)
+
+THE DOOR torch._rust._cfg_cold() (MEASURED: work/probes/door.py ask|never, work/out/door/)
+  Three programs, 80 calls each, the door called twice in front of and twice behind EVERY call ("ask") against
+  never: the same region runs per call, the same results, the same _cfg_plan_stats(), _cfg_left() and the same
+  rows at the end (digest); two calls in a row give equal rows; _cfg_plan_stats() is unchanged across it.
+  ARGUED from the source: it reads atomics and the current plan under the GIL as _cfg_plan_stats does;
+  `registered()` prunes dead entries of the registry, as every other report does. Read-only as far as I can see.
+
+THE ENGINE'S OWN TESTS ON THE CORRECTED ENGINE that the author did not run (MEASURED; state of 21:12 UTC)
+  One class per process (`./py tree/test/FILE -k CLASS`, in r29/modread2, the corrected tree's test files,
+  OMP_NUM_THREADS=1, up to four chains at a time on cores 54-59); outputs work/out/tests/CHAIN.CLASS.out, one
+  line per class in work/out/tests/c1..c5.summary. `-k CLASS` takes every class whose name begins so.
+  How chosen: test_vm_gate.py: the classes whose text speaks of clones of the engine, of nn.Module, of
+  _call_impl, of forward hooks or of Sequential (work/probes/classes_touching.py lists them) and that the
+  author's NOTES_round2 does not name; test_vm_modes.py: the classes behind the 461st test in load order
+  (work/probes/list_tests.py), where the author's run was stopped: every one of them (c2, c3, c5), and
+  two he had reached (TestVmModuleHooks, TestVmForeignFrames: c3). Chain c1 was stopped by me (by pid) at
+  21:06 behind TestVmLookups: what was left in it c4 had run.
+    c1: test_vm_gate.py TestVmLibraryGreedyFirstOnAnAccelerator: Ran 1 test in 0.003s OK (skipped=1) [5 s]
+    c1: test_vm_gate.py TestVmWhatRuns: Ran 30 tests in 139.660s OK (skipped=6) [145 s]
+    c1: test_vm_gate.py TestVmTakenOver: Ran 80 tests in 479.374s OK (skipped=2) [484 s]
+    c1: test_vm_gate.py TestVmEdgeHanded: Ran 2 tests in 13.221s OK [18 s]
+    c1: test_vm_gate.py TestVmOutgrownVariants: Ran 4 tests in 16.454s OK [21 s]
+    c1: test_vm_gate.py TestVmStaleVariantChecks: Ran 3 tests in 12.168s OK [17 s]
+    c1: test_vm_gate.py TestVmLibraryPasses: Ran 3 tests in 0.061s OK [5 s]
+    c1: test_vm_gate.py TestVmEffectsStoredFloats: Ran 23 tests in 226.873s OK [231 s]
+    c1: test_vm_gate.py TestVmLogTrace: Ran 227 tests in 938.078s OK (skipped=22) [943 s]
+    c1: test_vm_gate.py TestVmRegionLogLists: Ran 32 tests in 117.908s OK [123 s]
+    c1: test_vm_gate.py TestVmLookups: Ran 16 tests in 107.993s OK [112 s]
+    c1: test_vm_gate.py TestVmFusedKernels: Ran 15 tests in 8.757s OK (skipped=23) [14 s]
+    c2: test_vm_modes.py TestVmValueReadOrder: Ran 23 tests in 91.669s OK [95 s]
+    c2: test_vm_modes.py TestVmValueReads: Ran 21 tests in 106.822s OK [111 s]
+    c2: test_vm_modes.py TestVmStateRead: Ran 22 tests in 110.214s OK [114 s]
+    c2: test_vm_modes.py TestVmReportRows: Ran 5 tests in 23.133s OK [27 s]
+    c2: test_vm_modes.py TestVmPassExamples: Ran 9 tests in 43.126s OK [47 s]
+    c2: test_vm_modes.py TestVmUnwritten: Ran 18 tests in 85.258s OK [90 s]
+    c2: test_vm_modes.py TestVmTensorClassCPU: Ran 12 tests in 58.550s OK [62 s]
+    c2: test_vm_modes.py TestVmStablePlaces: Ran 4 tests in 20.833s OK [25 s]
+    c2: test_vm_modes.py TestVmTracedTensors: Ran 9 tests in 52.772s OK [57 s]
+    c2: test_vm_modes.py TestVmScalarSizes: Ran 19 tests in 96.116s OK [100 s]
+    c2: test_vm_modes.py TestVmSharedMemory: Ran 41 tests in 191.232s OK [195 s]
+    c2: test_vm_modes.py TestVmOwnWrites: Ran 92 tests in 471.417s OK [475 s]
+    c2: test_vm_modes.py TestVmUnframedDeaths: Ran 80 tests in 408.324s OK [413 s]
+    c3: test_vm_modes.py TestVmStaleReads: Ran 231 tests in 1175.519s OK [1179 s]
+    c3: test_vm_modes.py TestVmModuleHooks: Ran 6 tests in 28.523s OK [33 s]
+    c3: test_vm_modes.py TestVmForeignFrames: Ran 57 tests in 267.638s OK [271 s]
+    c4: test_vm_gate.py TestVmCallLists: Ran 30 tests in 6.836s OK [12 s]
+    c4: test_vm_gate.py TestVmWitness: Ran 23 tests in 0.691s OK [5 s]
+    c4: test_vm_gate.py TestVmReleaseOrder: Ran 29 tests in 293.385s OK [298 s]
+    c4: test_vm_gate.py TestVmFusedKernels: Ran 15 tests in 9.120s OK (skipped=23) [14 s]
+    c5: test_vm_modes.py TestVmScalarOperators: Ran 1 test in 0.165s OK [4 s]
+    c5: test_vm_modes.py TestVmTypeOf: Ran 1 test in 5.268s OK [9 s]
+  NO FAILURE AND NO ERROR in any of them: 1184 tests by the `Ran` lines above, 1169 without the second run
+  of TestVmFusedKernels (c1 and c4 both ran it). With the author's first 461 (if his run went in load
+  order) test_vm_modes.py has now run whole on the corrected engine between us. Not run by me or by the
+  author: the other classes of test_vm_gate.py (it has 185 `class Test` lines).
+  TestVmModuleEntry itself: corrected 11 OK; merged 7 fail; v1 and v2 7 fail each (F5).
+
+NOT DONE / NOT SHOWN
+  - No GPU (none on this pod). Every number here is CPU, one thread asked for, small tensors.
+  - The climbs, the floor's programs, the author's 215 programs and 91 announced programs: not run by me. F3's
+    cost is shown on programs I made, not on those.
+  - The cost of the mark in real models that HAVE a region (cold subtrees under a hot code): two toys only
+    (function_region_*: +3 to +4%) and sequential_mixed / stack (none seen); a run on the small ResNet was
+    stopped by me (too slow for the hour).
+  - A bypass taken back and done again (`warm`, after a plan is made again): not provoked. Whether the mark
+    "gets another chance then", as the author writes, is not shown by either of us.
+  - Threads (a module called from two threads at once), a compiled function calling another compiled
+    function, torch.vm with other presets or schedules than the default: not tried.
+  - Why some Module instances get no region at all (F6) and why a region does not come back behind a state
+    change (F4): seen on both engines, not looked into.
+  - C3's "do not honour the mark for a program with no region": ARGUED only.
+  - The formatting of the Rust change: no rustfmt on this machine (the file has lines of 241 columns and no
+    rustfmt.toml, so the default would not pass anyway).
+  - mechanisms a and b of F1: the ROWS are measured; how `deep` reads them is argued from the source.
+
+FILES (all under /home/dev/local/cfgloop/r29/modread; nothing written elsewhere but r29/modread2, the second tree)
+  work/probes/common.py           the method (80 calls beside eager, counting lowering, exact compare)
+  work/probes/shapes.py CASE [function]   57 module shapes and state changes; `list` names them (F1, F2, F4, F6, held)
+  work/probes/door_rows.py CASE   what the bypass decided, row by row (corrected engine)
+  work/probes/cost.py CASE, cost_shapes.py CASE, cost_rows.py CASE, run_cost.sh, run_cost_shapes.sh   (F3)
+  work/probes/door.py ask|never   the door is read-only
+  work/probes/variants.sh, variant_edit.py, run_variants.sh   the correction with one place taken out (F5)
+  work/probes/run_shapes.sh, run_controls.sh, run_classes.sh, classes_touching.py, list_tests.py, tests_table.sh
+  work/out/shapes, rows, cost, door, long, tests   the outputs named above
+  work/engines/merged.so, v1_no_mark.so, v2_no_deep_test.so   (r29/modread/tree has the merged engine again:
+                                                              sha256 694f7c8ebad2d81d, checked after the variants)
