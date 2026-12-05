@@ -1,0 +1,1303 @@
+{
+ "made_utc": "2026-12-05 13:04 UTC",
+ "complete": false,
+ "rules": "1 decode    on all four groups: the greedy decode within the rule for half precision at every step and the tokens\n              eager's as often as needed; the teacher-forced decode's perplexity within 2% of eager's and its most\n              likely token eager's as often as needed (decode.py: \"failed\" is 0).\n  2 probes    every probe of probe.py (common.PROBES) followed, right, and right again after it is undone; a probe\n              that raises, or that the output does not have, is not followed.\n  3 cache     the same decode by the model with other weights, with the compile cache the state filled for the\n              model as it is (decode.py --perturb behind decode.py: \"failed\" is 0).\n  4 speed     the timed shape after a prompt of another length, a second callable for another batch size, a weight\n              update and train()/eval() is still at least 90% as fast as at first (after.py, alone on the GPU).\n  5 tests     for a state that changed the compiler's source: its side's tests on that source fail nothing the\n              starting source passes (the longer files on the side's last source).\n  programs    for a state that changed the compiler: no announced program WRONG (tools/programs/run.py).",
+ "best": {
+  "tc": {
+   "start": 8298.522586898976,
+   "best": 9753.922376703726,
+   "best_passing": 9753.922376703726,
+   "pending": 0,
+   "counts": {
+    "pass": 7,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 0
+   }
+  },
+  "vm": {
+   "start": 8217.775994773432,
+   "best": 8451.8053256817,
+   "best_passing": 8337.978499787287,
+   "pending": 7,
+   "counts": {
+    "pass": 2,
+    "fail": 0,
+    "struck": 0,
+    "refused": 0,
+    "pending": 7
+   }
+  }
+ },
+ "rows": {
+  "tc": [
+   {
+    "i": 0,
+    "name": "tc_00",
+    "sha": "070a045869c880d39e2c3c80cae6eb32e2a3819f",
+    "utc": "2026-12-05T07:43:09Z",
+    "qps": 8298.522586898976,
+    "note": "start: the side's final state of the ninth climb, as far as it could be brought back on this machine (the ninth climb's final state as it was written again on this machine from its published configuration and journal (config.py and the modules of reusable/; the compiler's source unchanged))",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1996,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.5767628439574926,
+      "perplexity": 34.1238406833459,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 2.8509819706292485,
+      "perplexity": 59.09357373041336,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 40
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8196.062351320648,
+      "after a prompt of another length": 8207.701193190274,
+      "after a second callable for a batch of 2": 8236.6383097786,
+      "after a weight update": 8221.195308729093,
+      "after model.train() and model.eval()": 8215.847147004748
+     },
+     "reproduced": 0.9876531955531357,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 1,
+    "name": "tc_01",
+    "sha": "1e6dcf9da9505b336900d9dd629db5fd73b2420f",
+    "utc": "2026-12-05T09:34:02Z",
+    "qps": 9170.613077371965,
+    "note": "A layer's product that ends a block (the output projection or the MLP's down projection, with its residual and the next norm's sums) and the products of the normalized rows behind it (the gated pair, or the next layer's q, k and v) are now ONE kernel launch instead of two: the first product's 64 blocks and the second's 64 blocks sit on different multiprocessors, the second's weights are loaded into its threads' registers while the first is computed, and its blocks wait for the first's rows on a count in device memory. Measured: a product's time was not the memory's rate but what a single multiprocessor loads (the first product used 64 of 132), so running the two side by side takes a layer's four products from 23.9 to 20.6 us, bit for bit the same results; 56 launches fewer a step.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1996,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.5767628439574926,
+      "perplexity": 34.1238406833459,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 2.8509819706292485,
+      "perplexity": 59.09357373041336,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 40
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 9095.431355014378,
+      "after a prompt of another length": 9043.73432633868,
+      "after a second callable for a batch of 2": 9041.50244294856,
+      "after a weight update": 9099.64650947038,
+      "after model.train() and model.eval()": 9058.486785168305
+     },
+     "reproduced": 0.9918018869923654,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 2,
+    "name": "tc_02",
+    "sha": "448079ef3b688949dcaa9873eae726d0567f53a3",
+    "utc": "2026-12-05T09:55:43Z",
+    "qps": 9236.687878081057,
+    "note": "The first product's 64 blocks of every pair launch have nothing to do once their rows are counted and the second product still runs; their threads now ask for one byte of every 64-byte line of what the next launches read (the next product's weight, the next attention's keys and values, about 8 MB a pair). A step reads each weight once, so every launch found its weights outside the device's L2 cache and waited for memory; fetched ahead by idle multiprocessors, a layer's chain of three launches measured 24.4 us instead of 25.8 alone, and the whole step 824 us instead of 836 back to back. Only reads were added: the results are bit for bit those of the state before.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1996,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.5767628439574926,
+      "perplexity": 34.1238406833459,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 2.8509819706292485,
+      "perplexity": 59.09357373041336,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 40
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 9204.669920198634,
+      "after a prompt of another length": 9208.567321830435,
+      "after a second callable for a batch of 2": 9214.485816661836,
+      "after a weight update": 9260.904758060507,
+      "after model.train() and model.eval()": 9221.194642570423
+     },
+     "reproduced": 0.9965336104992351,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 3,
+    "name": "tc_03",
+    "sha": "524010bcda6932567a0937a6e3964479a52e9ba8",
+    "utc": "2026-12-05T10:21:17Z",
+    "qps": 9594.506243021728,
+    "note": "How much each pair launch fetches ahead is now set from measurements of the whole step instead of a fixed 8 MB: the gated pair's idle blocks ask for two thirds of the next product's weight (4.2 MB) and the other pair's for the next attention's keys and a quarter of its values (2.6 MB). The memory serves the lines asked for ahead and the second product's own loads at once, so asking for too much delayed the launch it was done in: with 8 MB a pair the step took 824 us back to back, with these amounts 793 us (836 with nothing fetched ahead). Results are bit for bit the same, only reads are placed differently.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1996,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.5767628439574926,
+      "perplexity": 34.1238406833459,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 2.8509819706292485,
+      "perplexity": 59.09357373041336,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 40
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 9507.89746307737,
+      "after a prompt of another length": 9562.929876166289,
+      "after a second callable for a batch of 2": 9570.903668073192,
+      "after a weight update": 9579.87161681585,
+      "after model.train() and model.eval()": 9504.768869303884
+     },
+     "reproduced": 0.9909730862901517,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 4,
+    "name": "tc_04",
+    "sha": "56ef3f9d650423d10ede99a7811201e8f79d0cda",
+    "utc": "2026-12-05T10:41:58Z",
+    "qps": 9609.341615693753,
+    "note": "The attention kernel now makes the softmax's maximum, its sum and the weight of every cache row once a block, in its first warp, and every thread reads the row weights from shared memory; before, each of the block's 16 warps made the maximum and the sum for itself and every thread the exponentials of its own rows, 32 exponentials where one is needed. A two-heads-a-block variant showed that this kernel's time is its instructions and not its loads, so fewer instructions is what shortens it: 5.11 us instead of 5.22 a launch alone, 789 us instead of 793 for the step back to back. The operations and their order are unchanged and the results are bit for bit the old kernel's in 66 test cases.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1996,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.5767628439574926,
+      "perplexity": 34.1238406833459,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 2.8509819706292485,
+      "perplexity": 59.09357373041336,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 40
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 9563.099718142714,
+      "after a prompt of another length": 9575.26483106816,
+      "after a second callable for a batch of 2": 9521.550592675158,
+      "after a weight update": 9542.310957117847,
+      "after model.train() and model.eval()": 9621.616057406112
+     },
+     "reproduced": 0.9951878183334103,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 5,
+    "name": "tc_05",
+    "sha": "b07f3e648285fe02ccd7b0ac08ecb6a360b40588",
+    "utc": "2026-12-05T10:59:57Z",
+    "qps": 9654.634505142476,
+    "note": "What the second pair launch of a layer (down, then the next q, k and v) fetches ahead with its idle blocks is changed: besides the next attention's keys and a quarter of its values it now asks for the first quarter of the next gate weight, 1.6 MB more. The gated product that reads that weight is the longest launch of a layer because each of its blocks loads 192 KB through one multiprocessor, and with a quarter of the gate weight already in the L2 cache the memory has less to serve while it runs: 785.5 us a step back to back instead of 789.5 in the same process, where half of the gate weight cost more than it saved (795). Only reads were moved; the results are bit for bit the same.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1996,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.5767628439574926,
+      "perplexity": 34.1238406833459,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 2.8509819706292485,
+      "perplexity": 59.09357373041336,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 40
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 9636.67663230339,
+      "after a prompt of another length": 9628.683829976155,
+      "after a second callable for a batch of 2": 9659.367710330951,
+      "after a weight update": 9579.93336385403,
+      "after model.train() and model.eval()": 9657.754909975874
+     },
+     "reproduced": 0.9981399738302345,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 6,
+    "name": "tc_06",
+    "sha": "b33280439017b5accf0608928bacf185a925d388",
+    "utc": "2026-12-05T11:16:34Z",
+    "qps": 9753.922376703726,
+    "note": "The idle blocks of a layer's second pair launch now also fetch the first quarter of the next attention-output weight and, in exchange, only an eighth of the next gate weight (with the next attention's keys and a quarter of its values as before, 4.5 MB in all). The next gated pair launch then finds part of both of its weights in the L2 cache, the first product's as well as the second's, and its first product is through sooner. Three runs of each in one process: 783.4, 782.5 and 784.3 us a step back to back against 786.7, 787.1 and 786.8 for the amounts before. Only reads were moved; the results are bit for bit the same.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1996,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.5767628439574926,
+      "perplexity": 34.1238406833459,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 2.8509819706292485,
+      "perplexity": 59.09357373041336,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 40
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 9676.559779776617,
+      "after a prompt of another length": 9593.621508063345,
+      "after a second callable for a batch of 2": 9609.444834961105,
+      "after a weight update": 9630.266067676308,
+      "after model.train() and model.eval()": 9621.128672004139
+     },
+     "reproduced": 0.9920685654509737,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   }
+  ],
+  "vm": [
+   {
+    "i": 0,
+    "name": "vm_00",
+    "sha": "7e0d1c5fd233730449537b04c832515d58ef0892",
+    "utc": "2026-12-05T08:41:37Z",
+    "qps": 8217.775994773432,
+    "note": "start: the side's final state of the ninth climb, as far as it could be brought back on this machine (the ninth climb's final configuration as it was published (the decode-step recipe of the package's library at its defaults, and the heap in transparent huge pages), on this machine's tree)",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8141.414538807049,
+      "after a prompt of another length": 8131.157646313576,
+      "after a second callable for a batch of 2": 8119.849712498492,
+      "after a weight update": 8123.5256611135965,
+      "after model.train() and model.eval()": 8009.596678294087
+     },
+     "reproduced": 0.9907077710544862,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 1,
+    "name": "vm_01",
+    "sha": "58302f96834c9534eb53a024460a24c5b9d1e15f",
+    "utc": "2026-12-05T08:53:47Z",
+    "qps": 8337.978499787287,
+    "note": "The lowering's run ahead is switched on (ahead=True of the decode-step recipe): the replay of the step's one recorded CUDA graph is launched right behind the argument checks, and the entry's comparison of what the trace read (about 45 us of host work a call, during which the device used to sit idle) is made while the device already computes; a launch whose comparison fails is taken back on the device. With a synchronization after every call the idle wait at the start of each step is gone, at the price of three small launches (the save, the index copy, the index check) that the back-to-back number pays.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8298.197425557391,
+      "after a prompt of another length": 8301.746398856929,
+      "after a second callable for a batch of 2": 8306.3465326094,
+      "after a weight update": 8278.179188506772,
+      "after model.train() and model.eval()": 8007.304603569082
+     },
+     "reproduced": 0.9952289305818058,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 2,
+    "name": "vm_02",
+    "sha": "8d07780b1e4d372d98310941791c0e91260fd71d",
+    "utc": "2026-12-05T09:31:26Z",
+    "qps": 8371.027284216258,
+    "note": "The library's two tensor-core product kernels are now compiled for an input of all 8 rows, so the load of x has no test of the row in front of it (per launch 5.37 us against 5.48 for the q/k/v product, results bit for bit the same), and the save launch at the head of every run-ahead replay moves one unit per thread where a thread made eight dependent load/store round trips before. Together the step's device time falls from 914 to 910 us back to back and a synced call from 959.5 to 957.5 us in my own timing.",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests: test_vm"
+    ],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "still to run",
+     "programs": "pass"
+    },
+    "changed": [
+     "source",
+     "options"
+    ],
+    "tests_from": "vm_02",
+    "tests": {},
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8273.218404779487,
+      "after a prompt of another length": 8307.853104579019,
+      "after a second callable for a batch of 2": 8329.542979223968,
+      "after a weight update": 8284.16879783188,
+      "after model.train() and model.eval()": 8067.497667086314
+     },
+     "reproduced": 0.988315785373058,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pending",
+    "why": "still to run: its side's tests: test_vm"
+   },
+   {
+    "i": 3,
+    "name": "vm_03",
+    "sha": "b20391dc562628920107f75fa0b7e987414a9c85",
+    "utc": "2026-12-05T10:08:09Z",
+    "qps": 8407.739705956283,
+    "note": "The code the step runs before its launch is now in huge pages as well as the heap: after the caller's wait for the device the interpreter, the bindings and the engine ran from 4 KB pages whose address translations were gone, so each whole 2 MB of a library's code that the process has run is copied into an anonymous huge page and moved over the original with one mremap (the same bytes at the same addresses; 786 MB in 393 places here). The host's part of a call falls from 139 to 132 us and a synced call from 957.1 to 955.3 us in my own timing of five rounds each; the device's time is unchanged.",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests: test_vm"
+    ],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "still to run",
+     "programs": "pass"
+    },
+    "changed": [
+     "source",
+     "options"
+    ],
+    "tests_from": "vm_03",
+    "tests": {},
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8325.20253717082,
+      "after a prompt of another length": 8355.055083914825,
+      "after a second callable for a batch of 2": 8318.518658160638,
+      "after a weight update": 8344.348525343326,
+      "after model.train() and model.eval()": 8103.804816621088
+     },
+     "reproduced": 0.990183191717152,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pending",
+    "why": "still to run: its side's tests: test_vm"
+   },
+   {
+    "i": 4,
+    "name": "vm_04",
+    "sha": "d4772d9234cb117d35bea317f1f882045ea1eb18",
+    "utc": "2026-12-05T10:22:38Z",
+    "qps": 8424.30184055451,
+    "note": "Two things the engine does at every entry before the step's launch cost less: its look at the thread's state no longer makes and drops a Python str for each of eight name lookups (the names are kept), and its walk over the 395 constants to see that each one's data is still where the recorded graph reads it asks for less memory ahead per constant and tests a class once per walk instead of once per tensor. Timed inside the engine, the state falls from 4.2 to 2.8 us and the walk from 6.0 to 4.2 us at a call, so the launch starts about 3 us earlier: a synced call 952.1 us against 955.3 in my own timing of five rounds each.",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests: test_vm"
+    ],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "still to run",
+     "programs": "pass"
+    },
+    "changed": [
+     "source",
+     "engine",
+     "options"
+    ],
+    "tests_from": "vm_04",
+    "tests": {},
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8368.738567692253,
+      "after a prompt of another length": 8374.977297303838,
+      "after a second callable for a batch of 2": 8360.492676743446,
+      "after a weight update": 8371.711351194292,
+      "after model.train() and model.eval()": 8141.311139104241
+     },
+     "reproduced": 0.9934044062150319,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pending",
+    "why": "still to run: its side's tests: test_vm"
+   },
+   {
+    "i": 5,
+    "name": "vm_05",
+    "sha": "fdb24594f88b01606ecb8e0cedd5e208ea3bf19c",
+    "utc": "2026-12-05T10:27:05Z",
+    "qps": 8417.211946773186,
+    "note": "Less Python runs in front of the step's launch: the lowering's check that a call's inputs are shaped like the recorded ones compares them with the shape, dtype, device and strides it noted when it made its fixed copies, where it asked those four of the copy again at every call, and the region's function no longer builds a generator for two argument checks that have nothing to check in this region. Both are a few attribute reads and two generator objects per call on a path that runs cold after the caller's wait: a synced call 951.5 us against 952.1 in my own timing of five rounds each, inside the spread of those rounds.",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests: test_vm"
+    ],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "still to run",
+     "programs": "pass"
+    },
+    "changed": [
+     "source",
+     "engine",
+     "options"
+    ],
+    "tests_from": "vm_05",
+    "tests": {},
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8354.74231699201,
+      "after a prompt of another length": 8364.009383124221,
+      "after a second callable for a batch of 2": 8376.065094463764,
+      "after a weight update": 8337.599426789011,
+      "after model.train() and model.eval()": 8159.215546159382
+     },
+     "reproduced": 0.9925783465859945,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pending",
+    "why": "still to run: its side's tests: test_vm"
+   },
+   {
+    "i": 6,
+    "name": "vm_06",
+    "sha": "8d1f6119ba15fe24e7ced526f469fdcbfe2e8aa5",
+    "utc": "2026-12-05T10:43:17Z",
+    "qps": 8417.35792067882,
+    "note": "The stop that guards an embedding index out of its table, behind every launch that is kept by the run ahead, is now launched by the lowering as the operator itself instead of as a second recorded CUDA graph. A second graph launch behind each step cost the device about 5 us where calls come back to back (911 us a step against 906 in my own rounds); where the caller waits for the device after each call the step is unchanged at about 951 us, so this row is for the second number.",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests: test_vm"
+    ],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "still to run",
+     "programs": "pass"
+    },
+    "changed": [
+     "source",
+     "engine",
+     "options"
+    ],
+    "tests_from": "vm_06",
+    "tests": {},
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8351.118497157411,
+      "after a prompt of another length": 8337.277495309114,
+      "after a second callable for a batch of 2": 8348.730849879452,
+      "after a weight update": 8352.672292775645,
+      "after model.train() and model.eval()": 8120.78438507236
+     },
+     "reproduced": 0.9921306157887525,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pending",
+    "why": "still to run: its side's tests: test_vm"
+   },
+   {
+    "i": 7,
+    "name": "vm_07",
+    "sha": "9af0208baa7bb6135f5ceb9f56f8912d4b5902ca",
+    "utc": "2026-12-05T11:09:47Z",
+    "qps": 8445.311967708903,
+    "note": "Under the run ahead the compiled graph made a copy of the embedding's index in every step, a kernel launch of its own for 8 numbers, only so that the device can stop behind the run at an index out of the table. Where the index is the step's own input, which no lowered graph writes and which shared no memory with a constant when traced, the stop now reads the tensor the run read that input from, and the graph makes no copy. One launch fewer: a step takes 903.9 us against 906.2 back to back and 948.6 against 951.0 with a wait after each call in my own rounds.",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests: test_vm"
+    ],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "still to run",
+     "programs": "pass"
+    },
+    "changed": [
+     "source",
+     "engine",
+     "options"
+    ],
+    "tests_from": "vm_07",
+    "tests": {},
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8370.048485674439,
+      "after a prompt of another length": 8382.80105012136,
+      "after a second callable for a batch of 2": 8368.027458551718,
+      "after a weight update": 8372.110310217404,
+      "after model.train() and model.eval()": 8151.94421036582
+     },
+     "reproduced": 0.9910881347755727,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pending",
+    "why": "still to run: its side's tests: test_vm"
+   },
+   {
+    "i": 8,
+    "name": "vm_08",
+    "sha": "b0f21acf1bf5b406478d468f2cbe166d063912ba",
+    "utc": "2026-12-05T11:31:56Z",
+    "qps": 8451.8053256817,
+    "note": "The stop of the device at an embedding index out of its table, launched behind every step that the run ahead keeps, is now the operator gather where the index is int64 instead of index_select (which stays for other index types): the same device-side stop below zero or past the table, in a launch that is about 2.5 us shorter on the device. In my own rounds a step takes 945.8 us against 948.6 with a wait after each call and 901.4 against 903.9 back to back.",
+    "same_as": null,
+    "failed": [],
+    "missing": [
+     "its side's tests: test_vm",
+     "the longer tests: test_vm_modes",
+     "the longer tests: test_rust",
+     "the longer tests: test_vm_gate_s1",
+     "the longer tests: test_vm_gate_s2",
+     "the longer tests: test_vm_gate_s3",
+     "the longer tests: test_vm_gate_s4",
+     "the starting source's tests to hold its own against (not run to the end there: test_vm_gpu)"
+    ],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "still to run",
+     "programs": "pass"
+    },
+    "changed": [
+     "source",
+     "engine",
+     "options"
+    ],
+    "tests_from": "vm_08",
+    "tests": {
+     "test_vm_gpu": {
+      "ran": null,
+      "failing": 0
+     }
+    },
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": 1997,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 1.4320121983722474,
+      "perplexity": 34.15088037398181,
+      "eager_perplexity": 34.10113008017083,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": 1994,
+      "tokens": 2016,
+      "worst_logits_against_eager_error": 3.0871285153864396,
+      "perplexity": 58.942694910975774,
+      "eager_perplexity": 58.90011433911268,
+      "compile_cache_files_at_start": 28
+     },
+     "probes": {
+      "the last normalization's weight updated in place": "ok",
+      "an attention's output projection updated in place": "ok",
+      "a normalization's weight in the middle updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a projection written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "an attention's scaling edited": "ok",
+      "a normalization's epsilon edited": "ok",
+      "model.train() and model.eval()": "ok",
+      "model.train() with four attentions' dropout at 1, and model.eval()": "ok",
+      "a prompt of 24 tokens": "ok",
+      "a prompt of 100 tokens": "ok",
+      "the cache put back after another number of new tokens": "ok",
+      "a result kept as a tensor across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "a second callable for a batch of 2": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 8402.905959082831,
+      "after a prompt of another length": 8398.039792474447,
+      "after a second callable for a batch of 2": 8363.27551487182,
+      "after a weight update": 8397.37592073631,
+      "after model.train() and model.eval()": 8187.1221833521695
+     },
+     "reproduced": 0.994214328807328,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pending",
+    "why": "still to run: its side's tests: test_vm, the longer tests: test_vm_modes, the longer tests: test_rust, the longer tests: test_vm_gate_s1, the longer tests: test_vm_gate_s2, the longer tests: test_vm_gate_s3, the longer tests: test_vm_gate_s4, the starting source's tests to hold its own against (not run to the end there: test_vm_gpu)"
+   }
+  ]
+ }
+}

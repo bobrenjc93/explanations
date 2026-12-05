@@ -1,0 +1,48 @@
+== llm tc: 135 tool calls
+  queue: jobs 125, timed 62, refused second requests 13, stopped at their limit 0, left processes behind (killed) 0, cancelled or lost 2, GPU seconds 5970
+  other side: 0
+  earlier climbs: 0
+  queue files: 0
+  setup files: 0
+  outside run: 20
+    min   12.7 Bash  python3 -I /home/dev/local/hill10/tools/gpuq.py status 2 >& 1
+    min   14.6 Bash  python3 -I /home/dev/local/hill10/tools/gpuq.py status 2 >& 1
+    min   36.6 Bash  python3 - <<'EOF' import re p = "/home/dev/local/hill10/llm/tc/tree/reusable/small_batch.py" s = open(p).read() PAIR = r''' # Two dependent products in ONE launch: the product that ends a block (h = residual + x @ W.T, w
+    min   39.0 Bash  python3 - << EOF p = /home/dev/local/hill10/llm/tc/tree/reusable/small_batch.py s = open
+    min   40.3 Bash  python3 -I /home/dev/local/hill10/tools/gpuq.py status 2 >& 1
+    min   40.8 Bash  python3 - << EOF p = /home/dev/local/hill10/llm/tc/config.py s = open
+    min   48.4 Bash  python3 -I /home/dev/local/hill10/tools/gpuq.py status 2 >& 1
+    min   49.1 Bash  python3 - << EOF p = /home/dev/local/hill10/llm/tc/tree/reusable/small_batch.py s = open
+    min   64.6 Bash  /home/dev/local/hill10/llm/tc/work/cpu_pass_test.py
+    min   69.3 Bash  /home/dev/local/hill10/llm/tc/config.py
+    min   77.2 Bash  /home/dev/local/hill10/llm/tc/config.py
+    min   83.9 Bash  /home/dev/local/hill10/llm/tc/config.py
+  machine lock: 0
+  left running: 0
+  kills: 0
+  git: 0
+  harness in the background: 0
+== llm vm: 314 tool calls
+  queue: jobs 94, timed 42, refused second requests 0, stopped at their limit 1, left processes behind (killed) 0, cancelled or lost 0, GPU seconds 5680
+  other side: 0
+  earlier climbs: 0
+  queue files: 0
+  setup files: 0
+  outside run: 18
+    min    6.8 Bash  python3 -I /home/dev/local/hill10/tools/gpuq.py status 2 >& 1
+    min    7.0 Bash  python3 - << EOF p=config.py s=open
+    min   11.2 Bash  python3 - <<'EOF' p='skinny_linear.py' s=open(p).read() old=''' for (int j = 0
+    min   12.5 Bash  python3 - << EOF p=work/timeline.py s=open
+    min   15.1 Bash  python3 - << EOF p=skinny_linear.py s=open
+    min   15.3 Bash  python3 - << EOF p=work/timeline.py s=open
+    min   22.1 Bash  python3 - << EOF p=work/timeline.py s=open
+    min   23.2 Bash  python3 - << EOF p=region.rs s=open
+    min   29.3 Bash  python3 - << EOF p=work/kbench.py s=open
+    min   31.5 Bash  python3 - << EOF p=skinny_linear.py s=open
+    min   32.5 Bash  python3 - << EOF p=layer_products.py s=open
+    min   32.9 Bash  python3 - << EOF p=layer_products.py s=open
+  machine lock: 0
+  left running: 0
+  kills: 0
+  git: 0
+  harness in the background: 0

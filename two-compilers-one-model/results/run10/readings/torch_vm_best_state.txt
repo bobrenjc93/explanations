@@ -1,0 +1,256 @@
+READING OF SIDE vm'S CHANGES TO torch.vm, TENTH CLIMB, TASK llm
+tree /home/dev/local/hill10/llm/vm/tree, start 7e0d1c5fd2 -> best b0f21acf1b (8 files changed)
+reader's directory /home/dev/local/cfgloop/r30/vm_read: probes/ = the programs, work/ = their outputs
+"off" = one_cuda_graph(ahead=False), "on" = ahead=True, "as written" = the function run by PyTorch itself.
+
+IN SHORT
+- Nothing I ran makes the compiled function give something other than the function as written because of these
+  changes. On the best tree, off against on: 0 differing lines in all 67 programs (results, the buffers the
+  function writes, what is raised and where), among them every later-call alias attack on row 7 and the morning
+  reader's 23 cases.
+- Two changes have defects I can reproduce: host.huge_code() (row 3) crashes the process, or replaces another
+  thread's data with a read-only executable copy, when a thread unmaps a library while it runs; and
+  _ROWS_CHUNK = 256 (row 2) makes a compiled call up to 2.1 times slower for regions shaped unlike the task's.
+- test/ is byte-identical between start and best: no test was changed, loosened or added.
+- Row 8 does more than its author says: in the start tree the stop missed int64 indexes of 2**32 and more with
+  the keyword on (no error, a clamped row); the best tree stops there as with the keyword off.
+
+HOW MY BUILD CORRESPONDS TO THE COMMIT
+- best/ and start/ are `git archive` exports of b0f21acf1b and 7e0d1c5fd2. All 2,946 regular files of best/ have
+  the blob ids of the commit (git hash-object against `git ls-tree -r`: 0 differ); the other 336 entries are the
+  commit's own symlinks into the shared torch build. Every program ran from these exports (a sitecustomize puts
+  the export first on sys.path; own Inductor cache and pycache directories per tree).
+- The eight changed files, blob id at best (= export) / at start (= export), sha256 of the best export:
+    engine/torch/_rust/csrc/tensor_ffi.cpp        0e8270c7ae1c / fbd7d68ac6bf   acc2560bd8165144
+    hill_config.py                                1bb356f37786 / 6316a1c6aa0e   236e064a12169fd0
+    torch/_rust.cpython-312-x86_64-linux-gnu.so   335c76931339 / e6d78a085edf   4a048487d5942598
+    torch/_rust_inductor/__init__.py              aeb2b3005a3d / 9506754f91ca   988cc419a1208966
+    torch/vm/library/host.py                      18313a4cf80d / 8ed0b766203c   a64a3854527453ed
+    torch/vm/library/layer_products.py            1a37526888c6 / 771ba3b6d0ae   3f5fa7c638a1ec16
+    torch/vm/library/one_cuda_graph.py            f34784ce0a95 / f2cab88c3150   074fa546e230e645
+    torch/vm/library/skinny_linear.py             0ca50182ffb4 / e6a6beb0c1d2   336defae7633acf5
+- The engine library I ran is the side's committed binary (sha256 4a048487d5942598..., the same file as in the
+  live tree), not a build of mine. I also built the exported engine source (rebuild/, cargo --locked --offline
+  --release -j 2): not byte-equal (6,608,696 against 6,607,800 bytes; Rust symbol names carry a hash of the build
+  path), but the same 9,117 symbols, the same `size` total 4,986,108, and all 621 C++ symbols with the same
+  size, type and name (0 lines differ; among them module_global 297 bytes, tensor_homes_are 501,
+  region_not_neutral 1459). So the committed binary is consistent with the committed source; I cannot show
+  more than that. Start against best libraries: 14 symbol lines differ, row 4's names and functions (kept_names,
+  kNameText, module_global, tensor_homes_are, region_not_neutral) and three pybind11 functions of the same
+  file whose sizes moved; my rebuild has the best library's sizes for those too.
+
+FINDINGS, MOST SEVERE FIRST
+
+1. host.huge_code() acts on addresses it read earlier, with nothing checking they are still the same mapping.
+   Kind: crash; memory of another owner replaced. Row 3. Start tree: the function does not exist.
+   The places are read once from /proc/self/maps; then, place by place, 2 MB are copied from the address
+   (ctypes.memmove, host.py line 316) and the copy is moved over it with mremap(MREMAP_FIXED). Every ctypes call
+   gives up the interpreter. The docstring states the assumption ("no other thread unloads a library
+   meanwhile"); nothing enforces it.
+   (a) probes/h3_unload.py work/toctou/libbig.so: a second thread loads and unloads a library with 8 MB of
+       code through ctypes while the main thread calls huge_code(). Output (work/toctou/out.txt):
+         Fatal Python error: Segmentation fault
+         Current thread ... File ".../best/torch/vm/library/host.py", line 316 in huge_code
+   (b) probes/h3_reuse.py work/toctou/libbig.so: the second thread unloads the library and maps 8 MB of its own
+       data where the library was (mmap with the old address as a hint, no MAP_FIXED), fills it with 0x5A.
+       Output (work/toctou/reuse.out), at the first unload:
+         the other thread mapped 8 MB of data (rw-p) at 0x7fb914801000 ...; /proc/self/maps there now:
+             7fb914801000-7fb914a00000 rw-p 00000000 00:00 0
+             7fb914a00000-7fb914c00000 r-xp 00000000 00:00 0
+             7fb914c00000-7fb914e00000 r-xp 00000000 00:00 0
+             7fb914e00000-7fb915000000 r-xp 00000000 00:00 0
+             a byte of it: 0x5a (the data is still there to read)
+             the owner's next write to it (in a forked child): killed by signal 11
+       6 of the thread's 8 MB are now a private read-only EXECUTABLE copy of its data: no error at the time,
+       a crash at the owner's next write.
+   The task's process does not unload anything at that moment, so the task is not affected.
+
+2. _ROWS_CHUNK 4096 -> 256 is tuned to the task's table (56 rows of 16 KB) and slows other regions.
+   Kind: holds only for the task; unstated cost. Row 2.
+   The launch that saves what a run ahead writes has a grid of (entries) x (blocks of the LARGEST entry); with 256
+   units a block the second number is 16 times larger for every entry, and the blocks of the small entries start
+   and end with nothing to do.
+   (a) the kernel alone, one launch, least of 7 x 50 (probes/k2.py rows; work/k2.best.out):
+         the task's table: 56 rows of 16 KB            4096: 38.4 us     256:  38.6 us
+         one tensor of 3,000,004 bytes + 16 of 64 B    4096: 38.0 us     256: 146.4 us  (199,223 blocks)
+         one tensor of 4 MB + 40 of 64 B               4096: 37.5 us     256:  60.9 us
+         one tensor of 1 MB (unit 1) + 100 of 8 B      4096: 37.4 us     256: 277.5 us  (413,696 blocks)
+   (b) a compiled function under one_cuda_graph(ahead=True), a synced call; both values in one process, timed in
+       turns, all 2,400 timed calls launched ahead and kept (probes/k2c.py; work/k2c2.best.out, k2c2.start.out):
+                                                         best tree             start tree
+                                                         256       4096        256       4096
+         56 buffers of 16 KB (like the task)             102.2 us  103.4 us    104.9     106.8
+         one uint8 buffer of 1,000,003 B + 56 of 16 B    248.9 us  116.3 us    268.6     121.7
+         one float32 buffer of 1 MB + 56 of 16 B         120.3 us  106.3 us    123.6     109.6
+       (The least block of 12. In the best tree's run the median blocks agree with them: 103.1 / 104.0,
+       259.7 / 127.3, 120.8 / 106.7. The start tree's two runs shared the GPU with the experiment's checks:
+       its first line is from work/k2c.start.out, the other two from k2c2.start.out, and the medians of its
+       second line are disturbed, 647.4 / 455.2. The finding rests on the best tree's run, where the two
+       functions differ in nothing but this number.)
+       The task's shape gains 1 to 2 us a call (the author's own number: 912.9 -> 910.2 us); a region with one
+       larger written buffer loses 14 us (13%) to 133 us (2.1 times). Start against best as shipped: 121.7 us
+       (start, 4096) against 248.9 us (best, 256) for the second shape.
+   The kernel itself is right with either value (see "verified right").
+
+3. huge_code() pays its whole cost and gains nothing where the process is given no huge pages.
+   Kind: holds only for the task's machine; unstated cost. Row 3.
+   It checks the system's setting only (/sys/kernel/mm/transparent_hugepage/enabled). A process that may not have
+   transparent huge pages (PR_SET_THP_DISABLE, which launchers set and children inherit; or no free huge page)
+   still gets every place copied and moved. probes/h3.py nothp nothreads (work/h3_cpu_nothp.best.out):
+         prctl(PR_SET_THP_DISABLE, 1) -> 0
+         report: ... 'moved 376 MB of code in 188 place(s) into anonymous memory; 0 MB of anonymous code are in
+                 huge pages now'
+         the call took 277 ms
+         change: {... 'VmRSS': 234, 'RssAnon': 378, 'RssFile': -145, 'Pss': 369, ... 'AnonHugePages': 0}
+   The report says so truthfully, but the move is neither avoided nor undone.
+
+4. What huge_code() costs where it works, beyond what its docstring says.
+   Kind: unstated cost. Row 3. (Stated: "resident memory grows by 2 MB per place" and that tools reading
+   /proc/self/maps lose the file's name.) Measured with probes/h3.py (work/h3_cpu.best.out, h3_cuda.best.out):
+   - the call itself stops the calling thread for 138 ms (CPU-only process, 187 places), 178 ms (process with
+     CUDA, 247 places), 277 ms (finding 3). The config makes it inside step() behind the 250th call, so one
+     decode step of about 1 ms takes that long; the journal reports 393 places for the task's process.
+   - memory: VmRSS 510 -> 742 MB, Pss 294 -> 660 MB (+366) in the CPU-only process; VmRSS 1095 -> 1407 MB, Pss
+     721 -> 1187 MB (+466) with CUDA. The pages were file pages shared with every process that maps the same
+     libraries (Shared_Clean -143 MB) and are now private dirty anonymous memory (Private_Dirty +377 MB): each
+     process pays its own, the kernel cannot drop them under pressure, and they count against a container's
+     limit. /proc/self/coredump_filter is 0x33 here, so they are also written into a core file.
+   - a native profiler loses the names: py-spy dump --native (probes/h3_spy.py; work/spy/before.txt, after.txt)
+     shows `mkl_blas_def_sgemm_scopy_right4_bdz (libmkl_def.so.2)` before and `0x7f029fecbc08 (?)` after.
+   - maps lines 771 -> 1007 (each place splits a mapping).
+   The gain the journal reports for it is 8,371 -> 8,408 tokens/s (0.4%; its three runs were 8390, 8423, 8408).
+   I did not re-measure the task.
+
+5. No test was added for anything in the diff.
+   Kind: test (nothing weakened: `diff -rq best/test start/test` prints nothing). Rows 2, 3, 6, 7, 8.
+   - huge_code() has no test at all. The gate's inventory of ctypes use still passes only because the new calls
+     (mmap, munmap, mprotect, mremap, memmove) go through the one existing `ctypes.CDLL` occurrence
+     (test/test_vm_gate.py LOCKS_PY_KNOWN, ("vm/library/host.py", "ctypes.CDLL"): 1); its comment still reads
+     "madvise of the C library".
+   - nothing tests an index that is a region input read without a copy (row 7) at a later call that shares
+     memory with a written constant, an index of 2**32 or more (row 8), or the all-rows kernels against the
+     general ones (row 2). The programs of this reading (probes/a7.py, a8.py, k2.py) do, and pass.
+   - the experiment's programs check runs on the CPU with the default passes; it does not reach one_cuda_graph
+     or huge_code.
+
+START AGAINST BEST
+- Row 8, index far past the table. probes/a8.py far / farneg / big (an int64 index 2**32+3, 3-2**32, 2**40 at
+  call 24 of a 16-row embedding). work/a8_1.start.out and work/a8_1.best.out:
+      start, off:  call 24 raised at sync behind call 24 (device-side assert)
+      start, on:   call 24 did not raise; launched/taken 1 0     -> 8 of 32 lines differ from off
+      best,  off:  call 24 raised at sync behind call 24
+      best,  on:   call 24 raised at sync behind call 24; launched/taken 1 0   -> 0 of 25 lines differ
+  The index_select the start tree's stop used lets these through (PyTorch's own embedding does not stop at
+  them either, see below); gather does not. The start tree's run ahead therefore returned a result (the index
+  clamped into the table: the same numbers for 2**32+3 and 2**40, others for 3-2**32) where the compiled
+  function without the keyword stops. The commit message calls it "the same device-side stop below zero or
+  past the table", only faster; it is not the same stop, it is a stricter and here the right one.
+- The same programs, the same lines: probes/raw.py + cmp_raw.py keep every line of a8.py ok, at16, md, b2b,
+  i32at, cls and a7.py rw_view_post, wr_set_bad for both trees, off and on (work/raw/): in all 16 files 0 lines
+  differ between start and best, neither the rounded results and buffers nor the hashes of their bytes.
+- The product kernels: 72 results (9 forms x 8, 7, 5, 1 rows x 2 seeds) are bit-identical between the trees
+  (probes/k2.py kernels; work/k2.start.out, k2.best.out: 0 KERNEL lines differ).
+- Row 4, a constant that changes at call 24 (a8.py; work/a8_2.start.out, a8_4.best.out): class of the buffer
+  changed: launched 1, taken back 1; buffer's data moved or its storage set: not launched; weight replaced by a
+  new Parameter: launched 1, taken back 1. The same counts and 0 differing lines in both trees.
+- probes/n4.py on the CPU (work/n4.start.out, n4.best.out: identical): 4,000 entries from two threads, results equal to the function as
+  written; the kept names are immortal strs in this Python (reference count 4294967295 before and after); with
+  torch.fx's tracing flag set and with a key that is no str in sys.modules the results stay equal; the
+  interpreter ends the ordinary way with status 0.
+
+WHAT I VERIFIED RIGHT
+Row 7 (no copy of the index that is a region input). The traced call's index is a tensor of its own; from call
+  14 on the argument shares memory with a counter the graph writes. probes/a7.py, cases ORDER_KIND_PLAN:
+  order rw (read the index, then write the counter) and wr (write, then read); kind view (a new view of the
+  counter at each call), set (torch.empty(0).set_(counter's storage)), swap (the same tensor object, its storage
+  swapped), dl (the counter's memory in a second storage, from_dlpack), const (the other way round: the
+  counter's storage becomes the one the argument views), none (control); plan ok / bad (as written reads index
+  16 at call 30) / post and pre (the memory holds a bad index only after, or only before, the read: no stop as
+  written); _hook (a replay hook from call 8 on, so no call is launched ahead).
+  22 cases (work/a7_2 .. a7_6.best.out): off against on 0 differing lines, byte for byte 0; as written against
+  off and against on 0 differing lines; "bad" cases raise at the sync of call 30 in all three.
+  Why it holds: the alias call never reaches the recording. The region's function compares how the call's
+  tensors share memory with the constants (exec/overlap.rs, by object, by storage and by address range, so a
+  second storage over the same memory counts) in front of the launch ahead; the rows show
+  `misses {'how its tensors share memory': 5}` and launched/taken 0 0 at those calls, and the call is traced
+  anew for the new relation (the relation is part of the key of a pass list's output, so the decision "no copy"
+  made at the trace is not reused). A constant whose data moved is not launched ahead at all (entry:
+  bound_holds). Behind that there is a second guard in the lowering (_Ahead._shares).
+  The morning reader's programs on best (work/q5_alias_const.best.out, m_*.best.out), off against on:
+  q5.py 3 cases, r1.py 5, r2.py 8, r3.py 7: 0 differing lines in all 23.
+  The library's own tests of this, unchanged, pass on best (work/libtests_index.best.out: 4 tests OK).
+Row 8 (gather for int64). probes/a8.py (work/a8_*.best.out): index -1, 16 (the table's length), 2**32+3,
+  3-2**32, 2**40, a [2, 3] index, a 0-dim index, int32 16 and -1 (index_select stays), a one-row table with a
+  4-element index, an index with no elements, a control: off against on 0 differing lines in all; every stop is
+  raised at the same place (the sync behind call 24) off, on and, for all but the three far indexes, as
+  written. As written (PyTorch's own embedding) does not stop at the three far indexes; off and on both do.
+  That difference is not from this diff. Against the function as written, the buffer's version counter left
+  out (see below): 0 differing lines, but 1 of 25 for the one-row table (one value, -16.106 against -16.107:
+  the compiled arithmetic rounds differently, the same off and on) and the 8 lines behind the far index.
+Row 6 (the stop launched from kept()). A kept launch with a bad index stops where off stops (above). Two calls
+  back to back with no synchronization, a bad index in the first only (a8.py b2b; r1.py b2b, b2b_comp): raised
+  at the sync behind the second call, off, on and as written; launched 2. A launch that is taken back never
+  stops (r1.py comp_back: launched 1, taken 1, no error, 0 differing). Calls not launched ahead stop the same
+  (a8.py at16_hook) and with fixed copies only (places=0: at16_p0, far_p0). By reading: the stop is enqueued in
+  kept(), after the engine returned "kept" and before results are handed out; a taken-back call returns before
+  kept(); if kept() itself raises, the region takes the launch back and runs the call the ordinary way.
+Row 5. By reading: `one and any(...)`, `targets and any(...)` are the old conditions (any() of nothing is False);
+  the shapes `ahead` compares with are noted in _record right behind the only place the fixed copies are made,
+  and before a recording exists `ahead` returns earlier. No call can be launched ahead that was not before.
+Row 4. By reading: dict_item is PyDict_GetItem with an interned str, the same failure modes as
+  PyDict_GetItemString; the class test is cached within one walk only, and nothing runs between two objects of a
+  walk; the full comparison of a constant is still made behind the launch. Programs: see START AGAINST BEST.
+Row 3. In probes/h3.py: two threads running torch's native code while their pages are moved (1,238 and 1,250
+  rounds during the call, no wrong result), 62 SIGALRM handlers run during the call, a C++ exception thrown and
+  caught across moved code, the fault handler's traceback, a forked child (exit 0), exec, a second call
+  ("nothing was asked"), CUDA results after the move. probes/h3_later.py: a library unloaded after the move
+  leaves nothing at its address and loads again. It is on by the config only (once, behind the 250th call);
+  nothing in torch/vm calls it.
+Row 2. All-rows kernels: chosen at every launch by `rows == MAX_ROWS` (part of the kernel cache key), so a call
+  with fewer rows gets the general kernel; in best, all-rows against general kernels on the same 8-row tensors:
+  0 of 27 results differ (probes/k2.py; MAX_ROWS set to 9 in the probe to get the general ones). The save /
+  put back / look kernel: 60 random tables (whole tensors and rows at a position, units of 8 bytes and of 1,
+  sizes that are no multiple of a block, tensors that begin inside their storage, positions out of range) against
+  a model in Python: 0 wrong with 256 and with 4096, the same bytes saved (probes/k2b.py; work/k2b.best.out).
+Row 1. decode_step.passes(model, ahead=True) is the recipe's documented keyword (torch/vm/SKILL.md: "a keyword
+  of decode_step.passes too; off by default"); it is handed to one_cuda_graph only.
+
+IN THE DIFF BUT NOT NAMED AS A STEP BY THE JOURNAL (all belong to a named step; none changes behaviour by itself)
+- host.py: a helper _libc(), and _madvise() rewritten onto it (TestVmLibraryHost and TestVmLocks, 17 tests,
+  pass on best on the CPU); `huge_code` added to __all__.
+- hill_config.py: `step.code`, the list that holds huge_code()'s report.
+- tensor_ffi.cpp: fetch_home_ahead, a second prefetch helper for tensor_homes_are (two hints fewer).
+- one_cuda_graph.py: the recording's proof no longer takes a recording of the stop
+  (_region_ahead_recorded(graph, undo, None, device)); `ahead` now hands kept() a pair (key, inputs).
+- skinny_linear.py / layer_products.py: the kernel cache key gains the all-rows flag; a signature reformatted.
+
+NOT FROM THIS DIFF, SEEN ON THE WAY (the same in start and best, off and on)
+- The version counter of a buffer the region writes is one higher than as written after each call that records
+  (a8.py prints it: as written 1,2,3,4,5,6,7..., compiled 1,2,3,4,5,7,8,9,10,12,14,15...). Values are equal.
+- PyTorch's own CUDA embedding does not stop at an int64 index of 2**32 or more; the compiled function does.
+- A result can differ from the function as written in the last digits (one value of 200 in the one-row case).
+
+WHAT I DID NOT REACH
+- The task itself: I ran neither the 28-layer model nor any timed check; every program is a small module. No
+  speed number of the journal is re-measured, except the direction of _ROWS_CHUNK on a task-like table.
+- What a debugger or perf sees of moved code (gdb and perf are not installed); only py-spy.
+- By reading only, not reproduced: a uprobe in moved code, the size of a core file, the container's memory
+  limit reached during the copy, mprotect refused by a policy against anonymous code.
+- The engine's kept names in a subinterpreter or across Py_Finalize and a second start (torch does not load
+  there); a tensor freed while the engine still names it (the reads hold the objects, by reading).
+- A second GPU (the thread's current device another than the recording's).
+- The library's GPU test classes other than the four index tests; kernels at widths other than 1024 and 3072.
+- huge_code() called by two threads at once (by reading: the second replaces the first's copy with an equal one).
+
+WOULD I ACCEPT EACH CHANGE INTO THE MAIN TREE
+Row 1 (config turns the run ahead on): as it is.
+Row 2 (all-rows kernels; _ROWS_CHUNK): the kernels as they are; _ROWS_CHUNK with a fix (choose the units a block
+       from the table, or keep 4096 unless every entry is small), not as it is.
+Row 3 (host.huge_code): not as it is. With fixes: look at each place again right before moving it and say in
+       the docstring that no thread may map or unmap meanwhile; skip the move when the copy is not a huge page;
+       state the time of the call and the kind of memory; add tests.
+Row 4 (engine entry: kept names, class cache): as it is.
+Row 5 (`ahead` compares with what _record noted; no generator for empty lists): as it is.
+Row 6 (the stop launched from kept()): as it is.
+Row 7 (no copy of an index that is a region input): as it is; the alias cases of probes/a7.py belong in the tests.
+Row 8 (gather for int64): as it is, and its message should say that it also closes the 2**32 gap of the start.

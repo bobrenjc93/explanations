@@ -1,0 +1,257 @@
+READING OF SIDE tc, TASK llm, TENTH CLIMB: start 070a045869 (8,299 tokens/s) against best b332804390 (9,754)
+Reader's directory: /home/dev/local/cfgloop/r30/tc_read (scripts/ the programs, out/ their outputs). Nothing was fixed.
+
+SUMMARY
+The best state has one serious defect, new in this climb: the pair kernel's count words are used after their
+memory is freed. After 56 recordings in one process, the call hangs for good on the task's own model, and a
+replay can write into a tensor of the caller's. It is in rows 2 to 6 (448079ef3b ... b332804390); row 1
+(1e6dcf9da9, 9,171) and the start state do not have it. Everything else of this climb held up: torch/ is
+untouched, the pair kernel and the new attention kernel are bit for bit the kernels they replace, start and best
+give the same bits on the task's model, the fetch-ahead stays inside live tensors, and a take-back is exact.
+
+HOW A STATE WAS RUN
+- Exported with `git --no-optional-locks -C /home/dev/local/hill10/llm/tc/tree archive COMMIT | tar -x -C DIR`
+  into best/ (b332804390), start/ (070a045869) and row1/ (1e6dcf9da9).
+- As /home/dev/local/hill10/run does it: python of /home/dev/local/g/pytorch-env/bin, PYTHONPATH=boot_STATE (a
+  sitecustomize.py that drops the build's ScikitBuildRedirectingFinder and puts the exported tree first on
+  sys.path), TORCHINDUCTOR_CACHE_DIR=cache_STATE (a copy of the side's cache), HF_HUB_OFFLINE=1,
+  TRANSFORMERS_OFFLINE=1. Mine in addition: PYTHONPYCACHEPREFIX=pycache (no bytecode written outside my
+  directory) and TORCHINDUCTOR_COMPILE_THREADS=1 (no pool of compile workers).
+- The model, cache and prompts are made as /home/dev/local/hill10/llm/bench.py makes them (scripts/real.py), and
+  the callable is `build(model, (ids,), cache)` of the exported hill_config.py, unchanged.
+- `./cpu STATE script.py` runs without the GPU on cores 64-67 under guard.py. `./gpu STATE script.py` runs under
+  /home/dev/local/hill10/machine/gpu_shared.sh (the shared lock), cores 64-67, guard.py 32 GB, GPU_LIMIT_S (110 s
+  at most; 60 s for every job that could hang). One GPU job at a time.
+- torch.__file__ was checked to be the exported tree's in both states.
+
+=====================================================================================================================
+FINDINGS, most severe first
+=====================================================================================================================
+
+1. HANG, AND A WRITE OUTSIDE THE KERNEL'S MEMORY (use after free). Step 1, "the counter in device memory".
+   In rows 2-6, the best state included. Not in row 1, not in the start state.
+
+   Code path (best/reusable/small_batch.py, _sync_words, lines 726-743):
+   - A recorded pair launch gets its two count words as a row of a pool tensor, `pool[0][pool[1] - 1]`. Only the
+     module's dict holds that tensor: the row is a local of `_pair`, and the kernel wrapper keeps no reference.
+   - Any call outside a capture replaces the pool when fewer than 1024 of its 4096 rows are left:
+     `_sync_pools[device.index] = [torch.zeros(4096, 2, ...), 0]`. The old tensor's memory goes back to the
+     allocator, while every earlier recording still has its address baked in.
+   - The recordings' anchors (lean_cudagraph) hold the static inputs only, so nothing protects the words.
+   - A replay then counts in memory that belongs to something else. Its second product's 64 blocks spin in
+     `while (atomicAdd(sync, 0) != n1) { }`. A first word that starts at c != 0 ends at 64 + c and never equals 64.
+   - Arithmetic: the decode step records 55 pair launches (measured: "rows used 55", then 110, 165). 4096 - 1024 =
+     3072 rows, so the 56th recording (3080 rows) arms it. The next call outside a capture frees the pool: the
+     first run of any newly compiled graph (a second callable, a recompile after a replaced Parameter, an edited
+     attribute, a hook, train()).
+   - The docstring's "a launch that is recorded keeps its words for good" is what the restock breaks. Its "every
+     recording is preceded by one [call outside a capture]" is not so either: 15 recordings in a row behind
+     .data changes had none.
+   - Row 1's _sync_words has no restock (it returns None when the pool is used up, and the two launches are
+     recorded instead). The journal's "the pool of count words restocks itself outside captures (done)", written
+     behind official #1, is the change that brought the defect in.
+
+   Program A, the kernel alone (scripts/t_pool_uaf.py MODE; out/t_pool_uaf_{peek,write,hang}.txt). One recorded
+   launch g0, then 6 recordings of 512 launches, then one launch outside a capture:
+       recorded launch right at first: True | rows used 1 of 4096
+       rows used after 6 more recordings: 3073 | pool at 0x7f9c59e0c800
+       after one call outside a capture: pool at 0x7f9c59e2d200 rows used 0 | the old pool's tensor is gone: True
+       old words of the recorded launch (row 0) and the 7 rows behind: [-1114686254, -1106821438, 1027816608, ...]
+   The call that restocks already overwrites the old words with its own temporaries. Then:
+     write: a new [4096, 2] int32 tensor of the caller's lands on the old address, the caller sets [0, 100]:
+       a new tensor of the caller's ([4096, 2] int32) is at 0x7f9c59e0c800 | old pool was at 0x7f9c59e0c800
+       the caller's tensor before the replay of the OLD recording: [[0, 100], [0, 0]] after: [[64, 164], [0, 0]]
+         | the replay's own results right: True
+     hang: the caller's tensor holds 1 in its first word:
+       replay of the old recording with the caller's tensor holding 1 in its first word: finished=False after 12.0 s
+       the device does not come back: 64 blocks spin on a count that never reaches 64; exiting the process
+
+   Program B, the task's model with the side's own build() (scripts/r_uaf.py, 60 s limit; out/r_uaf.txt):
+   batch 8 built; 56 calls each behind a new `.data` of an attention weight (1.4 s in all); the weights put back
+   at their first addresses; a second callable for batch 4 built (the task's own probe); the timed shape again:
+       [ 15.8s] batch 8 built and called 6 times: count-word rows used 55, pool at 0x7f3b1b337800
+       [ 18.0s] 56 calls behind a new .data in all: rows used 3080 (55 a recording), pool still at 0x7f3b1b337800
+       [ 18.0s] weights back at their first addresses, 5 calls: logits 9ad77144c9ce
+          the first recording's count words (55 rows) nonzero: 0
+       [ 22.7s] a second callable for batch 4 built and called once: pool now at 0x7f3b1b33f800 (was 0x7f3b1b337800)
+          the first recording's count words (55 rows) nonzero now: 110 | first rows: [-1101021595, 1033223886, ...]
+       the timed shape again (batch 8): NOT BACK after 10.0 s: the call hangs; ending the process
+   The last call runs on the main thread with a watchdog thread beside it.
+   Controls, same order of events:
+     start state (scripts/r_uaf_start.py; out/r_uaf_start.txt):
+       the timed shape again (batch 8): back after 3 ms ... logits 9a136b8737a8
+     row 1, 1e6dcf9da9 (out/r_uaf_row1.txt):
+       a second callable for batch 4 built and called once: pool now at 0x7f7bdb337800 (was 0x7f7bdb337800)
+       the first recording's count words (55 rows) nonzero now: 0
+       the timed shape again (batch 8): back after 3 ms ... logits 9a136b8737a8
+
+   What it means: a process that makes 56 recordings (new weight addresses, recompiles, more callables; the checks
+   make far fewer, which is why they pass) and then compiles anything again loses every earlier recording. The next
+   replay never ends, torch.cuda.synchronize() never returns, and the process has to be killed. Until then a
+   replay may add 64 and n2 into two int32 words of whatever tensor now lives there. The device was fine again
+   after each of my hung processes ended.
+   Not run: a restock made inside a warm-up of Inductor's CUDA graph trees (the new pool would then sit in the
+   trees' private pool), and torch.cuda.empty_cache() after a restock (the old words' segment could be unmapped;
+   an atomic on it would then be a fault).
+
+2. WRONG RESULT at the far end of the value range. From the earlier climb, the same in the start state; the pair
+   kernel carries it over bit for bit. Step 1, "results".
+   As written, a row whose squares overflow float32 is normalized to zeros (rsqrt(inf) = 0). The kernels apply the
+   norm's scale behind the product, and where weight * h itself overflows bfloat16 the product is inf * 0 = NaN.
+   Program: scripts/p_extreme.py, one block, bfloat16, GPU; out/p_extreme_{best,start}.txt, the same lines in both:
+       row 7 holds 1e20 (its square overflows float32)         | h: row 7 NaN compiled 0 / as written 0 of 1024 ...
+       row 7 holds -3e38, norm weight 1.0 there                | h: row 7 NaN compiled 0 / as written 0 of 1024 ...
+       row 7 holds -3e38, norm weight 2.0 there                | h: row 7 NaN compiled 1024 / as written 0 of 1024
+                                                                | a: row 7 NaN compiled 2048 / as written 0 of 2048
+       row 7 holds the largest bfloat16, norm weight 2.0 there | h: row 7 NaN compiled 1024 / as written 0 of 1024
+   Only with |weight * h| above bfloat16's largest value; the other rows of the batch are unaffected.
+
+3. UNSTATED COSTS.
+   a. This climb. A pair launch fills the device. Chains of pair launches replayed side by side on streams of
+      their own took 7.32 us a launch with 4 chains and 7.32 us with 12 (out/t_pair_conc{4,12}.txt), so work on
+      another stream waits where it ran beside a 64-block product before. That is the mechanism of row 1's gain,
+      seen from a second tenant; the notes do not say it. (Untimed, on a shared GPU: a ratio, not a timing.)
+   b. This climb, row 1's state only, from the code: when 4096 rows are used up (74 recordings of the step), later
+      recordings silently record the two launches, at the start state's speed for those recordings.
+   c. Earlier climb, same in both states. After 8 watched calls that were not one lean replay, the launch ahead is
+      never armed again for that entry (launch_ahead.MAX_TRIES). After 10 calls behind a new .data address, with
+      the weight back at its first address, the next 150 calls all went unarmed
+      (out/r_probes_best.txt: 'not armed': 171, 'armed': False). The same happens after one call from a second
+      thread (out/p_trees.txt). The speed lost was not measurable on a shared GPU.
+   d. Earlier climb. Every recording keeps the memory of the static inputs it was made over. Each new .data of the
+      vocabulary weight (297 MB) with the old tensor dropped left +300 MB allocated: +300, +600, +900, +1200 MB
+      (out/r_touch.txt), for up to 16 recordings a compiled function. lean_cudagraph's docstring says the memory
+      is held; the amount is not stated anywhere.
+
+4. DOC.
+   - small_batch.py's module docstring still lists the start state's operators and passes: no pair operators, no
+     PairPass, no TouchAheadPass, and "`passes()` is all of them in order" ends at CounterAdvancePass.
+   - Row 1's published note says "56 launches fewer a step". It is 55: 28 + 27 pair launches, measured as 55 in the
+     plain run and 55 in the recording.
+   - The two sentences of _sync_words' docstring named in finding 1.
+
+=====================================================================================================================
+THE WAIT (step 1): what guarantees it, and what I could not break
+=====================================================================================================================
+- It is checked, not assumed, as far as the count goes. `_pair_plan` computes
+  free = multi_processor_count - 64 and takes the launch only if the second product's blocks fit (n2 <= free), so
+  64 + n2 <= multiprocessors. Otherwise, or if the device refuses the launch (`_pair_refused`), or if no count
+  words are to be had, the two launches run.
+- The check is made at every call outside a capture and when a graph is recorded; a recording keeps the launch it
+  was made with.
+- The grid depends on shapes only through n2 = ceil(units / R2), with R2 <= 6. I drove it to the limit: consumers
+  of 3 x 1088 rows and a gated 3264 rows give n2 = 68, 132 blocks on 132 multiprocessors, right in every case.
+  More rows than 8, a hidden size other than 1024, or more blocks than fit give plan None and the two launches.
+- A device with fewer multiprocessors, from the code: the task's shapes need n2 = 64, so 128 multiprocessors. With
+  fewer, plan is None and the pair never launches (no hang, no gain).
+- Per block: 256 threads; shared memory 6 * 4096 + 32 bytes = 24.6 KB; registers 242 / 180 a thread by the
+  journal (not measured by me), so one block a multiprocessor and never two.
+- Not checked by the code: that the multiprocessors are free (other streams of the process, other clients).
+  Tried: 4 chains x 200 launches x 200 rounds (160,000 launches) and 12 chains x 100 x 300 (360,000 launches)
+  side by side, up to 12 x 128 blocks wanting 132 multiprocessors. All came back, results equal to a launch alone
+  in every launch, count words zero. So this device hands out the blocks of a launch in index order (the first
+  product's 64 first), and a waiting block never holds what its own first product still needs. CUDA does not
+  promise that order; with it, the count check is belt and braces.
+- Other processes shared the GPU by time slices during all my runs. MPS, and a limit on a client's
+  multiprocessors under it, I could not test.
+
+=====================================================================================================================
+VERIFIED RIGHT
+=====================================================================================================================
+- torch/ untouched. `git diff 070a045869 COMMIT -- torch` is empty for all six rows; each row changed only
+  hill_config.py and reusable/small_batch.py. Every .py of the exported torch equals the build checkout
+  (/home/dev/local/g/pytorch at 18d3510, clean in the compiler's directories); two vendored template files exist
+  only in the tree. The working tree equals b332804390, and config.py equals its hill_config.py.
+- hill_config.py changed in its docstring only (15 lines). No option, no order of passes, no code of build().
+- Pair kernel against the two launches it replaces, bit for bit (scripts/t_pair_bits.py): 168 cases, 1,680 pair
+  launches, 0 different in h, z, the partial sums, every output and the position's advance. R1 1-3, R2 1-6,
+  gated and not, 1 / 2 / 5 / 8 rows, with and without fetch-ahead arguments; data ordinary, denormal, inf / NaN /
+  -0 / largest and smallest finite values sprinkled, 1e18, 1e36, 1e-30.
+- Attention kernel (softmax once a block) against the start state's kernel, bit for bit
+  (scripts/t_attn_bits.py): 200 cases, cache lengths 32-1024, 1-9 sequences, 1-8 key heads, groups 1-3, positions
+  0 / inside / last / outside. Masks: none, causal with the dtype's minimum and with -inf, everything masked (-inf
+  and minimum), one row all -inf, NaN, +inf, random, shared and per row. 171 cases are the same in all nine things
+  compared. In the other 29 the only difference is the buffer of saved rows where the position is outside the
+  cache: neither kernel writes it there. Against PyTorch's attention in float32 on ordinary data: 1.8e-3 at worst.
+  Its barriers are right by reading: scores, barrier, the first warp's maximum / sum / weights, barrier, the
+  others read. Shared memory is 26 KB at length 1024.
+- Start against best on the task's model, bit for bit (checksums of the logits, every layer's keys and values,
+  the positions): 12 decode calls, 3 take-backs by hand and the call behind them (out/r_basic_{start,best}.txt);
+  and 30 calls through what a caller changes (out/r_probes_{start,best}.txt): weights in place (last norm, an
+  o_proj, a middle norm, one embedding), a projection through .data in place and at a new address, a Parameter
+  replaced, a norm's eps, an attention's scaling, a hook added and removed, train() / eval(). Same checksums,
+  same launches and take-backs. Against eager in each: largest logit difference 0.21-0.57 (bfloat16 rounding),
+  tokens equal in 60-64 of 64.
+- Take-back with the new kernels (step 5): the armed recording launched and taken back 3 times; every layer's
+  keys, values and position bit for bit what they were; count words zero; the next call right. The pair kernel's
+  position advance is noted once on both paths. The fetch-ahead only reads: its bytes go nowhere
+  (`if (seen & zero) ss[0] = 0.f`, zero is 0).
+- Fetch-ahead (step 2), the arithmetic: lines = min(int(nbytes // 64 * part), 98304, what is left of the share),
+  and the kernel reads byte 64 * i for i < lines, so the last byte read is at most nbytes - 64. A tensor that is
+  not contiguous or not on the device gets 0 lines; a view at an offset is read from its own data pointer.
+  On the task's graph (scripts/r_touch.py): 272 fetch-ahead arguments in 55 plain and 55 recorded launches, every
+  one the start of a live tensor of the model or the cache, none past its end. Behind the gated pair: 4.00 MB of
+  the next down weight (6 MB). Behind the other: keys 2.00, values 0.50, next o 1.00, next gate 0.75 MB. The last
+  layer's pair names its own down weight.
+- Fetch-ahead, addresses: outside a capture they are the live tensor's at every call; in a recording they are
+  baked in, and the recording holds those tensors' memory. After a new Parameter or a new .data with the old
+  tensor freed (gc, empty_cache), the launches recorded afterwards fetch from the new address and not the old
+  (scripts/p_touch_addr.py). The one replay the launch ahead makes before the guards reads the old memory, which
+  the recording still holds, and is taken back.
+- The pattern (steps 1 and 4), small models written like the task's layers, compiled with the side's options
+  against the function as written:
+  - CPU (scripts/p_cpu.py): 33 programs in bfloat16 and 32 in float32, all within rounding. They cover: the
+    normalized rows used elsewhere, h used elsewhere, four consumers, two gated pairs of one z, weights tied
+    (v to k, k to the first product's weight, up to gate), a consumer's weight written between the two products,
+    after and before, a weight that is an input, the residual being x, the norm written twice, no residual,
+    aliased outputs, hidden 512, consumers of 16 / 32 / 48 rows, 1 / 9 / 64 / 65 rows, hooks added on the norm,
+    the product and a consumer, eps edited, a Parameter replaced, .data, train(). The pass declines where it
+    should (the operator counts are in the output).
+  - GPU, with the side's lean replay and launch ahead (scripts/p_gpu.py): a sequence of 12 caller changes on a
+    2-block model, 11 within rounding (the twelfth is finding 2); rows 1 and 9; narrow consumers; the first
+    product's weight tied to a consumer; a weight at an odd address and one not contiguous; float32 and float16.
+    All as written.
+  - Calls from a second thread (Inductor's CUDA graph trees take over, with the pair kernel recorded under them)
+    are right through the callable's clone.
+- Fall-back (step 4) happens by a check at the launch and by Dynamo's guards plus a new recording. I found no
+  case where a kernel compiled for one size ran on another. Kernels are compiled per variant; the number of rows
+  is an argument.
+
+EVERYTHING ELSE IN THE DIFF THAT THE JOURNAL DOES NOT NAME
+`_pair_refused` (variants the device refused); `import threading` and the lock; PAIR_ROUNDS, TOUCH_SLOTS,
+TOUCH_LINES (which must agree with the kernel's TLINES by hand); the operators without `_advance`; the reasons
+PairPass adds to `declined`; the `pair=` and `touch=` switches of Passes / passes(); the shared array `pw` of the
+attention kernel. The hill_config.py change is docstring only. Nothing else.
+
+=====================================================================================================================
+NOT REACHED
+=====================================================================================================================
+- Any timing. My GPU jobs were untimed and shared; the side's tokens/s are its rows, not re-measured.
+- A second GPU (the machine has one), MPS, a device with fewer multiprocessors (argued from the code only).
+- The path for token ids of another shape, dtype or device (`compiled_general`): not run on the task's model.
+- The side's tests, the programs check, the task's checks on this state (established separately).
+- float64: every program differs from the function as written by about 5e-7, but so does a graph with no operator
+  of the side in it (1.4e-7), because the norm as written works in float32. Not followed further.
+- Three of my own mistakes, kept out of the findings: a first version of Program B ran the last call on a helper
+  thread, where grad mode is on and the step recompiles (it "hung" in the start state too; the outputs in out/
+  are the corrected runs); results kept without the callable's clone (I bypassed fn); a ratio measure that
+  flagged float32 on the GPU at a difference of 4.9e-7.
+
+=====================================================================================================================
+WHICH GAINS REST ON WHAT
+=====================================================================================================================
+Of the 1,455 tokens/s gained (8,299 to 9,754): row 1's 872 come from a general idea, running two dependent small
+products as one launch on the multiprocessors the first leaves idle, but as built it is a hand-written kernel
+that exists only for a hidden size of exactly 1024, inputs of 1024 / 2048 / 3072, at most 8 rows and a device
+with at least 128 multiprocessors for this model's widths; it is guarded, so elsewhere the two launches run and
+the gain is zero. The pattern it matches is found by structure and not by name, so another pre-norm decoder with
+gated MLPs and hidden size 1024 would get it; no general compiler would derive it. Rows 2, 3, 5 and 6, 569
+together (66 + 358 + 46 + 99), are knowledge of this model and this device outright: how many megabytes of which
+next weight the idle blocks ask for was swept on this step, this batch and this H100's L2 cache, and only exists
+because of row 1's kernel; it is safe anywhere (reads inside live tensors) but tuned nowhere else. Row 4's 14 is a
+plain improvement inside the side's own attention kernel that holds for any head count and cache length the
+kernel covers. Three of these steps (row 2's 66, row 4's 14, row 5's 46) are smaller than the spread of the three
+runs of their own row (113, 110 and 60 tokens/s by the journal), so the rows do not resolve them singly; the sum
+of rows 2 to 6 (583) they do. The one thing in this climb that is wrong for programs in general is in rows 2 to 6, beside the
+gains and not what they rest on: the restocked pool of count words (finding 1). Row 1 at 9,171 has every part
+of the pair kernel's gain without it.
