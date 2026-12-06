@@ -40,3 +40,7 @@ RULING (the coordinator's; it changes no result: the side's best is tc_07 either
 judge tc_06, and the record shows the callable does what the check asks. The state is shown as counting, with
 this said on the page. For the harness: eager is warmed on the whole pool and timed twice before it is a
 denominator.
+
+RESULT FOR tc_03 (16,020), 2026-12-06 11:32 UTC: the chain's run gave 89.7% on the set of prompts cut short (the band of
+the first rule); two more runs: 90.3% and 89.6%. Eager's timings are ordinary in all three (1,067, 1,087, 1,073).
+Median 89.7%: under the line. The row counts for nothing, by the rule as written.

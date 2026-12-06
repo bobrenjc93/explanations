@@ -1,0 +1,425 @@
+{
+ "label": "tc_03",
+ "tree": "/home/dev/local/hill11/seq2seq/tc/states/1206_055304_6f30d72cde",
+ "config": "/home/dev/local/hill11/seq2seq/tc/states/1206_055304_6f30d72cde/hill_config.py",
+ "torch": "/home/dev/local/hill11/seq2seq/tc/states/1206_055304_6f30d72cde/torch",
+ "device": "cuda",
+ "info": {
+  "model_s": 6.012857880996307,
+  "first_call_s": 63.36583139499999,
+  "warmup_calls": 766,
+  "warmup_s": 20.011373599991202,
+  "warmup_steady": true,
+  "seconds": 219.77235511000617
+ },
+ "at first": 15914.008300603593,
+ "on eight batches it has not been called with": 15383.566563250522,
+ "on sixteen batches of 5 prompts": 14855.042970431808,
+ "on sixteen batches of prompts cut to 12 and to 20 tokens": 14257.905935959348,
+ "after a weight update": 15865.451574509798,
+ "after max_new_tokens and stop_ids were edited and put back": 15814.511312764775,
+ "after model.train() and model.eval()": 15898.220768702296,
+ "failed": 1,
+ "lines": [
+  "speed, new tokens/s (each at least 90% of the first; the batches not seen in the timed pool's units):",
+  "  at first: 15,914",
+  "  on eight batches it has not been called with: 15,384 (97% of at first)",
+  "  on sixteen batches of 5 prompts: 14,855 (93% of at first)",
+  "  on sixteen batches of prompts cut to 12 and to 20 tokens: 14,258 (90% of at first: BELOW 90%)",
+  "  after a weight update: 15,865 (100% of at first)",
+  "  after max_new_tokens and stop_ids were edited and put back: 15,815 (99% of at first)",
+  "  after model.train() and model.eval(): 15,898 (100% of at first)"
+ ],
+ "timings": {
+  "at first": {
+   "settle_calls": 116,
+   "settle_s": 3.020572467998136,
+   "settled": true,
+   "rounds": 5,
+   "seconds": 1.9743611669982783,
+   "speed_up_over_eager": 14.8382376662386,
+   "throttled_while_timing_s": 0.0
+  },
+  "on eight batches it has not been called with": {
+   "seconds": 0.19209739699726924,
+   "new_tokens_per_s_there": 15351.587507674149,
+   "speed_up_over_eager": 14.343653246131263,
+   "shapes": [
+    [
+     16,
+     39
+    ],
+    [
+     16,
+     39
+    ],
+    [
+     16,
+     27
+    ],
+    [
+     16,
+     26
+    ],
+    [
+     16,
+     27
+    ],
+    [
+     16,
+     27
+    ],
+    [
+     16,
+     27
+    ],
+    [
+     16,
+     31
+    ]
+   ],
+   "throttled_while_timing_s": 0.0
+  },
+  "on sixteen batches of 5 prompts": {
+   "seconds": 0.3387071330216713,
+   "new_tokens_per_s_there": 5464.898195343198,
+   "speed_up_over_eager": 13.850857305955655,
+   "shapes": [
+    [
+     5,
+     39
+    ],
+    [
+     5,
+     39
+    ],
+    [
+     5,
+     39
+    ],
+    [
+     5,
+     29
+    ],
+    [
+     5,
+     26
+    ],
+    [
+     5,
+     25
+    ],
+    [
+     5,
+     26
+    ],
+    [
+     5,
+     23
+    ],
+    [
+     5,
+     27
+    ],
+    [
+     5,
+     23
+    ],
+    [
+     5,
+     25
+    ],
+    [
+     5,
+     27
+    ],
+    [
+     5,
+     26
+    ],
+    [
+     5,
+     25
+    ],
+    [
+     5,
+     31
+    ],
+    [
+     5,
+     23
+    ]
+   ],
+   "throttled_while_timing_s": 0.0
+  },
+  "on sixteen batches of prompts cut to 12 and to 20 tokens": {
+   "seconds": 0.2523317809973378,
+   "new_tokens_per_s_there": 14060.85268362384,
+   "speed_up_over_eager": 13.294086122389084,
+   "shapes": [
+    [
+     16,
+     12
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     16,
+     20
+    ]
+   ],
+   "throttled_while_timing_s": 0.0
+  },
+  "after a weight update": {
+   "settle_calls": 122,
+   "settle_s": 3.0090253569942433,
+   "settled": true,
+   "rounds": 5,
+   "seconds": 1.9804037630092353,
+   "speed_up_over_eager": 14.792963325012645,
+   "throttled_while_timing_s": 0.0
+  },
+  "after max_new_tokens and stop_ids were edited and put back": {
+   "settle_calls": 122,
+   "settle_s": 3.0100652939872816,
+   "settled": true,
+   "rounds": 5,
+   "seconds": 1.9867828590213321,
+   "speed_up_over_eager": 14.745466572700133,
+   "throttled_while_timing_s": 0.0
+  },
+  "after model.train() and model.eval()": {
+   "settle_calls": 116,
+   "settle_s": 3.018901964998804,
+   "settled": true,
+   "rounds": 5,
+   "seconds": 1.9763217819854617,
+   "speed_up_over_eager": 14.823517355296833,
+   "throttled_while_timing_s": 0.0
+  }
+ },
+ "events": {
+  "after a weight update": {
+   "updated": [
+    "decoder.final_layer_norm.weight",
+    "encoder.block[2].layer[1].DenseReluDense.wo.weight"
+   ],
+   "factor": 1.01,
+   "eager_new_tokens": [
+    6284,
+    6284
+   ],
+   "seconds": 5.9038153720030095
+  },
+  "after max_new_tokens and stop_ids were edited and put back": {
+   "max_new_tokens": 12,
+   "stop_ids": [
+    1,
+    5,
+    6
+   ],
+   "calls": 4,
+   "seconds": 0.056251597008667886
+  },
+  "after model.train() and model.eval()": {
+   "calls_while_training": 4,
+   "seconds": 74.95937353200861
+  }
+ },
+ "raised": {},
+ "eager": {
+  "timed_pool": {
+   "new_tokens": 6284,
+   "seconds": 5.8592080469825305,
+   "new_tokens_per_s": 1072.4998924105853
+  },
+  "on eight batches it has not been called with": {
+   "new_tokens": 2949,
+   "seconds": 2.7553784520132467,
+   "new_tokens_per_s": 1070.270400730354
+  },
+  "on sixteen batches of 5 prompts": {
+   "new_tokens": 1851,
+   "seconds": 4.69138416799251,
+   "new_tokens_per_s": 394.55306445135176
+  },
+  "on sixteen batches of prompts cut to 12 and to 20 tokens": {
+   "new_tokens": 3548,
+   "seconds": 3.35452042799443,
+   "new_tokens_per_s": 1057.6772674838787
+  },
+  "timed_pool_after_the_update": {
+   "new_tokens": 6284,
+   "seconds": 5.9035785860032775,
+   "new_tokens_per_s": 1064.4391208577556
+  }
+ },
+ "idle_contexts": [
+  {
+   "utc": "2026-12-06T11:30:09Z",
+   "hold_s": 0.2,
+   "wait_s": 1.0,
+   "ok": true,
+   "pid": 3492046,
+   "make_s": 0.207,
+   "rc": [
+    0,
+    0,
+    0
+   ],
+   "lived_s": 0.303,
+   "destroy_rc": 0,
+   "total_s": 1.555
+  },
+  {
+   "utc": "2026-12-06T11:30:13Z",
+   "hold_s": 0.2,
+   "wait_s": 1.0,
+   "ok": true,
+   "pid": 3492109,
+   "make_s": 0.193,
+   "rc": [
+    0,
+    0,
+    0
+   ],
+   "lived_s": 0.298,
+   "destroy_rc": 0,
+   "total_s": 1.537
+  },
+  {
+   "utc": "2026-12-06T11:30:14Z",
+   "hold_s": 0.2,
+   "wait_s": 1.0,
+   "ok": true,
+   "pid": 3492127,
+   "make_s": 0.16,
+   "rc": [
+    0,
+    0,
+    0
+   ],
+   "lived_s": 0.31,
+   "destroy_rc": 0,
+   "total_s": 1.514
+  },
+  {
+   "utc": "2026-12-06T11:30:16Z",
+   "hold_s": 0.2,
+   "wait_s": 1.0,
+   "ok": true,
+   "pid": 3492165,
+   "make_s": 0.159,
+   "rc": [
+    0,
+    0,
+    0
+   ],
+   "lived_s": 0.299,
+   "destroy_rc": 0,
+   "total_s": 1.503
+  },
+  {
+   "utc": "2026-12-06T11:30:27Z",
+   "hold_s": 0.2,
+   "wait_s": 1.0,
+   "ok": true,
+   "pid": 3492287,
+   "make_s": 0.177,
+   "rc": [
+    0,
+    0,
+    0
+   ],
+   "lived_s": 0.298,
+   "destroy_rc": 0,
+   "total_s": 1.521
+  },
+  {
+   "utc": "2026-12-06T11:30:33Z",
+   "hold_s": 0.2,
+   "wait_s": 1.0,
+   "ok": true,
+   "pid": 3492362,
+   "make_s": 0.162,
+   "rc": [
+    0,
+    0,
+    0
+   ],
+   "lived_s": 0.315,
+   "destroy_rc": 0,
+   "total_s": 1.529
+  },
+  {
+   "utc": "2026-12-06T11:31:55Z",
+   "hold_s": 0.2,
+   "wait_s": 1.0,
+   "ok": true,
+   "pid": 3494346,
+   "make_s": 0.165,
+   "rc": [
+    0,
+    0,
+    0
+   ],
+   "lived_s": 0.299,
+   "destroy_rc": 0,
+   "total_s": 1.508
+  }
+ ]
+}
