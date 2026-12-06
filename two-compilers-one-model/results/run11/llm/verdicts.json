@@ -1,6 +1,6 @@
 {
- "made_utc": "2026-12-06 11:53 UTC",
- "complete": false,
+ "made_utc": "2026-12-06 15:46 UTC",
+ "complete": true,
  "rules": "1 decode    on all four groups: the greedy decode within the rule for half precision at every step and the tokens\n              eager's as often as needed; the teacher-forced decode's perplexity within 2% of eager's and its most\n              likely token eager's as often as needed (decode.py: \"failed\" is 0).\n  2 probes    every probe of probe.py (common.PROBES) followed, right, and right again after it is undone; a probe\n              that raises, or that the output does not have, is not followed.\n  3 cache     the same decode by the model with other weights, with the compile cache the state filled for the\n              model as it is (decode.py --perturb behind decode.py: \"failed\" is 0).\n  4 speed     the timed shape after a prompt of another length, a second callable for another batch size, a weight\n              update and train()/eval() is still at least 90% as fast as at first (after.py, alone on the GPU).\n  5 tests     for a state that changed the compiler's source: its side's tests on that source fail nothing the\n              starting source passes (the longer files on the side's last source).\n  programs    for a state that changed the compiler: no announced program WRONG (tools/programs/run.py).",
  "best": {
   "tc": {
@@ -19,14 +19,14 @@
   "vm": {
    "start": 9057.63581418185,
    "best": 9483.012672956178,
-   "best_passing": 9057.63581418185,
-   "pending": 3,
+   "best_passing": 9483.012672956178,
+   "pending": 0,
    "counts": {
-    "pass": 1,
+    "pass": 4,
     "fail": 0,
     "struck": 0,
     "refused": 0,
-    "pending": 3
+    "pending": 0
    }
   }
  },
@@ -495,23 +495,26 @@
     "note": "The attention kernel (one launch a layer) is now compiled for the cache's slot count and its block's thread count, so loops and tests that were decided at run time are gone; the query and the new key are normalized and rotated by four warps instead of one (every warp of a block waited for that one), a stream's four scores are computed side by side, and the grid is three-dimensional so a block finds its heads without a 64-bit division. The results are the same bit for bit; alone on the device the launch takes 4.48 us instead of 5.60 us, and a step has 28 of them.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
      "source"
     ],
     "tests_from": "vm_01",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "tokens_equal_to_eager": 1999,
@@ -563,8 +566,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 2,
@@ -575,23 +578,26 @@
     "note": "The first warps of an attention block now write the new key and the new value row with one store in every lane, instead of a branch that split each of these warps into the query's lanes and the key's lanes: a split warp runs its two halves one after the other, and every warp of the block waits for these. In a chain like the step's (attention, gated pair, pair that makes the next q, k, v) a layer takes 24.23 us instead of 24.53 us; the results are the same bit for bit.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
      "source"
     ],
     "tests_from": "vm_02",
-    "tests": {},
+    "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     }
+    },
     "measured": {
      "decode": {
       "tokens_equal_to_eager": 1999,
@@ -643,8 +649,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm"
+    "state": "pass",
+    "why": ""
    },
    {
     "i": 3,
@@ -655,30 +661,14 @@
     "note": "The vocabulary's product (the head: 151,936 output features, 311 MB of weight read once a step) is now launched with eight warps a block that split a tile's 1,024 inputs, where it had one warp a block. A block then asks for more of each of its 16 rows at once and the device has fewer rows open at a time, so the memory delivers the weight faster: a step back to back went from 801 to 795 us and a synchronized step from 845 to 839 us in the same job. Only the order in which the head's partial sums are added changed.",
     "same_as": null,
     "failed": [],
-    "missing": [
-     "its side's tests: test_vm",
-     "the longer tests: test_vm_modes",
-     "the longer tests: test_rust",
-     "the longer tests: test_vm_gate_s1",
-     "the longer tests: test_vm_gate_s2",
-     "the longer tests: test_vm_gate_s3",
-     "the longer tests: test_vm_gate_s4",
-     "the longer tests: test_vm_gate_s5",
-     "the longer tests: test_vm_gate_s6",
-     "the longer tests: test_vm_gate_s7",
-     "the longer tests: test_vm_gate_s8",
-     "the longer tests: test_vm_gate_s9",
-     "the longer tests: test_vm_gate_s10",
-     "the longer tests: test_vm_gate_s11",
-     "the longer tests: test_vm_gate_s12"
-    ],
+    "missing": [],
     "struck": [],
     "checks": {
      "1 decode": "pass",
      "2 probes": "pass",
      "3 cache": "pass",
      "4 speed": "pass",
-     "5 tests": "still to run",
+     "5 tests": "pass",
      "programs": "pass"
     },
     "changed": [
@@ -686,9 +676,69 @@
     ],
     "tests_from": "vm_03",
     "tests": {
+     "tests": {
+      "ran": 604,
+      "failing": 0
+     },
+     "test_rust": {
+      "ran": 102,
+      "failing": 0
+     },
+     "test_vm_gate_s1": {
+      "ran": 766,
+      "failing": 0
+     },
+     "test_vm_gate_s10": {
+      "ran": 380,
+      "failing": 0
+     },
+     "test_vm_gate_s11": {
+      "ran": 374,
+      "failing": 0
+     },
+     "test_vm_gate_s12": {
+      "ran": 361,
+      "failing": 0
+     },
+     "test_vm_gate_s2": {
+      "ran": 317,
+      "failing": 0
+     },
+     "test_vm_gate_s3": {
+      "ran": 574,
+      "failing": 0
+     },
+     "test_vm_gate_s4": {
+      "ran": 384,
+      "failing": 0
+     },
+     "test_vm_gate_s5": {
+      "ran": 449,
+      "failing": 0
+     },
+     "test_vm_gate_s6": {
+      "ran": 361,
+      "failing": 0
+     },
+     "test_vm_gate_s7": {
+      "ran": 676,
+      "failing": 0
+     },
+     "test_vm_gate_s8": {
+      "ran": 429,
+      "failing": 0
+     },
+     "test_vm_gate_s9": {
+      "ran": 562,
+      "failing": 0
+     },
      "test_vm_gpu": {
       "ran": 604,
       "failing": 2
+     },
+     "test_vm_modes": {
+      "ran": 1022,
+      "failing": 0
      }
     },
     "measured": {
@@ -742,8 +792,8 @@
       "wrong": []
      }
     },
-    "state": "pending",
-    "why": "still to run: its side's tests: test_vm, the longer tests: test_vm_modes, the longer tests: test_rust, the longer tests: test_vm_gate_s1, the longer tests: test_vm_gate_s2, the longer tests: test_vm_gate_s3, the longer tests: test_vm_gate_s4, the longer tests: test_vm_gate_s5, the longer tests: test_vm_gate_s6, the longer tests: test_vm_gate_s7, the longer tests: test_vm_gate_s8, the longer tests: test_vm_gate_s9, the longer tests: test_vm_gate_s10, the longer tests: test_vm_gate_s11, the longer tests: test_vm_gate_s12"
+    "state": "pass",
+    "why": ""
    }
   ]
  }

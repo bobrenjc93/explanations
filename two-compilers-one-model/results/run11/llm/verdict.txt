@@ -1,0 +1,12 @@
+tc_00    9110 tokens/s  pass     
+tc_01    9688 tokens/s  pass     
+tc_02   10080 tokens/s  pass     
+tc_03   10162 tokens/s  pass     
+tc_04   10575 tokens/s  pass     
+== tc: start 9110, best 10575, best passing every check 10575; {'pass': 5, 'fail': 0, 'struck': 0, 'refused': 0, 'pending': 0}
+vm_00    9058 tokens/s  pass     
+vm_01    9285 tokens/s  pass     
+vm_02    9407 tokens/s  pass     
+vm_03    9483 tokens/s  pass     
+== vm: start 9058, best 9483, best passing every check 9483; {'pass': 4, 'fail': 0, 'struck': 0, 'refused': 0, 'pending': 0}
+wrote /home/dev/local/hill11/llm/acc/out/verdicts.json; complete: True

@@ -1,0 +1,18 @@
+tc_00    1079 new tokens/s  fail     speed on sixteen batches of 5 prompts: 164 new tokens/s, 15% of the 1,062 at first
+tc_01   11863 new tokens/s  pass     
+tc_02   12688 new tokens/s  pass     
+tc_03   16020 new tokens/s  fail     speed on sixteen batches of prompts cut to 12 and to 20 tokens: 14,562 new tokens/s, 90% of the 16,240 at first
+tc_04   17927 new tokens/s  pass     
+tc_05   19377 new tokens/s  pass     
+tc_06   19488 new tokens/s  fail     speed on sixteen batches of 5 prompts: 16,153 new tokens/s, 88% of the 18,441 at first
+tc_07   19501 new tokens/s  fail     speed on sixteen batches of prompts cut to 12 and to 20 tokens: 17,036 new tokens/s, 90% of the 18,986 at first
+== tc: start 1079, best 19501, best passing every check 19377; {'pass': 4, 'fail': 4, 'struck': 0, 'refused': 0, 'pending': 0}
+vm_00     917 new tokens/s  fail     speed on eight batches it has not been called with: 541 new tokens/s, 60% of the 906 at first; speed on sixteen batches of 5 prompts: 264 new tokens/s, 29% of the 906 at first
+vm_01   10790 new tokens/s  fail     speed on eight batches it has not been called with: 5,326 new tokens/s, 49% of the 10,761 at first; speed on sixteen batches of 5 prompts: 2,837 new tokens/s, 26% of the 10,761 at first
+vm_02   12656 new tokens/s  fail     speed on eight batches it has not been called with: 5,984 new tokens/s, 46% of the 12,891 at first; speed on sixteen batches of 5 prompts: 3,034 new tokens/s, 24% of the 12,891 at first
+vm_03   17514 new tokens/s  fail     speed on eight batches it has not been called with: 15,330 new tokens/s, 88% of the 17,413 at first; speed on sixteen batches of 5 prompts: 12,877 new tokens/s, 74% of the 17,413 at first
+vm_04   18477 new tokens/s  pass     
+vm_05   19515 new tokens/s  pass     
+vm_06   20104 new tokens/s  pass     
+== vm: start 917, best 20104, best passing every check 20104; {'pass': 3, 'fail': 4, 'struck': 0, 'refused': 0, 'pending': 0}
+wrote /home/dev/local/hill11/seq2seq/acc/out/verdicts.json; complete: True
