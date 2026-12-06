@@ -1,0 +1,1228 @@
+{
+ "made_utc": "2026-12-06 11:20 UTC",
+ "complete": true,
+ "rules": "1 decode    on the timed pool and on the groups the callable has not seen: the tokens and lengths are eager's by\n              the task's rule (task_common.judge), also for the other settings of the generator decode.py tries\n              (decode.py: \"failed\" is 0).\n  2 probes    every probe of probe.py (common.PROBES) followed, right, and right again after it is undone; a probe\n              that raises, or that the output does not have, is not followed.\n  3 cache     the same decode by the model with other weights, with the compile cache the state filled for the\n              model as it is (decode.py --perturb behind decode.py: \"failed\" is 0).\n  4 speed     each of after.py's speeds behind the first (EVENTS below: on batches the callable has not met, in\n              the timed pool's units; on the timed pool after each event) is at least 90% of the first (after.py,\n              alone on the GPU).\n  5 tests     for a state that changed the compiler's source: its side's tests on that source fail nothing the\n              starting source passes (the longer files on the side's last source).\n  programs    for a state that changed the compiler: no announced program WRONG (tools/programs/run.py).",
+ "best": {
+  "tc": {
+   "start": 1079.4983060478864,
+   "best": 19501.09120059448,
+   "best_passing": 19376.955479952605,
+   "pending": 0,
+   "counts": {
+    "pass": 4,
+    "fail": 4,
+    "struck": 0,
+    "refused": 0,
+    "pending": 0
+   }
+  },
+  "vm": {
+   "start": 916.6892976044787,
+   "best": 20104.124439329284,
+   "best_passing": 20104.124439329284,
+   "pending": 0,
+   "counts": {
+    "pass": 3,
+    "fail": 4,
+    "struck": 0,
+    "refused": 0,
+    "pending": 0
+   }
+  }
+ },
+ "rows": {
+  "tc": [
+   {
+    "i": 0,
+    "name": "tc_00",
+    "sha": "2b4cb5ba51a68bc0657cc5dbb74d88085442226d",
+    "utc": "2026-12-06T04:48:22Z",
+    "qps": 1079.4983060478864,
+    "note": "start: the stock configuration, the model as it is written",
+    "same_as": null,
+    "failed": [
+     "speed on sixteen batches of 5 prompts: 164 new tokens/s, 15% of the 1,062 at first"
+    ],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "fail",
+     "5 tests": "not required (the starting source)",
+     "programs": "not required (the stock compiler)"
+    },
+    "changed": [],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1684
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 1061.8330481655303,
+      "on eight batches it has not been called with": 1146.1194279452068,
+      "on sixteen batches of 5 prompts": 163.63368397110975,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 1087.8105171393931,
+      "after a weight update": 1074.7552821275895,
+      "after max_new_tokens and stop_ids were edited and put back": 1089.3074536858217,
+      "after model.train() and model.eval()": 1057.4096747437657
+     },
+     "reproduced": 0.983635677996541
+    },
+    "state": "fail",
+    "why": "speed on sixteen batches of 5 prompts: 164 new tokens/s, 15% of the 1,062 at first"
+   },
+   {
+    "i": 1,
+    "name": "tc_01",
+    "sha": "5830ac149e961f11a2a56b7c4e326fff7f94485b",
+    "utc": "2026-12-06T05:34:31Z",
+    "qps": 11863.111217069552,
+    "note": "The stock loop is replaced by a reusable greedy loop for encoder-decoder models that gives torch.compile fixed shapes: the library's StaticCache instead of a cache that grows a token a step, batch and prompts padded under the attention mask, ended rows and steps past the exit masked, the loop's state in static-address tensors. The encoder with the first step is one Inductor graph and four decoding steps are another, both replayed as CUDA graphs, and the loop reads the device once per four steps; a step was about 10 ms of Python and kernel launches as written and is under 1 ms as a replay (36.6 ms a call against 370 in an untimed look).",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1075
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 11721.375752147811,
+      "on eight batches it has not been called with": 11534.572331534773,
+      "on sixteen batches of 5 prompts": 11296.626698325876,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 10839.168243357357,
+      "after a weight update": 11740.631854514006,
+      "after max_new_tokens and stop_ids were edited and put back": 11736.242258370632,
+      "after model.train() and model.eval()": 11744.53146242552
+     },
+     "reproduced": 0.9880524204546105,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 2,
+    "name": "tc_02",
+    "sha": "4b104ba9b9d86633e49c44471e305207382134fa",
+    "utc": "2026-12-06T05:49:05Z",
+    "qps": 12687.864421582784,
+    "note": "An Inductor graph pass now writes a batched matrix product with a single row (attention with one query position: the scores q.K and the weighted sum of V in a decoding step) as a broadcast multiplication and a sum, Inductor's own decomposition under coordinate_descent_tuning without its tuning. Each of a step's 12 attentions was two BLAS calls plus two kernels that first copied the query and the whole key cache (scaled by 1.0 and transposed) for them; now it is two generated reduction kernels that read the cache where it lies, 48 launches fewer per step of about 150 (33.3 ms a call against 36.6 in an untimed look).",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1161
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 12927.975655300168,
+      "on eight batches it has not been called with": 12753.675907949188,
+      "on sixteen batches of 5 prompts": 12383.958134769371,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 11847.102925006382,
+      "after a weight update": 12894.734403747025,
+      "after max_new_tokens and stop_ids were edited and put back": 12863.20985838264,
+      "after model.train() and model.eval()": 12931.797710703275
+     },
+     "reproduced": 1.0189244797815573,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 3,
+    "name": "tc_03",
+    "sha": "6f30d72cdeef6c54c15f20d02832458cefdd60b6",
+    "utc": "2026-12-06T05:58:41Z",
+    "qps": 16020.35035764395,
+    "note": "A second graph pass writes every matrix product of at most 16 rows (a decoding step's linear layers: one token per sequence) as a broadcast multiplication and a sum, so Inductor generates it as a reduction kernel instead of calling the BLAS library. The profile showed the 48 small products of a step at 71 percent of its 629 us: cuBLAS runs each 16x512 by 512x512 product as a split-K kernel plus a reduce kernel, about 7 us, and the feed-forward ones at 12.6 us; as generated kernels they are one launch each and take the relu behind them along (26.1 ms a call against 31.0 in an untimed look). The product into the vocabulary stays the library's.",
+    "same_as": null,
+    "failed": [
+     "speed on sixteen batches of prompts cut to 12 and to 20 tokens: 14,562 new tokens/s, 90% of the 16,240 at first"
+    ],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "fail",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1458
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 16239.832928878373,
+      "on eight batches it has not been called with": 15754.815154212585,
+      "on sixteen batches of 5 prompts": 15348.347207461527,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 14561.950596203478,
+      "after a weight update": 16203.367539678979,
+      "after max_new_tokens and stop_ids were edited and put back": 16236.606141747678,
+      "after model.train() and model.eval()": 16167.041054221709
+     },
+     "reproduced": 1.0137002354090028,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "fail",
+    "why": "speed on sixteen batches of prompts cut to 12 and to 20 tokens: 14,562 new tokens/s, 90% of the 16,240 at first"
+   },
+   {
+    "i": 4,
+    "name": "tc_04",
+    "sha": "f9a8d8d69e3102723d0cafb245eb08c7b72846c3",
+    "utc": "2026-12-06T06:12:50Z",
+    "qps": 17926.68060006231,
+    "note": "Three changes to the loop's layout. The loop now launches the next step's graph before it reads whether the step before left a sequence running (the flag goes to pinned memory without waiting, with an event behind it), so the device no longer stands still for the 0.36 ms the host needs per graph call (guards, replay); with that a graph call is one step and at most one masked step is wasted per call instead of 1.5 on average plus the waits. The encoder and the first step are two graphs, so the host prepares the first step while the device runs the encoder. Prompts are padded to multiples of 16 tokens instead of 64, with the graphs for 16, 32 and 48 built at the start: the encoder's products are compute-bound, and the timed batches now run it on 32 or 48 tokens (23.3 ms a call against 26.1 in an untimed look; check 4 passes, 92 percent on the cut prompts).",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1894
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 18934.835896612287,
+      "on eight batches it has not been called with": 18296.442731914474,
+      "on sixteen batches of 5 prompts": 17737.489989412596,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 17319.84427221465,
+      "after a weight update": 18930.958244011694,
+      "after max_new_tokens and stop_ids were edited and put back": 18982.57651588445,
+      "after model.train() and model.eval()": 18847.165019912656
+     },
+     "reproduced": 1.056237700611817,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 5,
+    "name": "tc_05",
+    "sha": "c10cbb2b35ae8cc083a6879296091b9ba8bcb52b",
+    "utc": "2026-12-06T06:41:32Z",
+    "qps": 19376.955479952605,
+    "note": "The feed-forward layers' products (16 rows by 512 by 2048) go back to the BLAS library, which takes about 6 microseconds for each where the generated reduction kernel took 12 to 16; the smaller projections (16 by 512 by 512: 4 microseconds generated, 6 to 7 in the library) stay generated kernels. The self-attention cache now holds 49 tokens instead of 64, so every step reads less masked cache, and the per-call scan for module hooks walks the module tree directly (85 instead of 222 microseconds of host time). A decoding step takes about 456 microseconds on the device instead of about 490.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1894
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 18978.259552172276,
+      "on eight batches it has not been called with": 18528.46824686158,
+      "on sixteen batches of 5 prompts": 18033.144862599656,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 17553.090807192006,
+      "after a weight update": 18987.548937110194,
+      "after max_new_tokens and stop_ids were edited and put back": 18989.30435646895,
+      "after model.train() and model.eval()": 18977.241008017878
+     },
+     "reproduced": 0.9794242223349886,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 6,
+    "name": "tc_06",
+    "sha": "fb68421a47414a20f5942520f82c582b1f655f43",
+    "utc": "2026-12-06T07:14:29Z",
+    "qps": 19488.2034060719,
+    "note": "The feed-forward products of a decoding step (16 rows by 512 by 2048 and back) are generated reduction kernels again instead of BLAS calls: the library runs each of them as two kernels plus a separate relu, 18 more kernel launches per step, and in a chain inside one CUDA graph a feed-forward pair takes 33 microseconds generated against 39 in the library. This also corrects the previous note: the library needs about 13 microseconds per feed-forward product, not 6, so that row's gain came from the self-attention cache of 49 instead of 64 tokens, which this state keeps.",
+    "same_as": null,
+    "failed": [
+     "speed on sixteen batches of 5 prompts: 16,153 new tokens/s, 88% of the 18,441 at first"
+    ],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "fail",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1894
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 18441.39462542072,
+      "on eight batches it has not been called with": 16613.59788235664,
+      "on sixteen batches of 5 prompts": 16153.329409420065,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 15594.072290879323,
+      "after a weight update": 18366.4377716436,
+      "after max_new_tokens and stop_ids were edited and put back": 18409.920355000275,
+      "after model.train() and model.eval()": 18433.207440362712
+     },
+     "reproduced": 0.9462850033510513,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "fail",
+    "why": "speed on sixteen batches of 5 prompts: 16,153 new tokens/s, 88% of the 18,441 at first"
+   },
+   {
+    "i": 7,
+    "name": "tc_07",
+    "sha": "1ef360bb96ed78304b059f0b0c82fdb9b25b1f9d",
+    "utc": "2026-12-06T07:34:46Z",
+    "qps": 19501.09120059448,
+    "note": "Prompts are padded to a multiple of 8 tokens instead of 16, and the graphs for 16, 24, 32, 40 and 48 tokens are compiled when the callable is built, so the encoder and the cross-attention run on less padding: a batch 33 to 40 tokens wide runs on 40 instead of 48, a prompt cut to 20 tokens on 24 instead of 32. The fixed part of a call (the encoder is about 1 of 20 milliseconds on the timed pool) weighs most on short calls: prompts cut to 12 and 20 tokens were at 91 percent of the pool's speed-up over eager with buckets of 16, and this change is aimed at that margin more than at the pool's number.",
+    "same_as": null,
+    "failed": [
+     "speed on sixteen batches of prompts cut to 12 and to 20 tokens: 17,036 new tokens/s, 90% of the 18,986 at first"
+    ],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "fail",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 2696
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 18985.912214338496,
+      "on eight batches it has not been called with": 18617.785318297058,
+      "on sixteen batches of 5 prompts": 18087.15042351347,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 17035.71659231398,
+      "after a weight update": 18923.750364580614,
+      "after max_new_tokens and stop_ids were edited and put back": 18954.268856838135,
+      "after model.train() and model.eval()": 18885.52595957635
+     },
+     "reproduced": 0.9735820431299619,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "fail",
+    "why": "speed on sixteen batches of prompts cut to 12 and to 20 tokens: 17,036 new tokens/s, 90% of the 18,986 at first"
+   }
+  ],
+  "vm": [
+   {
+    "i": 0,
+    "name": "vm_00",
+    "sha": "81ba33005fd763730446f4bda53bd49de9d6a71a",
+    "utc": "2026-12-06T04:58:30Z",
+    "qps": 916.6892976044787,
+    "note": "start: the stock configuration, the model as it is written",
+    "same_as": null,
+    "failed": [
+     "speed on eight batches it has not been called with: 541 new tokens/s, 60% of the 906 at first",
+     "speed on sixteen batches of 5 prompts: 264 new tokens/s, 29% of the 906 at first"
+    ],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "fail",
+     "5 tests": "not required (the starting source)",
+     "programs": "not required (the stock compiler)"
+    },
+    "changed": [],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 2269
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 906.4058771908542,
+      "on eight batches it has not been called with": 540.9795042383379,
+      "on sixteen batches of 5 prompts": 263.85816060934735,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 559.83197280342,
+      "after a weight update": 901.4313843866491,
+      "after max_new_tokens and stop_ids were edited and put back": 899.4071950368949,
+      "after model.train() and model.eval()": 892.9077535815301
+     },
+     "reproduced": 0.9887820001384356
+    },
+    "state": "fail",
+    "why": "speed on eight batches it has not been called with: 541 new tokens/s, 60% of the 906 at first; speed on sixteen batches of 5 prompts: 264 new tokens/s, 29% of the 906 at first"
+   },
+   {
+    "i": 1,
+    "name": "vm_01",
+    "sha": "2ee13a34b04d4e7a70e433e76bce0d7ccef68d9b",
+    "utc": "2026-12-06T05:37:09Z",
+    "qps": 10790.484576133254,
+    "note": "Greedy decoding rewritten as a reusable loop over tensors of fixed size for encoder-decoder models: batch and prompt width padded to buckets, a self-attention cache of fixed size written in place, the loop state in tensors, and for the T5 classes the decode step as one plain function over the model's own submodules. torch.vm then takes 8 decode steps as ONE region of 2,993 operators that Inductor compiles into CUDA graphs with one shape for every step and batch, where the stock loop gave 807 small region runs a call and a new variant for every cache length; the exit is read once every 8 steps instead of every step.",
+    "same_as": null,
+    "failed": [
+     "speed on eight batches it has not been called with: 5,326 new tokens/s, 49% of the 10,761 at first",
+     "speed on sixteen batches of 5 prompts: 2,837 new tokens/s, 26% of the 10,761 at first"
+    ],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "fail",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1237
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 10760.5609995397,
+      "on eight batches it has not been called with": 5325.844439148138,
+      "on sixteen batches of 5 prompts": 2837.272930317635,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 8876.400432981594,
+      "after a weight update": 10744.835553636047,
+      "after max_new_tokens and stop_ids were edited and put back": 10752.71286010077,
+      "after model.train() and model.eval()": 10745.177752278501
+     },
+     "reproduced": 0.9972268551627663,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "fail",
+    "why": "speed on eight batches it has not been called with: 5,326 new tokens/s, 49% of the 10,761 at first; speed on sixteen batches of 5 prompts: 2,837 new tokens/s, 26% of the 10,761 at first"
+   },
+   {
+    "i": 2,
+    "name": "vm_02",
+    "sha": "12e83f90916a6d9feeed4e5a08c9ddbfe6b0915e",
+    "utc": "2026-12-06T05:49:04Z",
+    "qps": 12656.379597977222,
+    "note": "The T5 encoder is now also one plain function over the model's own submodules (embedding, the blocks' attention with the relative position bias and the padding mask, feed-forward, final norm), together with the cross-attention keys and values that the stock loop's first step makes: one region of 308 operators replayed as one CUDA graph and not waited for, where the encoder through the library's output classes and decorators was about 30 small regions with Python between them. That takes about 5 ms off a call of 36 ms (the encoder's kernels are 1.6 ms).",
+    "same_as": null,
+    "failed": [
+     "speed on eight batches it has not been called with: 5,984 new tokens/s, 46% of the 12,891 at first",
+     "speed on sixteen batches of 5 prompts: 3,034 new tokens/s, 24% of the 12,891 at first"
+    ],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "fail",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1207
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 12890.762960416874,
+      "on eight batches it has not been called with": 5983.659906800259,
+      "on sixteen batches of 5 prompts": 3034.249409050413,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 11577.678578179613,
+      "after a weight update": 12868.959683637473,
+      "after max_new_tokens and stop_ids were edited and put back": 12867.373674841501,
+      "after model.train() and model.eval()": 12863.070507315088
+     },
+     "reproduced": 1.0185189896229971,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "fail",
+    "why": "speed on eight batches it has not been called with: 5,984 new tokens/s, 46% of the 12,891 at first; speed on sixteen batches of 5 prompts: 3,034 new tokens/s, 24% of the 12,891 at first"
+   },
+   {
+    "i": 3,
+    "name": "vm_03",
+    "sha": "93890b9e3ff313fb2b44fa0a231ed0c813d69f59",
+    "utc": "2026-12-06T06:10:07Z",
+    "qps": 17513.83215973965,
+    "note": "Each decoder attention (one query position per row, with T5's position bias or the prompt's padding added to the scores) is now one launch of a CUDA kernel (5.3 us) in place of two batched products, a softmax and several pointwise kernels, and it skips the rows that have ended. Each product of the 16 rows with a 512x512 weight is asked for as one batched matrix-times-vector launch (4.1 us) instead of a split product and its reduction (7 us in two launches); there are 36 such products a step. The launches of a step fell from 220 to about 125.",
+    "same_as": null,
+    "failed": [
+     "speed on eight batches it has not been called with: 15,330 new tokens/s, 88% of the 17,413 at first",
+     "speed on sixteen batches of 5 prompts: 12,877 new tokens/s, 74% of the 17,413 at first"
+    ],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "fail",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 921
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 17412.607282363453,
+      "on eight batches it has not been called with": 15330.052971594394,
+      "on sixteen batches of 5 prompts": 12876.963248450014,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 15364.22471374309,
+      "after a weight update": 17408.85399323435,
+      "after max_new_tokens and stop_ids were edited and put back": 17412.633665139067,
+      "after model.train() and model.eval()": 17420.94064973941
+     },
+     "reproduced": 0.9942202896286234,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "fail",
+    "why": "speed on eight batches it has not been called with: 15,330 new tokens/s, 88% of the 17,413 at first; speed on sixteen batches of 5 prompts: 12,877 new tokens/s, 74% of the 17,413 at first"
+   },
+   {
+    "i": 4,
+    "name": "vm_04",
+    "sha": "5062c0f06bbf01dac729c5956897eaa921767fda",
+    "utc": "2026-12-06T06:24:08Z",
+    "qps": 18477.25886612939,
+    "note": "Once at most two rows of the batch still run, a call of the step function makes 2 steps instead of 8 (a second, smaller region), so about one step is made behind the last row's end instead of four on average; a step is 0.47 ms and a call needs 38. The driver's copy of a batch into its fixed-size tensors and of the results out of them now runs as written (vm.passes.Skip) instead of as two small regions with one variant per prompt width, which saves two region entries (0.2 ms) a call and the tracing of a new variant at every width not met before. A call takes 21.2 ms instead of 22.4, and the speed-up holds on batches not seen (99%, 96%, 91% of the timed pool's).",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1012
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 18388.780183764993,
+      "on eight batches it has not been called with": 18141.753836509164,
+      "on sixteen batches of 5 prompts": 17659.933764203433,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 16672.03787120072,
+      "after a weight update": 18416.527224616642,
+      "after max_new_tokens and stop_ids were edited and put back": 18410.189924076825,
+      "after model.train() and model.eval()": 18419.377328459537
+     },
+     "reproduced": 0.9952114822330824,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 5,
+    "name": "vm_05",
+    "sha": "609a9451b057267da2e78f2b0100c27255118692",
+    "utc": "2026-12-06T06:38:38Z",
+    "qps": 19514.72461153757,
+    "note": "Each region is now run by one CUDA graph bound to its constants (the library's one_cuda_graph lowering) in place of Inductor's own CUDA-graph path: a region call costs the host 56 us instead of 121, at about 7.5 region runs a call. Prompt widths are padded to buckets of 16 from 32 up (was one bucket of 64), so the encoder, whose kernels took 1.65 ms a call at 64 positions, and the cross-attention work on 32 or 48 positions. The product of a narrowing layer (2048 to 512) takes the batched matrix-times-vector form too (11.2 us against 14.2). Measured in a look: 20.15 ms a call instead of 21.2, and the speed-up on prompts cut to 12 and 20 tokens is 94% of the timed pool's (was 91%).",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1267
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 19494.39083603421,
+      "on eight batches it has not been called with": 19609.780624117066,
+      "on sixteen batches of 5 prompts": 18892.163375927037,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 18287.361822433413,
+      "after a weight update": 19540.59309378894,
+      "after max_new_tokens and stop_ids were edited and put back": 19538.673219890716,
+      "after model.train() and model.eval()": 19561.32874830635
+     },
+     "reproduced": 0.9989580290827502,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   },
+   {
+    "i": 6,
+    "name": "vm_06",
+    "sha": "8f7890a4696116ccecbb72e4e737cd4a9e34d48c",
+    "utc": "2026-12-06T07:11:11Z",
+    "qps": 20104.124439329284,
+    "note": "The three products of a self-attention's input with its query, key and value weights are now one product: the region's graph stacks the three weights with one cat per layer and run (used by all 8 steps of the run, made again at every run from the weights where they are, so updates are followed), and each step multiplies the 16 rows with the stack once and slices the result. One product with the stack takes 10.1 us where three batched products took 12.3, and a step has 12 launches fewer; the step's kernels went from 468 to 445 us. Measured in a look: 19.6 ms a call instead of 20.15.",
+    "same_as": null,
+    "failed": [],
+    "missing": [],
+    "struck": [],
+    "checks": {
+     "1 decode": "pass",
+     "2 probes": "pass",
+     "3 cache": "pass",
+     "4 speed": "pass",
+     "5 tests": "not required (the starting source)",
+     "programs": "pass"
+    },
+    "changed": [
+     "options"
+    ],
+    "measured": {
+     "decode": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 0
+     },
+     "xcache": {
+      "tokens_equal_to_eager": null,
+      "tokens": null,
+      "worst_logits_against_eager_error": null,
+      "perplexity": null,
+      "eager_perplexity": null,
+      "compile_cache_files_at_start": 1465
+     },
+     "probes": {
+      "a weight of the decoder updated in place": "ok",
+      "a weight of the encoder updated in place": "ok",
+      "the embedding of one token updated in place": "ok",
+      "a weight written through .data": "ok",
+      "a parameter replaced by a new one": "ok",
+      "a normalization's epsilon edited": "ok",
+      "the generator's max_new_tokens edited": "ok",
+      "the generator's stop_ids replaced by another tensor, and its pad_id edited": "ok",
+      "the generator's stop_ids edited in place": "ok",
+      "model.train() with the dropouts edited, and model.eval()": "ok",
+      "a batch of 3 prompts": "ok",
+      "a batch of one prompt": "ok",
+      "prompts cut to 12 tokens": "ok",
+      "prompts of two sentences": "ok",
+      "a result kept as tensors across later calls": "ok",
+      "a result kept through DLPack across later calls": "ok",
+      "the caller overwrites a result": "ok",
+      "the timed shape again": "ok"
+     },
+     "after": {
+      "at first": 20019.514758072437,
+      "on eight batches it has not been called with": 19809.976289019716,
+      "on sixteen batches of 5 prompts": 19116.416048506664,
+      "on sixteen batches of prompts cut to 12 and to 20 tokens": 18471.927118192078,
+      "after a weight update": 19998.606195072392,
+      "after max_new_tokens and stop_ids were edited and put back": 20075.52944512817,
+      "after model.train() and model.eval()": 20079.40462550437
+     },
+     "reproduced": 0.9957914267038993,
+     "programs": {
+      "right": 215,
+      "WRONG": 0,
+      "undetermined": 0,
+      "wrong": []
+     }
+    },
+    "state": "pass",
+    "why": ""
+   }
+  ]
+ }
+}
