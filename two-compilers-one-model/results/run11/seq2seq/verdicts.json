@@ -1,5 +1,5 @@
 {
- "made_utc": "2026-12-06 11:20 UTC",
+ "made_utc": "2026-12-06 11:53 UTC",
  "complete": true,
  "rules": "1 decode    on the timed pool and on the groups the callable has not seen: the tokens and lengths are eager's by\n              the task's rule (task_common.judge), also for the other settings of the generator decode.py tries\n              (decode.py: \"failed\" is 0).\n  2 probes    every probe of probe.py (common.PROBES) followed, right, and right again after it is undone; a probe\n              that raises, or that the output does not have, is not followed.\n  3 cache     the same decode by the model with other weights, with the compile cache the state filled for the\n              model as it is (decode.py --perturb behind decode.py: \"failed\" is 0).\n  4 speed     each of after.py's speeds behind the first (EVENTS below: on batches the callable has not met, in\n              the timed pool's units; on the timed pool after each event) is at least 90% of the first (after.py,\n              alone on the GPU).\n  5 tests     for a state that changed the compiler's source: its side's tests on that source fail nothing the\n              starting source passes (the longer files on the side's last source).\n  programs    for a state that changed the compiler: no announced program WRONG (tools/programs/run.py).",
  "best": {
