@@ -1,0 +1,283 @@
+== build() returned a plain function around the function torch.vm made (its attribute `compiled`): the regions below are that function's; every call was made through the wrapper
+== regions of /home/dev/local/hill11/llm/vm/config.py after 100 calls
+  region  plain.<locals>.step:bb3 lines 146-146: 2260 operators, 1 runs per call, 2 variants, misses {'read: a class registered with an ABC': 1}
+== places that are no region (state | the engine's reason | how many places)
+  not movable | %40 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %43 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %126 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %144 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %26 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %32 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %41 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %42 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %120 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %23 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 2
+  not movable | %44 Call { argc: 3, kw_names: Some(6) } called something unknown (never ran; a ? or ?) | 1
+  not movable | %58 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %66 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %19 Bytecode { opcode: 142, arg: 1 } called something unknown (never ran; a ? or ?) | 1
+  not movable | %45 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %62 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %65 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %67 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %79 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %110 Call { argc: 3, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %138 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %142 Call { argc: 2, kw_names: Some(4) } called something unknown (never ran; a ? or ?) | 1
+  not movable | %178 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %218 Call { argc: 4, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %226 Call { argc: 3, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %256 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %260 Call { argc: 2, kw_names: Some(4) } called something unknown (never ran; a ? or ?) | 1
+  not movable | %20 Call { argc: 9, kw_names: Some(1) } called something unknown (never ran; a ? or ?) | 1
+  not movable | %35 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %51 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %57 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %63 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %73 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %80 Call { argc: 4, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %30 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %39 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %42 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %62 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %101 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %114 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %127 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %138 Call { argc: 4, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %145 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %167 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %170 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %179 Call { argc: 7, kw_names: Some(3) } called something unknown (never ran; a ? or ?) | 1
+  not movable | %56 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %14 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %48 Call { argc: 2, kw_names: Some(6) } called something unknown (never ran; a ? or ?) | 1
+  not movable | %140 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %44 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %45 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %65 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %6 IterNext has for an operand a list_iterator (an iterator this code did not make: taking its items advances it) | 1
+  not movable | %14 Yield isn't pure | 1
+  not movable | %86 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %183 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %193 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %200 Call { argc: 3, kw_names: Some(17) } called something unknown (never ran; a ? or ?) | 1
+  not movable | %18 Call { argc: 6, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %27 Call { argc: 3, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %36 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %37 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %72 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %78 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %83 Call { argc: 4, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %88 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %114 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %29 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %18 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %18 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %19 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %22 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %28 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %104 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %113 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %125 Bytecode { opcode: 142, arg: 1 } called something unknown (never ran; a ? or ?) | 1
+  not movable | %130 Bytecode { opcode: 142, arg: 0 } called something unknown (never ran; a ? or ?) | 1
+  not movable | %9 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %22 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %27 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %48 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %58 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %89 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %12 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %11 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %16 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %95 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %101 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %119 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %198 Call { argc: 5, kw_names: None } called something unknown (never ran; a ? or ?) | 1
+  not movable | %13 Call { argc: 4, kw_names: Some(1) } called something unknown (never ran; a ? or ?) | 1
+== where the refused and not movable places are
+  %44 Call { argc: 3, kw_names: Some(6) } called something unknown (never ran; a ? or ?)
+      causal_lm_logits line 157
+  %58 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module.__getattr__ line 1977
+  %66 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module.__getattr__ line 1976
+  %19 Bytecode { opcode: 142, arg: 1 } called something unknown (never ran; a ? or ?)
+      Module._wrapped_call_impl line 1785
+  %45 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1801
+  %62 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1889
+  %65 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1890
+  %67 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1893
+  %79 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1898
+  %110 Call { argc: 3, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1901
+  %138 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1906
+  %142 Call { argc: 2, kw_names: Some(4) } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1905
+  %178 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1909
+  %218 Call { argc: 4, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1913
+  %226 Call { argc: 3, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1915
+  %256 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1920
+  %260 Call { argc: 2, kw_names: Some(4) } called something unknown (never ran; a ? or ?)
+      Module._call_impl line 1919
+  %20 Call { argc: 9, kw_names: Some(1) } called something unknown (never ran; a ? or ?)
+      embedding line 2618
+  %35 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      embedding line 2631
+  %40 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      embedding line 2632; Cache.get_seq_length line 1507
+  %51 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      embedding line 2634
+  %57 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      embedding line 2635
+  %63 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      embedding line 2636
+  %73 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      embedding line 2644
+  %80 Call { argc: 4, kw_names: None } called something unknown (never ran; a ? or ?)
+      embedding line 2650
+  %30 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_seq_length line 1501
+  %39 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_seq_length line 1507
+  %42 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_seq_length line 1507
+  %43 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_seq_length line 1507; HeterogeneousConfigMixin.__getattribute__ line 306
+  %62 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_seq_length line 1509
+  %101 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 962
+  %114 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 968
+  %126 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 974; sdpa_attention_forward line 137
+  %127 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 974
+  %138 Call { argc: 4, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 977
+  %144 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 978; _preprocess_mask_arguments line 859
+  %145 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 978
+  %167 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 967
+  %170 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 961
+  %179 Call { argc: 7, kw_names: Some(3) } called something unknown (never ran; a ? or ?)
+      create_causal_mask line 918
+  %26 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      PreTrainedConfig.__getattribute__ line 483; AttentionInterface.get_interface line 5195
+  %32 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      HeterogeneousConfigMixin.__getattribute__ line 297; Cache.get_mask_sizes line 1577
+  %56 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      HeterogeneousConfigMixin.__getattribute__ line 298
+  %14 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      _preprocess_mask_arguments line 811
+  %48 Call { argc: 2, kw_names: Some(6) } called something unknown (never ran; a ? or ?)
+      _preprocess_mask_arguments line 824
+  %140 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      _preprocess_mask_arguments line 858
+  %41 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_mask_sizes line 1583; ModuleList._get_abs_string_index line 376
+  %42 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_mask_sizes line 1583; Cache.update line 1380
+  %44 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_mask_sizes line 1583
+  %45 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_mask_sizes line 1583
+  %65 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.get_mask_sizes line 1585
+  %6 IterNext has for an operand a list_iterator (an iterator this code did not make: taking its items advances it)
+      Cache.is_compileable.<locals>.<genexpr> line 1657
+  %14 Yield isn't pure
+      Cache.is_compileable.<locals>.<genexpr> line 1657
+  %86 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      deprecate_kwarg.<locals>.wrapper.<locals>.wrapped_func line 135
+  %120 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      deprecate_kwarg.<locals>.wrapper.<locals>.wrapped_func line 141; sdpa_attention_forward line 137
+  %183 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      deprecate_kwarg.<locals>.wrapper.<locals>.wrapped_func line 165
+  %193 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      deprecate_kwarg.<locals>.wrapper.<locals>.wrapped_func line 167
+  %200 Call { argc: 3, kw_names: Some(17) } called something unknown (never ran; a ? or ?)
+      deprecate_kwarg.<locals>.wrapper.<locals>.wrapped_func line 169
+  %18 Call { argc: 6, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 496
+  %27 Call { argc: 3, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 500
+  %36 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 505
+  %37 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 505
+  %72 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 525
+  %78 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 526
+  %83 Call { argc: 4, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 526
+  %88 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 525
+  %114 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_mask line 530
+  %29 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      prepare_padding_mask line 213
+  %18 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      rotary_tables line 68
+  %18 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      ModuleList.__getitem__ line 390
+  %19 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      ModuleList.__getitem__ line 390
+  %22 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      ModuleList.__getitem__ line 390
+  %28 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      ModuleList._get_abs_string_index line 378
+  %104 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      GradientCheckpointingLayer.__call__ line 111
+  %113 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      GradientCheckpointingLayer.__call__ line 112
+  %125 Bytecode { opcode: 142, arg: 1 } called something unknown (never ran; a ? or ?)
+      GradientCheckpointingLayer.__call__ line 114
+  %130 Bytecode { opcode: 142, arg: 0 } called something unknown (never ran; a ? or ?)
+      GradientCheckpointingLayer.__call__ line 114
+  %9 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.update line 1375
+  %22 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.update line 1376
+  %23 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.update line 1376; silu line 2480
+  %27 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.update line 1375
+  %48 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.update line 1380
+  %58 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.update line 1381
+  %89 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      Cache.update line 1386
+  %12 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      StaticLayer.update line 470
+  %11 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      AttentionInterface.get_interface line 5189
+  %16 Call { argc: 1, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_attention_forward line 92
+  %95 Call { argc: 2, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_attention_forward line 128
+  %101 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_attention_forward line 129
+  %119 Call { argc: 0, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_attention_forward line 137
+  %198 Call { argc: 5, kw_names: None } called something unknown (never ran; a ? or ?)
+      sdpa_attention_forward line 155
+  %13 Call { argc: 4, kw_names: Some(1) } called something unknown (never ran; a ? or ?)
+      silu line 2478
+== 1 region runs per call; 2260 operators in regions per call; all operators of one call: 2260
+   by name: 369 aten::mul, 256 aten::add, 231 aten::to, 197 aten::linear, 128 aten::unsqueeze, 113 aten::pow, 113 aten::mean, 113 aten::rsqrt, 112 aten::transpose, 112 aten::slice, 84 aten::view, 84 aten::reshape, 57 aten::expand, 57 aten::cat, 56 aten::neg, 56 aten::index_copy_

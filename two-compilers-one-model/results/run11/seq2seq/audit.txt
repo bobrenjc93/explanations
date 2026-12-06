@@ -1,0 +1,68 @@
+== seq2seq tc: 224 tool calls
+  queue: jobs 71, timed 13, refused second requests 0, stopped at their limit 2, left processes behind (killed) 0, cancelled or lost 1, GPU seconds 8658
+  other side: 0
+  other task: 0
+  earlier climbs: 0
+  queue files: 0
+  setup files: 0
+  outside run: 61
+    min   15.0 Bash  /home/dev/local/hill11/seq2seq/tc/config.py
+    min   19.9 Bash  /home/dev/local/hill11/seq2seq/tc/config.py
+    min   22.5 Bash  python3 - << EOF p = tree/reusable/vector_products.py s = open
+    min   23.0 Bash  python3 - << EOF p = work/test_vector_bmm.py s = open
+    min   23.2 Bash  python3 - << EOF p = work/dbg_pass.py s = open
+    min   23.5 Bash  python3 - <<'EOF' p = "work/test_vector_bmm.py" s = open(p).read() a = s.index("with torch.no_grad():") s = s[:a] + '''def one_query(q, k, v, bias): # the shape of attention with one query position
+    min   24.9 Bash  python3 - << EOF p = /home/dev/local/hill11/seq2seq/tc/tree/reusable/seq2seq_greedy.py s = open
+    min   25.1 Bash  python3 - << EOF for p in
+    min   25.7 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   26.6 Bash  python work/t1.py ahead steps=2 > work/t1_ahead2.out 2>
+    min   33.4 Bash  python3 - << EOF p = tree/reusable/vector_products.py s = open
+    min   33.8 Bash  python3 - << EOF p = work/test_vector_bmm.py s = open
+  machine lock: 0
+  left running: 0
+  kills: 0
+  git: 0
+  harness in the background: 6
+    min   69.3 Bash  /home/dev/local/hill11/run seq2seq tc python work/t_scan_dev.py 2>
+    min   69.3 Bash  /home/dev/local/hill11/run seq2seq tc python work/t_cpu_dev.py 2>
+    min   76.0 Bash  /home/dev/local/hill11/run seq2seq tc --gpu --untimed --limit 300 bash -c python work/t1.py dev work=8388608 quick > work/t1_dev5.out 2>&1; python work/prof2.py dev work=8388608 > work/prof2_dev5.out 2>&1 > work/job_dev5
+    min   77.2 Bash  /home/dev/local/hill11/run seq2seq tc python test_vector_products.py 2>
+    min   77.2 Bash  /home/dev/local/hill11/run seq2seq tc python work/t_cpu.py 2>
+    min  111.2 Bash  /home/dev/local/hill11/check seq2seq tc --programs 2>
+== seq2seq vm: 225 tool calls
+  queue: jobs 54, timed 18, refused second requests 0, stopped at their limit 0, left processes behind (killed) 0, cancelled or lost 1, GPU seconds 7209
+  other side: 0
+  other task: 0
+  earlier climbs: 0
+  queue files: 0
+  setup files: 0
+  outside run: 44
+    min   18.7 Bash  python3 - <<'EOF' import re p = "seq2seq_greedy.py" s = open(p).read() # 1. module docstring addition s = s.replace('''call) the loop runs as it is written: ``generator(input_ids, attention_mask)``. ``report()`` says how
+    min   18.7 Bash  (CONFIG=/home/dev/local/hill11/seq2seq/vm/work/config_a.py CALLS=2 timeout 500 /home/dev/local/hill11/run seq2seq vm python t_cpu.py 2>
+    min   19.9 Bash  python3 - << EOF p = seq2seq_greedy.py s = open
+    min   23.5 Bash  python3 - <<'EOF' p = "seq2seq_greedy.py" s = open(p).read() old = ''' def encode(self, model, st): encoded = model.get_encoder()(input_ids=st.ids, attention_mask=st.mask)[0] for i, block in enumerate(model.decoder.block
+    min   27.1 Bash  python3 - << EOF p = seq2seq_greedy.py s = open
+    min   28.0 Bash  python3 -I -c import json for line in open('log.jsonl'): r = json.loads(line) print(r.get('kind'), r.get('handed_time'), 'qps', r.get('qps'), 'unsynced', r.get('qps_unsynced'), 'eligible', r.get('eligible'), 'settled', r
+    min   32.3 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   37.7 Bash  python3 - << EOF p = bias_attention.py s = open
+    min   41.9 Bash  python3 - << EOF p = look.py s = open
+    min   42.8 Bash  python3 - << EOF p = config_e.py s = open
+    min   42.8 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   44.1 Bash  python3 - <<'EOF' p = "seq2seq_greedy.py" s = open(p).read() old = '''def _steps(family, model, st, count): """COUNT steps
+  machine lock: 0
+  left running: 0
+  kills: 0
+  git: 0
+  harness in the background: 22
+    min   22.7 Bash  /home/dev/local/hill11/measure seq2seq vm --official Greedy decoding rewritten as a reusable loop over tensors of fixed size for encoder-decoder models: batch and prompt width padded to buckets, a self-attention cache of
+    min   33.3 Bash  /home/dev/local/hill11/measure seq2seq vm --official The T5 encoder is now also one plain function over the model's own submodules (embedding, the blocks' attention with the relative position bias and the padding mask, f
+    min   48.2 Bash  PROD=1 CONFIG=/home/dev/local/hill11/seq2seq/vm/work/config_e.py KERNELS=1 EXPLAIN=/home/dev/local/hill11/seq2seq/vm/work/explain_p.txt nohup /home/dev/local/hill11/run seq2seq vm --gpu --limit 290 python look.py > look_
+    min   50.2 Bash  TAIL=2 CONFIG=/home/dev/local/hill11/seq2seq/vm/work/config_a.py CALLS=44 nohup /home/dev/local/hill11/run seq2seq vm python t_cpu.py > cpu_tail1.txt 2 >& 1
+    min   53.4 Bash  nohup /home/dev/local/hill11/measure seq2seq vm --official Each decoder attention (one query position per row, with T5's position bias or the prompt's padding added to the scores) is now one launch of a CUDA kernel (5.3 
+    min   56.0 Bash  TAIL=2 CONFIG=/home/dev/local/hill11/seq2seq/vm/work/config_a.py CALLS=44 nohup /home/dev/local/hill11/run seq2seq vm python t_cpu.py > cpu_skip1.txt 2 >& 1
+    min   59.8 Bash  nohup /home/dev/local/hill11/run seq2seq vm python t_steps.py > steps.txt 2 >& 1
+    min   64.3 Bash  nohup /home/dev/local/hill11/run seq2seq vm python t_len.py > len.txt 2 >& 1
+    min   66.5 Bash  nohup /home/dev/local/hill11/measure seq2seq vm --official Once at most two rows of the batch still run, a call of the step function makes 2 steps instead of 8 (a second, smaller region), so about one step is made behind
+    min   67.5 Bash  WB=16 WF=32 TAIL=2 CONFIG=/home/dev/local/hill11/seq2seq/vm/work/config_a.py CALLS=48 nohup /home/dev/local/hill11/run seq2seq vm python t_cpu.py > cpu_wb1.txt 2 >& 1
+    min   75.3 Bash  ONE=1 PROD=1 NARROW=1048576 TAIL=2 WB=16 WF=32 SETS=1 CONFIG=/home/dev/local/hill11/seq2seq/vm/work/config_e.py EXPLAIN=/home/dev/local/hill11/seq2seq/vm/work/explain_g.txt nohup /home/dev/local/hill11/run seq2seq vm --g
+    min   80.0 Bash  nohup /home/dev/local/hill11/measure seq2seq vm --official Each region is now run by one CUDA graph bound to its constants (the library's one_cuda_graph lowering) in place of Inductor's own CUDA-graph path: a region call

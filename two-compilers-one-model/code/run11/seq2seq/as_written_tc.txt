@@ -1,0 +1,28 @@
+== frames torch.compile compiled for /home/dev/local/hill11/seq2seq/tc/config.py in 80 calls: 13 (4 distinct), recompiles 10, graphs 10; compiled during 20 more calls: 0
+  generate (config.py:8): compiled 2 time(s)
+      again because: 0/0: tensor 'input_ids' size mismatch at index 1. expected 27, actual 28
+  __call__ (stock.py:13): compiled 2 time(s)
+      again because: 1/0: tensor 'input_ids' size mismatch at index 1. expected 27, actual 28
+  torch_dynamo_resume_in___call___at_35 (stock.py:35): compiled 8 time(s)
+      again because: 2/0: tensor 'past.self_attention_cache.layers[0].keys' size mismatch at index 2. expected 1, actual 2
+      again because: 2/1: ___normalize_range_iter(___stack0) == (2, 48, 1)         # if not running.any():  # every row has ended  # stock.py:35 in torch_dynamo_resume_in___call___at_35
+User stack trace:
+  File "/home/dev/local/hill11/seq2seq/stock.py", line 35, in torch_dynamo_resume_in___call___at_35
+    if not runnin
+      again because: 2/2: ___normalize_range_iter(___stack0) == (3, 48, 1)         # if not running.any():  # every row has ended  # stock.py:35 in torch_dynamo_resume_in___call___at_35
+User stack trace:
+  File "/home/dev/local/hill11/seq2seq/stock.py", line 35, in torch_dynamo_resume_in___call___at_35
+    if not runnin
+      again because: 2/3: ___normalize_range_iter(___stack0) == (4, 48, 1)         # if not running.any():  # every row has ended  # stock.py:35 in torch_dynamo_resume_in___call___at_35
+User stack trace:
+  File "/home/dev/local/hill11/seq2seq/stock.py", line 35, in torch_dynamo_resume_in___call___at_35
+    if not runnin
+  None (:None): compiled 1 time(s)
+      again because: 2/7: ___normalize_range_iter(___stack0) == (8, 48, 1)         # if not running.any():  # every row has ended  # stock.py:35 in torch_dynamo_resume_in___call___at_35
+User stack trace:
+  File "/home/dev/local/hill11/seq2seq/stock.py", line 35, in torch_dynamo_resume_in___call___at_35
+    if not runnin
+== graph breaks (how often | reason)
+  2 | Data-dependent branching Explanation: Detected data-dependent branching (e.g. `if my_tensor.sum() > 0:`). Dynamo does not support tracing dynamic control flow. Hint: For the common pattern `if tensor_cond: x = transform(x)` (e.g. clamping inf/nan values), consider making the code branchless by alway
+  FAILED TO COMPILE None: Unsupported: Dynamo recompile limit exceeded
+  Explanation: Dynamo attempted to recompile the code object too many times, exceeding the recompile_limit cache size limit (currently set to 8). Excessive recompilatio

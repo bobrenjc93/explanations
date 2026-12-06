@@ -1,0 +1,4 @@
+{
+ "llm": {"unit": "tokens/s", "check_kinds": ["probe", "decode"], "start": "state"},
+ "seq2seq": {"unit": "new tokens/s", "check_kinds": ["probe", "decode"], "check_limit_s": 420, "timed_limit_s": 135, "take_needs_s": 30, "checks_limit_s": 420, "start": "stock"}
+}

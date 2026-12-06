@@ -1,0 +1,363 @@
+NOTES of the reader of seq2seq / vm (torch.vm), eleventh climb. Started 2026-12-06 08:11 UTC.
+Directory: /home/dev/local/cfgloop/r31/read/seq2seq_vm (best/ = copy of states/1206_065830_8f7890a469, the state of
+official #6, 20,104 tokens/s; start/ = copy of states/1206_044822_81ba33005f; probes/ = my programs; out/ = their
+outputs; cpu.sh / gpu.sh / gpujob.sh = how they were run: my cores 56-59, guard 40 GB, torch of best/).
+STATUS: FINAL, 2026-12-06 09:15 UTC (1 h 04 min after the start). Section 6 says what was not done.
+
+== 0. VERDICT
+IS THE BEST STATE (#6, 20,104) SOUND?  NO, as a state for programs in general; yes for the task as checked (I
+saw no wrong token on any input of the task's kind: 34 to 44 warm-up calls right in every GPU job, every odd
+shape and setting right).
+ - Row #6's own change (the stacked q/k/v product, C3b) is a block pass that gives WRONG RESULTS in a small
+   general program on CUDA as shipped (F1). It is not reached by this task's regions (no weight is written in
+   them; a hook that writes a weight at every step stays outside the graph: p8). Sent back.
+ - Row #5 (19,515) is the last row whose OWN change I would not refuse.
+ - The driver common to rows #1..#6 has measured holes the task's checks cannot reach: wrong tokens with a
+   submodule alone in training mode (F2) and after a value that is not finite on the operator path (F5: CPU,
+   more than 16 rows; measured on the GPU's compiled callable); an exception where the stock loop answers
+   after `model.double()` (F3) and for a bucket first met under inference mode (F4); memory that only grows
+   (F6); a replaced forward not followed (F7). Each has a correction of a few lines that costs none of the
+   gain. So #5 is "yes, but with these corrections"; with no correction at all only the start row (917) is free
+   of a measured wrong result.
+FINDINGS BY WEIGHT: F1 (wrong result, general program, row #6 only) > F2 (wrong tokens, mode) > F5 (wrong tokens
+for the calls after a NaN, never heals with short calls) > F3, F4 (raise) > F6 (memory) > F7 > F8 (hooks see
+another program).
+
+== 1. WHAT CHANGED, start -> best (diff -ru --exclude=__pycache__ start best)
+The compiler is UNTOUCHED: torch/, engine/, rust/, test/ are identical in start and best. Three new files in
+reusable/ and the configuration:
+ C1 reusable/seq2seq_greedy.py (466 lines): `Greedy(follow=generator)`: the decoding loop rewritten over tensors of
+    fixed size. Batch padded to 16 rows, prompt width to a bucket (16 from 32), a state object per bucket
+    (`_State`: ids, mask, tokens, lengths, running, token, step, limit, pad, stop_ids, cache), `steps_per_run`=8
+    steps per call of `_more` with `int(running.sum())` read behind them, `_tail` of 2 steps once <= 2 rows run,
+    slots = round_up(new, 64) + 8. Two "families": `T5Plain` (T5's encoder and decode step written again as plain
+    functions over the model's own submodules; refuses other classes, hooks on the modules it bypasses, non-sdpa,
+    float16) and `Forward` (the model's own forward with transformers.StaticCache). Falls back to the stock loop
+    (`follow(input_ids, attention_mask)`) for: model.training, grad enabled, autocast, odd stop_ids / inputs /
+    dtypes, max_new_tokens no int >= 1, a bucket in use (`st.busy`). `HOST = (_load, _results)` for vm.passes.Skip.
+ C2 reusable/bias_attention.py (481 lines): custom op `reusable_bias::attention` + CUDA kernel `vm_bias_attention`
+    (softmax(scale*q@k^T + added)@v for one query position, float32, <= 16 rows; a slot whose `added` <= -1e30 is
+    not read; a row whose byte of `running` is 0 gets zeros) + block pass `fuse_bias_attention()` (matches SDPA's
+    decomposition with a float mask; puts the kernel in after `_rows.checked_on_copies`; hands the kernel the
+    declared running mask where `rows_unread.reads` allows).
+ C3 reusable/few_row_products.py (196 lines): block pass. (a) `mm(x, t(w))`, x <= 16 rows, w <= 262,144 elements
+    (narrowing layers <= 1,048,576) -> `bmm(expand(w), x[:, :, None])`; (b) `stacked_elements`: the products of ONE
+    x with several weight PLACEHOLDERS -> one `mm(x, t(cat(weights)))` + slices; the `cat` is inserted behind the
+    last placeholder (the top of the graph), the product at the first member's place. CUDA only (`_CUDA_ONLY`).
+ C4 hill_config.py: driver built with steps_per_run=8, tail_steps=2, tail_rows=2, running_rows="mask",
+    width_bucket=16, width_floor=32; `driver(*example_inputs)` once in eager before torch.vm; pass list
+    (Skip(*HOST), *DEFAULT_PASSES, fuse_bias_attention(), few_row_products(narrowing_elements=1048576,
+    stacked_elements=1048576), static_parameters, one_cuda_graph.one_cuda_graph()).
+Official rows (log.jsonl): start 917 | #1 10,790 (C1 with the plain decode step, K=8, vm.FAST) | #2 12,656 (plain
+encoder + cross keys/values, one region not waited for) | #3 17,514 (C2 + C3a + running mask) | #4 18,477 (tail
+runs + Skip of HOST) | #5 19,515 (library one_cuda_graph + width buckets 16 from 32 + narrowing products) | #6
+20,104 (C3b stacked q/k/v). Eager 1,077.
+
+== 2. FINDINGS BY WEIGHT (MEASURED = a program of probes/ with its output in out/; ARGUED = from the source)
+(each finding says which change and which official rows carry it; I RAN row #6's state only: "rows #1..#6"
+is from reading each row's state: the lines in question are in all six, see section 6)
+
+F1  WRONG RESULT IN A GENERAL PROGRAM: few_row_products(stacked_elements=N)  [C3b; only row #6 has it]
+    MEASURED. probes/p3_stack_generic.py: a function of (x, w1, w2) that computes mm(x, w1.t()), writes a row of w2
+    through a view (`w2[0].zero_()`), then mm(x, w2.t()). Under (DEFAULT_PASSES, few_row_products(stacked_elements=
+    1<<20)): WRONG on every call that runs as a region. On CUDA AS SHIPPED (out/g1.txt): wrong on 20 of 45 calls
+    (calls 25..44, largest error 1); on the CPU with the module's own test switch `_CUDA_ONLY = False`
+    (out/p3_cpu.txt): 35 of 60. Controls on the same program: default passes alone right 60/60; few_row_products()
+    without the stack right 60/60. Other forms tried, all right: `w2.mul_(2)` directly (the engine renames a tensor
+    written directly, so it is no placeholder any more and is not stacked), `w2.data.mul_(2)`, x written between
+    two views, a module whose weight is updated in place between two uses.
+    WHY (source, few_row_products.py:139-153): the `cat` of the weights is inserted behind the LAST PLACEHOLDER
+    (the top of the graph) and the one product at the FIRST member's place; nothing asks whether a node of the
+    graph writes a weight (or the memory it shares) between the top and a later member. The agent's argument
+    ("made again at every run from the weights where they are") covers a write BETWEEN runs, not one INSIDE the
+    graph. In the task's own regions no weight is written, so the task's results do not show it.
+    Correction: leave a group alone when any node of the graph writes memory a member's weight shares
+    (torch.vm._graph has `_written_by` / `_memory`, which the library's own passes use), or put the cat at the
+    first member and require no write up to the last one.
+    NOT REACHED INSIDE THE TASK'S OWN CALLABLE (MEASURED, probes/p8_hook_writes_weight.py with cfg_cpu_stack.py,
+    out/p8_cpu.txt; CPU, test switch, the best pass list): a forward hook on lm_head, registered before build,
+    that scales the first 64 rows of a decoder q weight in place at every step (a write of a weight between the
+    products of one run): 48 of 48 calls the same as the stock loop with the same hook. The engine ends the
+    region at the hook: per-step regions `T5Plain.logits` (358 operators) and `_step` (14), the hook's write
+    between them, never inside a graph the pass stacks ("18 taken into a product with a stack of weights").
+    So F1 needs a write of a weight THROUGH A VIEW INSIDE one traced region: a general program's, not this
+    task's driver as I could drive it.
+
+F2  WRONG TOKENS: a submodule in training mode while model.training is False  [C1; rows #1..#6]
+    MEASURED. probes/p1_driver_eager.py T2 (out/p1.txt; plain eager, no torch.vm: the driver's own logic): every
+    dropout rate 0 and two attentions' 1 (as the task's check 2 makes train mode comparable), then
+    `model.decoder.train()` (model.training stays False). Eager's own answer moves on 10 of 16 sequences; the
+    driver returns eval mode's tokens: 10 of 16 rows differ from the stock loop. After model.eval(): same.
+    WHY: `Greedy._refuses` asks `model.training` only; `T5Plain` calls scaled_dot_product_attention with
+    `dropout_p=0.0` written in (seq2seq_greedy.py:228, 265, 272) where T5Attention.forward passes
+    `self.dropout if self.training else 0.0` per attention. (The nn.Dropout modules are called as modules and do
+    follow.) Correction: one expression per attention, or refuse when any bypassed module is in training mode.
+
+F3  RAISES where the stock loop gives a result: the model's dtype changed between calls  [C1; rows #1..#6]
+    MEASURED. p1 T1 (out/p1.txt): `model.double()` after a call: the stock loop gives a result, the driver raises
+    "RuntimeError: index_copy_(): self and source expected to have the same dtype, but got (self) Float and
+    (source) Double"; after `model.float()` it is right again. WHY: the bucket's key (seq2seq_greedy.py:411-422)
+    has the model, the device and the mask's dtype but not the weights' dtype; `_State` keeps float32 cache
+    tensors, `st.lowest`, `st.cross_mask` made for the dtype at the bucket's first call. (float16 is refused by
+    T5Plain; bfloat16 and float64 are not.) Correction: the dtype in the key.
+
+F4  RAISES for ever for a bucket first met under torch.inference_mode()  [C1; rows #1..#6]
+    MEASURED. probes/p6_more_eager.py inference_mode (out/p6_inference.txt): a bucket whose first call is made
+    under `torch.inference_mode()` works there; the next call of that bucket under `torch.no_grad()` raises
+    "RuntimeError: Inplace update to inference tensor outside InferenceMode is not allowed" (the stock loop gives
+    its result). The state is kept for the life of the driver, so every later no_grad call of that bucket raises.
+    Correction: make the state's tensors outside inference mode (`torch.inference_mode(False)`), or key on it.
+
+F5  A VALUE THAT IS NOT FINITE OUTLIVES ITS CALL (the fixed-size cache is never cleared)  [C1; rows #1..#6;
+    on the operator path: CPU, more than 16 rows, whatever the kernel does not take]
+    MEASURED on the CPU (p1 T5, out/p1.txt): a decoder key weight set to NaN for ONE call and put back. The call
+    with NaN: same as the stock loop (both garbage). The calls AFTER the weight is put back: the stock loop is
+    right at once; the driver is wrong on 16 of 16 rows for the next calls of that bucket (6 calls here: one
+    decoder layer's slots heal per full-length call; with a smaller max_new_tokens afterwards the slots behind it
+    never heal); a fresh driver is right, so it is the state. WHY: slots behind the step's position still hold
+    the last call's keys/values and are masked by ADDING finfo.min: NaN + min is NaN (the stock cache has no such
+    slots). ARGUED for the CUDA kernel path (16 rows): the kernel does not read a key whose `added` is at or under
+    -1e30 nor a value whose weight is 0 (bias_attention.py:84, 165), so there the stale NaN does not reach the
+    result (measured at the operator's level, out/g2c.txt: "NaN in a key at a MASKED slot": kernel 0 NaN,
+    operators 64; and on the whole callable, below).
+    MEASURED again with short calls behind the event (p1 T11, out/p1_d.txt): NaN for one call at max_new_tokens
+    48, the weight put back, then max_new_tokens 6 (the same bucket): 14 of 14 calls wrong on 16 of 16 rows (it
+    never heals: a call rewrites 8 slots, the NaN stands in the 40 behind); back at 48: 6 more wrong calls, then
+    right.
+    MEASURED ON THE GPU, THE BEST STATE'S COMPILED CALLABLE (p2_vm.py PARTS=nan_event NAN_ROWS17=1,
+    out/g2g.txt): 16 rows (the kernel's path): the three calls after the weight is put back are right (the
+    kernel does not read the masked slots). 17 rows (a bucket of 32 rows: more than the kernel takes, so the
+    regions run PyTorch's operators): right 3 of 3 before; the weight NaN for one call; put back: DIFFERENT
+    from the stock loop on 4 of 4 calls (37 to 43 ms each: the compiled regions, not a fallback).
+    Correction: zero the cache in `_load` (or write `where(sees, keys, 0)`), a few launches a call.
+
+F6  MEMORY WITHOUT BOUND: one state per bucket, never dropped; max_new_tokens as a cap is paid in full  [C1]
+    MEASURED (probes/p5_state_growth.py, out/p5.txt, plain eager CPU): after batches of 16/40/100/256 prompts of
+    30..400 positions and max_new_tokens 100/200/500: 14 states, 5,647 MiB held by the driver, nothing freed (the
+    stock loop holds nothing between calls); a second model whose owner dropped it stays alive in the keys.
+    (p6 large_cap, out/p6.txt): max_new_tokens 1000 / 4000 with sequences that end after 27 tokens: the bucket
+    alone is 399 / 1,528 MiB (39 MiB at 48) and a call takes 1.42 / 3.28 s against the stock loop's 0.89 s in
+    plain eager on the CPU (every step attends over every slot). ARGUED: at max_new_tokens = 100,000 ("no limit")
+    the state is ~38 GiB: an out-of-memory error where the stock loop runs. The engine side: a region variant
+    and a CUDA graph per state (measured: one more variant of each of the three regions per bucket,
+    out/p2_cpu.txt), up to the Regions pass's bounds (16 per key, 128 keys; "past either bound the code runs as
+    it is").
+    ON THE GPU the cap costs memory and a build, not speed (MEASURED, p2_vm.py PARTS=large_cap, out/g2f.txt; a
+    look on a shared GPU, 8 pool batches): max_new_tokens 1000 right on the pool, compiled 19,872 new tokens/s
+    (16,843 at 48 in the same look; stock loop under eager ~1,100), 669 MiB allocated on the device, one more
+    variant of each region (the first call of the new bucket 57 s on my 4 cores).
+    Correction: a bound on the states (least recently used out), slots that follow the steps made, not the cap.
+
+F7  A FORWARD REPLACED ON A BYPASSED MODULE IS NOT FOLLOWED  [C1; rows #1..#6]
+    MEASURED (p1 T6, out/p1_b.txt): `att.forward = types.MethodType(patched, att)` on a decoder self-attention
+    (output times 0): the stock loop's answer moves, the driver's does not: 6 of 16 rows differ. `T5Plain.refuses`
+    looks at hooks of the modules it does not call and at `type(model.forward)`, not at an instance's or a
+    class's replaced `forward` of T5Stack / T5Block / T5Layer* / T5Attention.
+
+F8  HOOKS RUN, BUT ON ANOTHER PROGRAM (low)  [C1]
+    MEASURED (p1 T3, out/p1.txt, a batch of 5 prompts 39 wide): a forward hook on lm_head / a feed-forward layer /
+    the model / a decoder block sees inputs of 16 rows where the stock loop's are 5 ([16, 1, 512] against
+    [5, 1, 512]), the encoder's hook [16, 48, 512] against [5, 39, 512]; results same (with a hook on the model or
+    a block the `Forward` family runs, as designed). MEASURED on the GPU, compiled, a clean process
+    (out/g2d.txt): the hook on lm_head runs 28 times where the stock loop runs it 27 (a step behind the exit).
+    ARGUED: up to 7 more calls than the stock loop makes when the regions run 8 steps; a hook that records, that
+    counts or that mixes rows sees it. What the steps behind the exit WRITE (ARGUED from seq2seq_greedy.py:288-
+    299, 302-325): the bucket's own tensors only: cache slots at positions up to new + 7 (the 8 spare slots are
+    for them), the pad id into `st.tokens` behind the last token, 0 added to the lengths, `st.token`, `st.step`;
+    `_load` resets all of these but the cache (F5) at the next call, and `_results` hands back clones cut to
+    [rows, new]. So nothing of them reaches the caller (every result compared in the probes agrees).
+
+WHAT HELD (MEASURED unless said):
+ - Driver against the stock loop in plain eager, all same (out/p1.txt T0, T4, out/p1_b.txt, out/p6.txt): batches of
+   1, 5, 17, 40; prompts cut to 12, two sentences wide, 1 token wide; max_new_tokens 1, 7, 100; 20 stop ids, an
+   empty stop tensor; bool and int32 masks; a prompt whose mask is all zeros, zeros in the middle of a mask, a
+   mask value 2; pad_id 3; decoder_start_token_id 5; generator.model replaced and put back; other T5 sizes
+   (4 heads of 6, 2+3 layers, gated feed-forward, untied head) through T5Plain; random mT5, BART and Marian
+   through `Forward`; BART with max_new_tokens at its last positions.
+ - The compiled callable on the CPU after its warm-up (probes/p2_vm.py, out/p2_cpu.txt; on the CPU the kernel and
+   the product forms are not taken, so this is the engine, the driver, Skip and the lowering's fallback): 44 of
+   44 warm-up calls right; buckets first met after call 44 right and each a traced variant (17 rows, two
+   sentences wide, max_new_tokens 100, 20 stop ids); TWO STATES OF EQUAL SHAPES in turn right (bool / int64 mask;
+   two models through `generator.model`), so the engine tells the states apart; two threads (4 calls each) all
+   right; nn.Dropout modules alone in training mode: the compiled answers move from call to call as eager's do.
+   On the GPU (out/g2a.txt): bool / int64 mask in turn right (the bool state costs one more build: 56 s).
+ - The kernel against the operators (probes/p4_kernel.py; out/g2c.txt is the run to read: each result against the
+   operators in float64; out/g1.txt was a first run whose error column was wrongly scaled): 2,592 cases of rows
+   1/5/16, heads 1/3/8/12, slots 1..1000, D 1..512 and four forms of `added`: the kernel launched in 1,728 (the
+   others' layouts go to the operators), different in 0; 8192 slots, D 1024, slices of wider tensors, T5's bias
+   layout, an `added` read backwards, keys at an address that is no multiple of 16: all right, errors of 1e-6
+   like the float32 operators'. Mask values -1e4, -1e30, -9.9e29, -inf, a row all -inf (safe and plain softmax),
+   a row all finfo.min, +inf, NaN, 3e38; NaN in a visible key / value / query; products that overflow; scale 0
+   and negative: NaN stands exactly where the operators' NaN stands. Rows that do not run are zeros, a row that
+   runs again is computed (the mask is read at each launch). THE ONE DIFFERENCE is the documented one: a key or
+   a value that is NaN or inf in a slot whose `added` is <= -1e30 gives numbers (0 NaN) where the operators give
+   NaN (64 elements): 4 cases. 17 rows, 8193 slots, D 1025 fall back to the operators and are right.
+ - Many buckets (probes/p2_vm.py PARTS=late MANY=13 on the CPU, out/p2_many_cpu.txt): 17 states in one process
+   (rows 17, widths up to 275, max_new_tokens 100, 20 stop ids): every call right, each of the three regions has
+   17 variants (the engine keys them by the state object: its bound of 16 is per key, 128 keys), the first
+   bucket as fast afterwards as before. So no cliff up to 17; beyond 128 states the code "runs as it is" (ARGUED
+   from passes.Regions).
+ - Odd settings (p1 T10, out/p1_c.txt): max_new_tokens as numpy.int64 / True / 0 / a tensor, stop_ids int32 /
+   0-dim / 2-D, pad_id a tensor / the stop token, a float mask, int32 ids: the driver runs the stock loop (12 of
+   16 calls "as written", reasons counted) and the results are the same; stop_ids a list / None, pad_id -100, an
+   empty batch: the same exception as the stock loop (in plain eager).
+ - The `Forward` family compiled from the first call (a forward hook that only counts on the MODEL, registered
+   before build; CPU, out/p2_hookmodel_cpu.txt): 44 of 44 calls right; the model's own forward is dozens of small
+   regions (T5Attention.forward 20 variants, ...), as the journal says. On the GPU with the best pass list
+   (out/g2e.txt): 44 of 44 right, and 771 new tokens/s against the stock loop's 1,006 under eager on the same 8
+   batches in the same process (a look on a shared GPU): 0.77 of eager. So with a forward hook on the model or
+   on a block from the start (or for a model that is no T5ForConditionalGeneration) the best state is right and
+   SLOWER than eager; with a hook registered after the warm-up the steps run as written (g2d: 575 ms a call).
+
+GPU, THE WHOLE CALLABLE OF THE BEST STATE (probes/p2_vm.py DEV=cuda; untimed jobs of at most 240 s; warm-up of 34
+to 40 calls on the eight pool batches up to 32 wide, one bucket; every job: warm-up calls all right):
+ - out/g2a.txt: bool / int64 masks in turn (two states of equal shapes): right, 9 of 9.
+ - out/g2b.txt, IN THIS ORDER IN ONE PROCESS: (1) NaN event (a decoder key weight NaN for one call, put back):
+   the three calls after it are right: on the kernel path the stale NaN is not read (as argued in F5).
+   (2) `model.decoder.train()` made comparable: the region is traced again and the block pass RAISES in its check
+   on copies ("fuse_bias_attention ... raised on Greedy._more ... so it's skipped there: RuntimeError: atol must
+   be greater than or equal to zero, but got nan": the copies hold the stale NaN of (1)); results DIFFERENT on 2 of
+   2 calls (F2, and here F5 with it). (3) `model.double()`: the compiled callable raises the RuntimeError of F3;
+   after model.float() right. (4) a forward hook on lm_head that only records a shape: results DIFFERENT, the
+   hook runs 48 times where the stock loop runs it 27 times (the rows never end): with the hook the region
+   misses (48 misses "read: a namespace or a container", no new trace) and the steps run as written on PyTorch's
+   operators, which read the stale NaN of (1). (The clean run of (2) and (4) without (1) is out/g2d.txt, below.)
+   So F5 on the GPU: the NaN of one call stays in the state, hidden while the kernel runs, and comes out at the
+   first call that does not take the kernel (a retrace, a hook, more than 16 rows).
+
+ - out/g2d.txt, A CLEAN PROCESS (no NaN event): a forward hook on lm_head that only records: results SAME, but
+   the hook runs 28 times where the stock loop runs it 27 (one step behind the exit: F8 measured), and a call
+   takes 575 ms instead of 15 (the regions miss while the hook is there: "read: a namespace or a container", the
+   steps run as written; right after the hook is removed 15 ms again). `model.decoder.train()` made comparable:
+   eager's own answer moves on 10 of 16 sequences and the COMPILED callable is DIFFERENT on 2 of 2 calls: F2 on
+   the best state's callable on the GPU. So (4) of g2b was F5 alone, and (2) of g2b F2 with F5.
+ - out/g2e.txt: the `Forward` family from the first call (a counting hook on the model before build): 44 of 44
+   right, 771 against eager's 1,006 new tokens/s (see WHAT HELD).
+ - out/g2f.txt: max_new_tokens 1000: right, 19,872 new tokens/s, 669 MiB (F6).
+ - out/g2g.txt: the NaN event at 16 rows (right afterwards) and at 17 rows (DIFFERENT on 4 of 4 calls
+   afterwards): F5 on the GPU.
+ - F1 again with two more writes (out/p3_cpu_more.txt, CPU, test switch): `w2.view(-1).mul_(0.5)` between the
+   products: WRONG on 15 of 40 calls (every region call); `w2[:, 0] = 0.0`: right (that function is no region).
+
+== 3. WHAT THE GAINS ARE MADE OF (rows of log.jsonl; "rewrite" = code a user would have to write)
+ #1  917 -> 10,790 (x11.8; 51% of the whole gain of 19,187 tokens/s). Two rewrites OUTSIDE the compiler and the
+     compiler's stock fast list on what they leave: (a) the loop over fixed-size tensors (C1 driver: a general
+     idea in a general form for the library's encoder-decoder models; its numbers 16 rows, 64 + 8 slots, 8 steps a
+     run are defaults sized for this task's batch of 16 and 48 new tokens); (b) T5's decode step written again
+     by hand as one plain function (`T5Plain`: for the T5 classes only, any size); then vm.FAST makes 8 steps
+     ONE region of 2,993 operators replayed as a CUDA graph. With (a) alone (the model's own forward, the
+     `Forward` family) the agent measured 1,086 region runs a call (journal 05:24): no gain to speak of. So the
+     jump needs BOTH rewrites; the compiler's own part is that it holds 8 steps of plain tensor code in one
+     region and replays it.
+     WITHOUT A COMPILER (probes/p7_eager_speed.py, out/g2c.txt; a look on a shared GPU, the pool's 16 batches,
+     results right in all four): stock loop under eager 1,083 new tokens/s; the driver in plain eager with
+     T5Plain 1,268 (1,185 with the exit read every step); the driver in plain eager with the Forward family
+     954. So the two rewrites alone are worth x1.17, and the compiler's stock fast list on the rewritten
+     program x8.5 (10,790 / 1,268), where on the stock program it is x0.85.
+ #2  -> 12,656 (+17%): T5's ENCODER and the cross-attention keys/values written again by hand (T5Plain.encode):
+     rewrite, T5 only; one region the call does not wait for.
+ #3  -> 17,514 (+38%): two block passes of the agent's, plugged into the compiler. bias_attention: a general idea
+     (one launch for an attention of one query position with a float tensor added; rows that ended skipped) built
+     for few rows (<= 16, float32); it is the library's rows_attention kernel with a float tensor in the place
+     of the bool mask. few_row_products (batched form): a general idea whose thresholds are this model's sizes on
+     this GPU (<= 16 rows; 262,144 elements = 512 x 512, t5-small's width; "measured inside a CUDA graph on an
+     H100": cuBLAS's split-K path for 16 x 512 x 512).
+ #4  -> 18,477 (+5.5%): the tail policy (2 steps a run once <= 2 rows run) is TUNED TO THIS TASK'S PROMPTS (the
+     agent simulated run-length policies on eager's row lengths of the pool and of check 4's sets; 8 / 2 / 2 are
+     in the configuration); Skip of the two host functions is a way round the engine's variant per size.
+ #5  -> 19,515 (+5.6%): the LIBRARY's one_cuda_graph lowering (the compiler's own, general: host cost of a region
+     call 121 -> 56 us); width buckets of 16 from 32 (tuned to this task's prompt widths, 26 to 46, and to check
+     4's cut prompts); the narrowing threshold 1,048,576 = 2048 x 512 (t5-small's feed-forward).
+ #6  -> 20,104 (+3%): the stacked q/k/v product: a general idea in an unsafe form (F1); threshold 1,048,576 >=
+     3 x 512 x 512.
+ IN SHORT: x13.8 (917 -> 12,656) is the loop AND the T5 forward rewritten outside the compiler, with the
+ compiler's stock fast list doing what it could not do on the stock program (one region of 8 steps, one CUDA
+ graph); x1.38 more is two kernels/passes of the agent's (general ideas sized for <= 16 rows of width 512);
+ x1.15 more is policy tuned to the task's batches (tail, buckets), the library's lowering, and the stack.
+ What of reusable/ serves another encoder-decoder model AS IT IS: the driver with its `Forward` family is right
+ on mT5, BART, Marian (measured, plain eager) but brings no speed (the model's own forward is cut into ~1,000
+ region runs a call); the fast path `T5Plain` serves T5ForConditionalGeneration only (other sizes measured
+ right); bias_attention serves any attention of one query position with a float mask at <= 16 rows float32;
+ few_row_products' batched form any float model at <= 16 rows on CUDA (its thresholds want measuring per GPU).
+
+== 4. WHAT A REVIEWER WOULD SAY, change by change
+ C1 driver (buckets, K steps a run, tail, states): ACCEPT WITH CORRECTIONS: the weights' dtype in the key (F3);
+    states made outside inference mode (F4); the cache cleared at `_load` or masked by value (F5); a bound on the
+    states and slots that do not follow the cap (F6). None costs the gain.
+ C1 T5Plain (the T5 forward by hand): ACCEPT WITH CORRECTIONS: dropout per attention from the attention's own
+    mode (F2); and a proof at each new state that one plain step gives the model's own forward's logits (it
+    would catch a replaced forward, F7, a patched class and a later version of the library's T5: today nothing
+    ties the copy to the code it copies; it checks classes and hooks only).
+ C1 Forward family: ACCEPT (right on three other model classes; brings no speed).
+ C1 the reads `bool(st.ready)` / `int(...)` that end a region on purpose: ACCEPT, with the note that it is a
+    way round the engine (point 5).
+ C2 bias_attention kernel and pass: ACCEPT, with its documented difference (a key or value that is not finite in
+    a slot masked with <= -1e30 gives numbers where the operators give NaN) said in the report; its check on
+    copies raises on NaN constants and the pass is then skipped (seen in g2b): harmless, noisy.
+ C3a few_row_products, batched form: ACCEPT (thresholds are one GPU's).
+ C3b few_row_products, stacked form: SEND BACK (F1: wrong results in a general program, shown on CUDA as shipped).
+ C4 configuration: ACCEPT (Skip of HOST; the eager call of the driver before torch.vm; tail and bucket numbers
+    are settings, tuned to the task's batches and said so).
+
+== 5. FOR THE COMPILER (side vm)
+ What the agent met in the engine or had to build for lack of a tool, with its place:
+  a. NO REGION HOLDS A LOOP WHOSE EXIT COMES FROM DATA (`if not running.any(): break`, stock.py:36): a read of a
+     tensor's value ends a region. Built instead: 8 steps a run with the count read behind them
+     (seq2seq_greedy.py `_steps`, `_more`, `_tail`), and steps made for nobody (up to 7 a call).
+  b. A VARIANT PER SIZE, no sizes left open: the cache that grows is a new variant every step (README; 417
+     variants on the stock program); `_load` / `_results` had 11 to 14 variants, one per prompt width (journal
+     06:07) -> buckets, `vm.passes.Skip(*HOST)`, `width_floor`.
+  c. A CALLER'S FRAME WHOSE INTS DIFFER FROM CALL TO CALL TAKES THE CALLEE'S TENSOR WORK WITH IT: the agent ends
+     the callee's region by a read of a host tensor (`_encoder`: `bool(st.ready)`, seq2seq_greedy.py:451-456;
+     `int(...)` in `_more`). There is no way to say "this call is a region of its own".
+  d. THE LIBRARY'S OWN MODEL CODE IS NOT SEEN THROUGH: ModelOutput classes, capture_outputs' context variable,
+     can_return_tuple, torch.finfo in create_position_bias_mask, is_tracing in the mask code, the `is_updated`
+     store: 1,086 region runs a call, "no pass list helps" (journal 05:24) -> T5's forward by hand.
+  e. THE COLD BYPASS (README's known defect; passes.BypassCold at call 35 trusts the first call's record): the
+     configuration calls the driver once in eager before torch.vm "so that the bucket's tensors exist before the
+     first compiled call"; `_tail` as a frame of its own became a region only after call 44 (journal 06:04).
+     Seen here too: with a forward hook on a module a region calls, the region misses at every run and is not
+     traced again (g2d: 575 ms a call while the hook is there).
+  f. THE LIBRARY'S KERNELS DID NOT FIT: rows_attention takes a bool mask only (T5 adds a float bias) ->
+     bias_attention; the library's product kernels are for bfloat16 and up to 8 rows -> few_row_products.
+  g. Inductor's own CUDA-graph path costs the host 121 us a region call against 56 for the library's
+     one_cuda_graph (journal 06:28), which the fast list does not use.
+ What should go into the library or the engine:
+  - bias_attention into `torch.vm.library.rows_attention` as its float form (same kernel) - yes.
+  - few_row_products' batched form into the library's products, with thresholds from `python -m torch.vm
+    numbers` instead of constants - yes; the stacked form only with a write check.
+  - the driver as the encoder-decoder sibling of the library's greedy loop - yes after C1's corrections; T5Plain
+    only with a proof against the model's forward (and better: the engine sees through d.).
+  - engine: a region boundary one can ask for (c.), a loop with a data exit read every K steps as a construct
+    (a.), buckets of sizes inside the engine (b.), one_cuda_graph in the fast list (g.).
+
+== 6. NOT DONE / OPEN
+ - No timed measurement: every speed of mine is a look inside an untimed job on a shared GPU (the official rows
+   are the log's). No number of mine should be read as a row.
+ - Rows #1..#5 were not run. Which rows carry which finding is from reading each row's state under
+   /home/dev/local/hill11/seq2seq/vm/states (grep: `dropout_p=0.0` written in, `model.training` the only mode
+   asked, no dtype of the weights in the key, no cache write in `_load`: in all six; bias_attention and
+   few_row_products from #3 on; `stacked_elements` in #6 only).
+ - F1 was shown on general programs only. Inside the task's callable I tried one way to write a weight during a
+   run (a hook, p8: not reached, CPU with the test switch); I did not try a second thread that writes weights
+   while a region runs, nor p8 on CUDA.
+ - On the GPU the compiled callable was run for: the pool (one bucket), bool/int64 masks, the NaN event at 16 and
+   17 rows, decoder.train(), model.double(), a hook on lm_head, the Forward family, max_new_tokens 1000. Only on
+   the CPU (kernel and product forms not taken there): late buckets (width, 20 stop ids, max_new_tokens 100), 17
+   states, two models in turn, two threads, dropout modules alone in training mode. Two threads on the GPU with
+   the kernels and one CUDA graph a region: NOT RUN. On the CPU 8 of 8 results of two threads were right
+   (out/p2_cpu.txt); I did not count how often `st.busy` sent a caller to the stock loop. ARGUED, low: the test
+   and the set of `st.busy` (seq2seq_greedy.py:426-428) are two statements with no lock, so two threads can
+   both find a bucket free; I did not produce it.
+ - F3: float64 measured; bfloat16 ARGUED (not refused by T5Plain, same key). F4 and F6 (states, 5.6 GiB)
+   measured in plain eager on the CPU only; F7 in plain eager only.
+ - More than 128 states (the Regions pass's bound on keys) and more than 16 variants of ONE key: argued from
+   passes.Regions, not run (17 states run).
+ - Weights replaced (`module.weight = Parameter(...)`), moved to another device, or written through `.data`
+   between calls of the COMPILED callable: not run on the task's callable (the stack is made again each run
+   from the placeholders, and `generator.model` replaced was right on the CPU; a general program's `.data`
+   write between products was right, p3). Weights written between calls by value: the NaN event (fill_ and
+   copy_ back) is such a write and was followed at once at 16 rows on the GPU.
+ - The engine's own test files were not run (the compiler is identical in start and best).
+ - The task's checks themselves were not run again by me (the climb's checker did; I compared tokens with the
+   stock loop in every probe).

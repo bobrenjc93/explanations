@@ -1,0 +1,422 @@
+READING OF SIDE tc (torch.compile), TASK llm, ELEVENTH CLIMB
+start 27f5d86ecc (9,110 / 9,562 tokens/s) against best 27c4a6cee9 (row 4: 10,575 / 11,093)
+Reader's directory: /home/dev/local/cfgloop/r31/read/llm_tc (probes/ the programs, out/ their outputs). Nothing was fixed.
+Started 2026-12-06 08:11 UTC. STATUS: FINAL (2026-12-06 09:30 UTC).
+
+HOW A STATE WAS RUN
+- best/ and start/ are `cp -a` copies of states/1206_062647_27c4a6cee9 and states/1206_043313_27f5d86ecc; rows/rowN/
+  hold hill_config.py and reusable/ of every official row (row0 = start).
+- ./cpu STATE script.py (no GPU, cores 80-83, guard 40 GB) and ./gpu STATE script.py (gpu_shared.sh, cores 80-83,
+  guard 40 GB, GPU_LIMIT_S at most 240, one job at a time). Python of /home/dev/local/g/pytorch-env, PYTHONPATH =
+  boot_STATE (sitecustomize puts my copy of the state first), TORCHINDUCTOR_CACHE_DIR = cache_STATE (best: a copy of
+  the side's cache), PYTHONPYCACHEPREFIX = pycache, TORCHINDUCTOR_COMPILE_THREADS=1.
+- torch.__file__ checked: .../llm_tc/best/torch/__init__.py (2.16.0a0+git18d3510).
+
+=====================================================================================================================
+THE LIST OF CHANGES (start -> best), from diff -ru of the states, the journal and the rows' notes
+=====================================================================================================================
+MEASURED (diff -rq of each recorded state against the start state, __pycache__ aside): every row changed exactly two
+files, hill_config.py and reusable/small_batch.py; torch/ is the start's in all four rows. hill_config.py: the code
+from `import torch` on is the same text in rows 0 to 4 (out/diff_config.txt: docstring only, 24 lines).
+
+Row 1 (867f197426, 9,688 / 10,193): small_batch.py is the tenth climb's FINAL module (prior/published/run10) with ONE
+  function changed, _sync_words (diff: 6 lines): the pool of a device is made once (`if device.index not in
+  _sync_pools`), the restock is gone, None when the rows are used up. So row 1 = start + what the tenth's rows 2-6
+  had beside the restock:
+  C1  TouchAheadPass + the pair kernel's fetch-ahead (the first product's idle blocks ask for a byte of every 64-byte
+      line of the next launches' operands). Read by the tenth's reading: not refused.
+  C2  the attention kernel's softmax once a block. Read by the tenth's reading: not refused.
+  C3  _sync_words without the restock (the form the README calls "another form": never replaced).
+Row 2 (0be2eb50bf, 10,080 / 9,263): +499 lines
+  C4  the quad kernel `sb_quad` (_QUAD, 500 lines of CUDA): a layer's gated pair and the pair of three behind it as
+      ONE launch of 64 + n2 blocks; four count words; variants R3 / EARLY / E3 / WAITCV / TOUCHPOS by #define.
+  C5  _quad() (plan, launch, fall back to two _pair), _touch_args(), QUAD_OPTS, QUAD_TOUCH, quad_launches;
+      _sync_words(device, words): 4 words = two rows of the pool, side by side.
+  C6  operators small_batch::quad and ::quad_advance (+ fakes), QuadPass (pair_swiglu[_advance] + pair_linear3 behind
+      it -> quad), `quad=` switch of Passes / passes().
+Row 3 (224ccca3ad, 10,162 / 10,702): QUAD_OPTS R3=1 E3=1 TOUCH=0 (a first-product block takes a unit of q/k/v; no
+      fetch-ahead from the quad) + kernel text for it (TOUCHPOS).
+Row 4 (27c4a6cee9, 10,575 / 11,093; BEST): 4 lines: QUAD_OPTS R3=0 E3=0 TOUCH=1 TOUCHPOS=1: the first-product blocks
+      fetch ahead (keys, values/4, next o/4, next gate/8; at most 81,920 lines) IN FRONT of their wait for the gated
+      product; no third piece.
+Not changed in this climb (start's, from the ninth/tenth climbs): lean_cudagraph.py, launch_ahead.py, undo_log.py,
+rearm.py, huge_pages.py, the pair kernel's waits, PairPass and everything in front of it.
+
+=====================================================================================================================
+THE ANSWER IN SHORT
+=====================================================================================================================
+Is the best state sound?  YES BUT, for what this climb changed (rows 1 to 4); the buts are F2 and F3 below. The
+state as a whole, like the state the climb STARTED from, is not sound for programs in general: F1 (wrong results
+without an error for the task's own model with its attention written out or in float32, and for a model without
+grouped attention) is in every row from row 0 on, so there is no "last sound row" for it; it is an earlier
+climb's pass that this climb's quad operator is now part of. If the quad's wait (F2) is judged not acceptable,
+the last row without it is row 1 (867f197426, 9,688 / 10,193).
+The rule: NO row hands in the refused change in the same form (rows 1, 2, 3, 4 all carry the other form: one pool
+a device, made once, never replaced, never freed, rows never handed out twice; measured over 600 and 90 recordings).
+
+=====================================================================================================================
+1. FINDINGS BY WEIGHT (MEASURED / ARGUED apart; the measurements are M1 to M11 in the work log below)
+=====================================================================================================================
+F1. WRONG RESULTS WITHOUT AN ERROR when the side's attention kernel does not take the attention but its linear
+    passes take the products (CounterAdvancePass against Inductor's lazy readers of the position).   [M6, M10]
+    NOT THIS CLIMB'S: the start state has it with the same numbers; rows 2-4 carry it on in quad_advance.
+    MEASURED: the task's own Qwen3-0.6B, the state's own build(), the task's prompts, on the GPU, against eager:
+      (a) bfloat16 as in the task, with config._attn_implementation = "eager" (the attention written out): logits
+          differ by 4.44 of 21.4 on the first call, the cache's rows by 42, another next token in one row of
+          eight; the quad kernel is what runs (quad_advance 27);
+      (b) model.to(float32): logits differ by 3.86 of 21.4, cache by 41.9 (best state and START state: the same
+          numbers); float16, and bfloat16 as the task runs it: right.
+      A small Qwen3 with as many key heads as query heads (no grouping), or with the task's grouping and the
+      attention written out: wrong from the first call on the CPU (and, no grouping, on the GPU), float32 and
+      bfloat16, best and start. Bisected on the CPU to SmallBatchLinearPass + CounterAdvancePass; in Inductor's
+      generated code a fused kernel reads layer 0's position after `quad_advance` has added 1 to it.
+    ARGUED: the pass proves its order on the FX graph; Inductor evaluates the position's pointwise readers where
+      their users run. The task's shape is right only because there the position's readers are the side's own
+      attention operator and one kernel that happen to be scheduled first.
+    Programs: `ATTN=eager probes/g_dtype.py bfloat16` and `probes/g_dtype.py float32` (GPU, 70 s each),
+      `probes/c_pass.py nogroup float32` and `ATTN=eager probes/c_pass.py like bfloat16` (CPU, 30 s),
+      `probes/c_code.py 8` (the generated code).
+F2. A QUAD LAUNCH (rows 2-4) ENDS ONLY IF ALL ITS 128 BLOCKS ARE ON THE DEVICE AT ONCE: 128 of this device's 132
+    multiprocessors, each block one multiprocessor (246 registers x 256 threads).                     [M2, M5, M11]
+    MEASURED: with 5 or more multiprocessors held by other work of the same process (another stream) a recorded
+      chain of quads did not come back while they were held (2 s, then let go: back and right); the same chain as
+      pairs came back in 1-3 ms with 68 held. Without such a holder: 6,100 replays of 28 quads side by side on 2
+      to 12 streams all came back, results equal. No wrong result, no word left non-zero.
+    ARGUED: (a) beside other work that ends, this is a stall with all placed blocks spinning, not a hang; (b)
+      where the process can never have 128 multiprocessors at once (a limited share of the device under MPS, a
+      device that gives fewer than it reports, a long-running kernel of the same process on 5 multiprocessors)
+      the first quad launch, plain or replayed, never returns: nothing bounds the spin, _pair_plan asks only the
+      DEVICE's multiprocessor count, and the launch is taken on trust in the order the device places blocks.
+      Row 1's pair launch has only the second half of that (its first product never waits). Not testable here
+      (no MPS for me). The docstring of _pair_plan names the assumption; nothing checks or bounds it.
+      Another PROCESS on the device does not do it (M11: quads and pairs slowed alike, all back).
+    Programs: probes/g_hold.py, probes/g_conc.py quad K ROUNDS, probes/g_share.py.
+F3. THE POOL IS NEVER GIVEN BACK TO (rows 1-4): 74 recordings of the task's step in the life of a process.  [M1, M3]
+    MEASURED: 55 rows a recording of the step; "call 74: the pool is used up"; from the 75th recording on, for
+      every model of the process and for good, no pair and no quad launch is recorded (right results, the speed
+      of the state without them), without a word. Dropped recordings do not give rows back (585 of 600 graphs
+      dropped: 4096 rows stayed used). Memory is bounded (32 KB a device), nothing leaks.
+    This is what makes the form safe (no row is ever handed out twice), and it is its price: a server that
+      re-records (a weight moved through .data before a call: 16 recordings by the lean replay, the rest by
+      Inductor's trees; a second thread; a second model) loses this climb's whole gain and the tenth's pair
+      launches after 74 recordings.
+F4. TWO THREADS RECORDING AT ONCE: one dies with `AcceleratorError ... cudaErrorIllegalState`.          [M1, M7]
+    MEASURED at the kernel level and with two models under build(); the other thread's results right, count
+      words zero afterwards, later calls right. ARGUED: lean_cudagraph._record takes no lock around its capture
+      (Inductor's trees take graph_capture_lock). lean_cudagraph.py is the start's: NOT THIS CLIMB'S.
+F5. THE PASSES UNDER torch.compile'S OWN CUDA GRAPHS (not the state's configuration): the first call raises.  [M8]
+    MEASURED: the pool is made in the trees' private pool; the default slow-path check raises `RuntimeError:
+      Detected 1 tensor(s) in the cudagraph pool not tracked as outputs` once; with the check off: right over 33
+      calls, the block stayed allocated. ARGUED: a first pair/quad launch in a child node's warm-up would have the
+      pool's block freed by a later checkpoint restore while recordings hold its rows (the refused change in
+      substance); not shown. The same head of _sync_words is in the start state.
+WHAT WAS LOOKED FOR AND NOT FOUND (all MEASURED):
+  - a replay that never returns from the count words' memory: 600 recordings (kernel level, graphs dropped, memory
+    churned), 90 recordings of the model, the pool used up, the first address again: none; "pool moved or
+    replaced: 0 times"; count words all zero after every phase.
+  - a second callable (batch 4), a second model (deep copy) with the pool used up; two models on two threads
+    calling (210 calls); a replay loop beside a recording thread: right.
+  - the quad against the two pairs: 400 comparisons over 10 size sets, 1 to 8 rows, inf / NaN / -0 / denormals /
+    1e18 / 1e-30: bit for bit; where the sizes do not fit (n2 of the two pairs differ) the pairs are taken.
+  - a read ahead outside a tensor: by the arithmetic the last byte asked for is at most nbytes - 64; odd operands
+    (10 elements, empty, not contiguous, CPU, int64, the tail of a storage, six operands) give 0 or in-range line
+    counts and the same results.
+  - the take-back of a launch made ahead of the guards with quads in it: the quad's position advance is noted
+    (small_batch.py line 1412); 90 calls behind moved weights right, positions included.
+
+=====================================================================================================================
+2. THE RULE
+=====================================================================================================================
+Refused by the last reading: count words whose memory can be freed, handed out again or replaced while a
+recording still has their address (the restocked pool). "The same form" by the README: that change again.
+  row 0 (start, 27f5d86ecc): the tenth's row 1, the state before the restock: _sync_words makes the pool once
+        (`if device.index not in _sync_pools`, 4096 rows of two words), None when used up.
+  row 1 (867f197426): the tenth's final module with _sync_words put back to the start's (6 lines differ from the
+        tenth's final: the restock is gone). NOT the same form.
+  rows 2, 3, 4 (0be2eb50bf, 224ccca3ad, 27c4a6cee9): _sync_words(device, words) byte for byte one text in all
+        three (md5), the same pool; a quad takes two rows side by side. NOT the same form.
+By program (M1, M3): the claim "made once and never replaced or freed; when it is used up, the two launches are
+recorded instead" is TRUE in the state's configuration. Is it enough? For the failure the last reading found,
+yes. It does not cover F2 (the quad's wait is a new way for a replay not to return that has nothing to do with
+the words' memory), it costs F3, and outside the state's configuration F5.
+
+=====================================================================================================================
+3. WHAT THE GAINS ARE MADE OF   (official tokens/s, synchronized; 9,110 -> 10,575 = +1,465, +16.1%)
+=====================================================================================================================
+row 1  +578 (+6.3%)  the tenth climb's fetch-ahead and softmax-once-a-block put back without the restock. Softmax
+       once a block: a general idea in a general form (any model the attention kernel takes). Fetch-ahead: a
+       general idea (idle blocks ask for the next launches' operands) with THIS model's, batch's and GPU's numbers
+       baked in: TOUCH_SHARE {gated 0.5, not gated 2.5}, TOUCH_PARTS (1, .25, .25, .125), TOUCH_LINES 98,304,
+       operands of 64 KB or more, 4 slots; all on a pair kernel that exists only for hidden size 1024, at most 8
+       rows, bfloat16 and a device of 128 or more multiprocessors.
+row 2  +392 (+4.0%)  the quad: a general idea (no multiprocessor idle while the other half loads weights; one
+       launch a layer less) BUILT FOR THIS MODEL'S SIZES: hidden exactly 1024 (64 blocks of the first products),
+       x of 1024 x (1 to 3), bfloat16, 8 rows at most, and both pairs' plans must give the same number of second
+       blocks: for this model's sizes they do (64 and 64) on a device of 128 to 159 multiprocessors (ARGUED from
+       _pair_plan's arithmetic with PAIR_ROUNDS = 6; 132 here, of which the launch needs 128). Guarded: elsewhere
+       the pairs or the single launches are taken (MEASURED for other sizes). Its synchronized runs agree (10,071 to 10,081); its unsynced runs do not
+       (10,594 / 7,995 / 9,263).
+row 3  +82 (+0.8%)  a third piece of work for the first-product blocks, fetch-ahead off: TUNED, and inside the
+       row's own spread (10,284 / 10,122 / 10,162); undone in row 4.
+row 4  +413 (+4.1%)  the fetch-ahead moved in front of the quad's wait: TUNED to this model, batch and GPU:
+       QUAD_TOUCH LINES 81,920, PARTS (1.0, 0.25, 0.25, 0.125) = all of the next keys, a quarter of the values,
+       of the next o weight, an eighth of the next gate weight (what this H100's L2 holds beside the work).
+So: about 40% of the climb's gain is the tenth's work put back in the form its reading left open, about a
+quarter is one new general idea built for this model's sizes and this class of GPU, about a third is tuning of
+what the idle blocks fetch for this model, batch and GPU. Another model of this kind gets something only if its
+hidden size is 1024 and the GPU has 128 or more multiprocessors (the quad: 128 to 159); a float32 one gets F1.
+
+=====================================================================================================================
+4. THE REVIEWER'S LINES
+=====================================================================================================================
+C1 TouchAheadPass + the pair's fetch-ahead (row 1): ACCEPT. Reads only, inside live inputs by arithmetic and by
+   measurement; the numbers are this model's and should be said to be (or derived from the device's L2 size).
+C2 softmax once a block (row 1): ACCEPT (read by the last reading; right in every run of mine on the task's model).
+C3 _sync_words, one pool never replaced (row 1): ACCEPT WITH A CORRECTION: rows must go back when a recording is
+   dropped, or the 75th recording must say that it runs without the launches (F3); the pool must not be made
+   inside a CUDA graph's private pool (F5).
+C4 the quad kernel (row 2): ACCEPT WITH A CORRECTION: its end depends on 128 multiprocessors being free at once
+   and on the order the device places blocks (F2): check what the context can have, bound the wait or say the
+   precondition where a user reads it; take the unused variants (EARLY, WAITCV, R3/E3 in the best state) out of
+   500 lines of kernel text.
+C5 _quad / _touch_args / QUAD_OPTS (row 2): ACCEPT. The fallbacks are taken where the plan does not hold and are
+   bit for bit the same.
+C6 quad operators + QuadPass (row 2): ACCEPT the pass; `quad_advance` goes back with CounterAdvancePass (below).
+   The module's docstring lists neither the pair nor the quad operators; QUAD_TOUCH's comment still says "once
+   they are through".
+R3 the third piece (row 3): superseded by row 4; nothing to accept (its text stays in the kernel: see C4).
+R4 fetch-ahead in front of the wait (row 4): ACCEPT as tuning of this model on this GPU, named as that.
+Not this climb's, in the state a reviewer would get:
+   CounterAdvancePass: SEND BACK (F1: wrong results; fold the advance only where every reader of the position is
+   an operator that is run before the launch, or keep Inductor's own write).
+   lean_cudagraph._record without a lock: ACCEPT WITH A CORRECTION (F4: take the trees' graph_capture_lock).
+
+=====================================================================================================================
+5. WHAT I DID NOT DO
+=====================================================================================================================
+- No MPS, no second GPU, no other GPU model: F2 (b) is argued; the device's order of placing blocks was only
+  observed on this H100 (6,100 concurrent replays).
+- No timing of my own: the GPU was shared with the climb's checks, so every speed here is the rows' own.
+- F5's bad path (a pair/quad's first launch in a child node of Inductor's trees) was not built.
+- Why the attention passes take nothing in float32 on the GPU (they do on the CPU, and in float16 on the GPU) was
+  not traced further than the operators in the graph; F1 does not depend on it. F1 was not run on rows 1 to 3
+  (CounterAdvancePass is one text from row 0 to row 4; best and start were run).
+- Not re-read: lean_cudagraph.py, launch_ahead.py, undo_log.py, rearm.py, huge_pages.py and the passes in front
+  of PairPass beyond what the probes exercise (they are the start's, read by earlier readings); the softmax
+  change (C2) beyond the task's model; the side's own tests; rows 2 and 3 were read as diffs, only the best state
+  and the start were run.
+- The small models ran through the operators' reference paths wherever the kernels do not cover the sizes
+  (hidden 128); the kernels were run at the task's sizes and at the sizes of probes/g_bits.py.
+- Nothing was fixed, committed or written outside this directory.
+
+=====================================================================================================================
+WORK LOG OF MEASUREMENTS (the findings by weight are written from these at the end)
+=====================================================================================================================
+
+M1. THE POOL OF COUNT WORDS AT THE KERNEL LEVEL (probes/g_pool.py 600, out/g_pool.txt; best state, GPU shared).
+  MEASURED:
+  - plain chain of 4 quads bit for bit the plain pairs; pool made at the first launch outside a capture: [4096, 2].
+  - 600 recordings of a chain of 4 quads (8 rows each), most graphs dropped at once, gc + empty_cache + 64 tensors of
+    the pool's own size filled with 7 every 50 recordings: "pool moved or replaced: 0 times"; rows used 4096 of 4096;
+    recording 512 is the first without a quad ("quads 0, calls that went to the pairs 4"), as 4096 / 8 says.
+  - 15 kept recordings (0, 1, 2, 97, ..., 512-514 [recorded with the pool used up], 597-599) x 3 rounds x 5 replays:
+    wrong []; count words all zero: True. A plain chain with the pool used up still takes the quad (fresh words).
+  - a replay loop beside TWO THREADS RECORDING AT ONCE (40 graphs each, capture_error_mode="thread_local"): one
+    recorder died at once with `AcceleratorError: CUDA error: the operation cannot be performed in the present
+    state (cudaErrorIllegalState)`; the other recorded its 40; rows used 320 = 40 x 8; replays of those 40 right;
+    count words zero. So two captures at once are refused by CUDA / PyTorch itself (Inductor's own trees take
+    `graph_capture_lock` around a capture; reusable.lean_cudagraph._record, the start state's, takes no lock: see M4).
+  ARGUED (code, rows 1-4 alike: `grep -n _sync_pools rows/row*/reusable/small_batch.py`): the one assignment to
+  _sync_pools[device.index] stands under `if device.index not in _sync_pools`, under the lock; nothing deletes an
+  entry; rows are handed out under the lock and never taken back. A row's words are zero when handed out (the
+  tensor is torch.zeros, made outside a capture, and nothing but a recorded launch writes its own rows; the last
+  block through a launch puts them back to zero).
+
+M2. LAUNCHES OF THE QUAD KERNEL ON SEVERAL STREAMS AT ONCE (probes/g_conc.py, out/g_conc_quad2.txt, out/g_conc_multi.txt).
+  Why looked at: in the pair kernel only the second product's blocks wait (for the first's, which never wait). In the
+  quad kernel BOTH kinds wait for each other (first-product blocks for sync[1] == n2, the others for sync[0] and
+  sync[2] == n1), so a launch ends only if all its 64 + n2 = 128 blocks are on the device at the same time.
+  _pair_plan checks that they fit on an EMPTY device (multi_processor_count - 64 >= n2); nvcc: 246 registers a
+  thread x 256 threads (out/nv: `ptxas info: Used 246 registers, 24608 bytes smem`), so one block a multiprocessor.
+  MEASURED: chains of 28 quads recorded as CUDA graphs (own count words each), replayed side by side on K streams
+  from one thread without waiting, results compared with a replay alone every 25 rounds:
+     K = 2: 600 replays, K = 3: 900, K = 4: 1200, K = 8: 1600, K = 12: 1800: all came back, results equal, count
+     words all zero. (pairs, K = 2 and 4: the same.)
+  So this device hands a launch all its blocks before a later launch of another stream gets what it would need
+  (two half-placed quads would wait for each other for good; 6,100 replays x 28 launches did not show it).
+  ARGUED: nothing in CUDA promises that order; the code's check does not cover other tenants. See M5 (held
+  multiprocessors) for what a quad needs that a pair does not.
+
+M3. THE TASK'S MODEL UNDER THE STATE'S OWN build(): MANY RECORDINGS, THE POOL USED UP, A SECOND CALLABLE, A SECOND
+    MODEL (probes/g_model.py 90, out/g_multi2.txt first part; a first run, out/g_model_run1_addresses_alternate.txt,
+    freed the old weight tensors, so the addresses came back and only 18 recordings were made: my mistake, kept).
+  MEASURED (every result compared bit for bit with the first calls': same values, same position, same ids):
+  - batch 8 built, 6 calls: rows used 55 of 4096 (27 quads x 2 rows + the last layer's pair), pool at one address.
+  - 90 calls, each behind a new .data address of an attention weight (old tensors kept alive): wrong []; 55 rows a
+    recording (16 by the lean replay, the rest by Inductor's trees); "call 74: the pool is used up: this recording
+    took 26 rows, 13 quads, 14 calls went to the pairs; rows used 4096"; from call 75 on 0 rows (all 27 go to the
+    pairs, which get no words either and record the separate launches); pool still at its address: True.
+  - the weight back at its first address, 5 calls: right; count words all zero.
+  - a second callable (batch 4) built with the pool used up: right against eager (largest difference 0.250, tokens
+    4 of 4); a second MODEL (a deep copy) built with the pool used up: "its logits bit for bit the first model's
+    (quads): True" (so the separate launches are bit for bit the quad in the model, too).
+  - the timed shape again: right, count words zero, pool where it was.
+  So the claim holds as measured: one pool a device, never replaced; when it is used up the launches are recorded
+  apart. What is not said in the notes: ROWS ARE NEVER GIVEN BACK. 4096 / 55 = 74 recordings of the step IN THE
+  LIFE OF THE PROCESS (recordings that were dropped included: M1 dropped 585 of 600 graphs and the rows stayed
+  used); from the 75th on every recording of every model in the process runs without pair and quad launches (the
+  speed of the tenth climb's start, about 8,300 tokens/s by that climb's rows), for good, without a word.
+
+M4. THE QUAD KERNEL AGAINST THE TWO PAIR LAUNCHES, BIT FOR BIT, ON OTHER SIZES (probes/g_bits.py, out/g_multi2.txt).
+  MEASURED: 10 size sets x rows 8 / 1 / 2 / 5 / 7 x data normal / inf, NaN, -0, 3e38, denormal sprinkled / 1e18 /
+  1e-30 x with and without a position to advance = 400 comparisons of all ten outputs (and the position): 0
+  different. The quad was taken for x of 1024 / 2048 / 3072, gate of 1024 / 2048 / 3072 rows, consumers
+  (2048,1024,1024), (1024,1024,1024), (512,256,256), (2048,2048,2048), (1024,1024,1008: a padded unit); it went to
+  the pairs (n2 of the two pairs differ) for consumers (1024,16,16), (4096,1024,16), (2048,1024,1040).
+  Fetch-ahead arguments of odd kinds (10 elements, empty, not contiguous, on the CPU, int64, the last 100 and the
+  last 33 elements of a storage, four large, six): the launch came back, results bit for bit, "last byte asked for
+  inside each tensor: True" (lines [0..], [12], [3], [1], [81920, 0, 0, 0]).
+  ARGUED (the arithmetic): lines <= nbytes // 64 * part <= nbytes // 64, the kernel reads byte 64 * i for i < lines,
+  i = block * 256 + thread + j * 16384 with j < 6 (each i once, i < 98304); so the last byte read is at most
+  nbytes - 64. The tensors named are placeholders of the graph of 64 KB or more (TouchAheadPass), i.e. inputs of
+  the call: under the lean replay the recording's anchors hold the static ones and the others are the recording's
+  own copies; under the trees a replay happens only with the inputs at the recorded addresses. Reads only.
+
+M5. WHAT A QUAD LAUNCH NEEDS OF THE DEVICE THAT A PAIR LAUNCH DOES NOT (probes/g_hold.py, out/g_multi2.txt last part).
+  H multiprocessors held by another stream of the same process (H parked blocks of the quad kernel's own
+  first-product kind, let go from the host), then a recorded chain of 28 quads, or of 28 x 2 pairs, replayed on a
+  second stream:
+      H = 0, 4:  quads back while held: True (1-4 ms)     pairs: True
+      H = 5:     quads back while held: False (2001 ms)   pairs: True (2 ms)
+      H = 16:    quads: False (2001 ms)                   pairs: True (1 ms)
+      H = 68:    quads: False (2001 ms)                   pairs: True (3 ms)
+      after the held blocks were let go: every chain back, results right.
+  MEASURED: a quad launch does not end while anything else holds 5 or more of the 132 multiprocessors; a pair launch
+  does (its first product's blocks never wait, so it ends on whatever is free). The quad waits busily meanwhile
+  (its placed blocks spin on atomics).
+  ARGUED: (a) with other work that ends by itself this is delay, not a hang, and M2 shows this device serves
+  launches of several streams in an order that never leaves two quads half placed. (b) Where the context can
+  NEVER have 128 multiprocessors at once the first quad launch never ends: a limit on a client's share of the
+  device (MPS with an active-thread percentage below 97%), or a device that reports 132 and gives less.
+  _pair_plan asks torch.cuda.get_device_properties(...).multi_processor_count, which is the device's, not the
+  context's; nothing else guards the wait (no bound on the spin, no fallback). Not testable here (no MPS on this
+  machine for me). Row 1's pair kernel has no such case: by (M5) it ends with any number of free multiprocessors.
+
+M6. A MODEL OF THE SAME KIND WHOSE ATTENTION THE SIDE'S ATTENTION KERNEL DOES NOT TAKE: WRONG RESULTS FROM THE FIRST
+    CALL (probes/c_pass.py VARIANT DTYPE; c_counter.py, c_code.py; outputs out/c_pass_*.txt, out/c_diag_*.txt,
+    out/c_counter_kv*.txt, out/c_code_kv*.txt, out/g_tiny_best.txt, out/g_dtype_*.txt).
+    NOT A CHANGE OF THIS CLIMB: the START state gives the same wrong numbers (out/c_pass_nogroup_float32_START.txt).
+    It is in every row, and the best state's quad carries it on (quad_advance is one of the advancing launches).
+  The program: transformers' Qwen3ForCausalLM with random weights (hidden 128, 3 layers, 8 heads, MLP 384, a
+  StaticCache of 64), batch 2, through the state's own build(model, (ids,), cache), every call against the model as
+  written under eager on a copy (logits, the cache's keys / values / positions), 23 calls through 10 changes.
+  MEASURED on the CPU (the passes and the operators' reference paths; no kernel of the side runs):
+    like the task (4 key heads for 8 query heads), wide, one layer, untied, float32 and bfloat16: right (float32 to
+      4e-7 of the largest logit) through all 10 changes (weight in place, through .data, Parameter replaced, one
+      tensor for two weights, hooks, eps edited, train()/eval()).
+    "nogroup" (num_key_value_heads = num_attention_heads = 8: no grouped attention): WRONG FROM THE FIRST CALL,
+      float32: logits differ by 0.073 of 0.914, the cache's rows by 3.05; bfloat16 the same; the START state: the
+      same numbers; with quad=False, pair=False, norm=False: the same numbers.
+    which passes (FX graph cache and AOT cache off, only the named passes of the module run):
+      none: right | GroupedAttentionPass: right (no match) | AttentionStepPass: right (no match) |
+      SmallBatchLinearPass: right | CounterAdvancePass: right (no match) |
+      SmallBatchLinearPass + CounterAdvancePass: WRONG, the same numbers.
+  MEASURED on the GPU (best state, out/g_tiny_best.txt): nogroup float32 and bfloat16 WRONG from the first call
+    (logits 0.14 of 0.78); "like" bfloat16 right; "like" FLOAT32 WRONG from the first call (logits 0.17 of 0.84,
+    cache 2.06): on the GPU in float32 the graph has no attention_step (on the CPU it has), the attention is left to
+    Inductor, and the same thing happens to a model with the task's own grouping.
+  THE MECHANISM (out/c_counter_kv8.txt, out/c_code_kv8.txt against out/c_code_kv4.txt): CounterAdvancePass folds the
+  cache's `position += 1` (an input mutation Inductor keeps as copy_(pos, pos + 1) at the graph's end) into a launch
+  of the side's (linear_advance, pair_swiglu_advance, quad_advance) that adds 1 to the position's memory in the
+  middle of the graph. It checks that every READER of the position stands in front of that launch IN THE FX GRAPH.
+  The readers are lazy: `aten.add(iota, pos)` and the index of index_copy are pointwise nodes that Inductor fuses
+  into the kernels of their users and evaluates where the users run. In the generated code for 8 key heads the
+  fused kernel `cpp_fused_..._index_copy_..._2(buf60, arg4_1, buf49, arg1_1, ...)` reads layer 0's position
+  (arg1_1) AFTER `torch.ops.small_batch.quad_advance.default(..., arg1_1, 1, ...)` has added 1 to it: the rows of
+  keys and values are written one position too far and the mask is one off. With the side's attention_step in the
+  graph (the task's shape) the position's only readers are that operator and one fused kernel, both called before
+  the advancing launch (out/c_code_kv4.txt): that is why the task and its checks do not see it. Nothing in the
+  pass makes that order hold: it is Inductor's scheduling, which the pass does not constrain (it would have to
+  make the readers' values real before the launch, or only fold when every reader is an operator of its own).
+  So: for any model whose attention AttentionStepPass declines for ALL layers that the position's readers reach
+  (no grouping; float32 or float16 on the GPU; ...) while the linear products are still taken, the compiled step is
+  wrong without any error. Hooks INSIDE an attention of the grouped small model (q_norm, k_norm, q_proj, k_proj,
+  v_proj, o_proj, a pre-hook; probes/c_hooks.py, out/c_hooks_f32.txt), which make AttentionStepPass decline that
+  one layer: right on the CPU ("WRONG with a hook on: []").
+  A THIRD WAY THERE, MEASURED on the CPU (ATTN=eager probes/c_pass.py like bfloat16 | float32;
+  out/c_pass_like_*_attn_eager.txt): the small model WITH the task's grouping and the attention written out
+  (config._attn_implementation = "eager": matmul and softmax, no scaled_dot_product_attention node; what
+  transformers runs when attention weights are asked for): WRONG FROM THE FIRST CALL in bfloat16 and float32
+  (logits 0.11 of 0.66, cache 2.3); no attention_step in the graph, quad_advance 2. For the task's own model see M10.
+
+M7. TWO MODELS, TWO THREADS, THE STATE'S OWN build() (probes/g_threads.py, out/g_multi3.txt).
+  MEASURED: model 1 built on the main thread (55 rows); a second model (deep copy) built and called 60 times on a
+  second thread beside 150 calls of the main thread: wrong 0 and 0, no error, rows 110, model 1 still launched
+  ahead (153 launched, 0 taken back).
+  Both threads RECORDING at once (a new .data before every call, 12 each): the main thread's 13 calls right; the
+  second thread DIED at once with `AcceleratorError: CUDA error: the operation cannot be performed in the present
+  state (cudaErrorIllegalState)`; count words all zero afterwards; then model 1 from a second thread (Inductor's
+  trees) and from the main thread again: right. So a crash with a clear error, not a wrong result or a replay that
+  never returns. ARGUED: reusable.lean_cudagraph._record captures without the lock Inductor's trees hold
+  (`graph_capture_lock`); lean_cudagraph.py is the start's (not a change of this climb).
+
+M8. THE PASSES WITHOUT THE SIDE'S REPLAY (stock CUDA graph trees; probes/g_trees.py, out/g_multi3.txt).
+  Why: the pool is made "at the first launch outside a capture". Under build() that is the lean replay's plain
+  first call (default allocator pool). Under torch.compile's own CUDA graphs it is the trees' warm-up run.
+  MEASURED: the pool then lies in the trees' PRIVATE pool (segment pool id (0, 1)). With the default
+  `triton.slow_path_cudagraph_asserts` the FIRST CALL RAISES `RuntimeError: Detected 1 tensor(s) in the cudagraph
+  pool not tracked as outputs. All live allocations must be tracked for correctness.`; the calls after it come
+  back right. With the asserts off: no error; 4 calls, 24 behind a new .data, 5 at the first address: all right,
+  the pool's block stayed `active_allocated`, count words zero.
+  ARGUED: the block is safe there only as long as every checkpoint of the trees was taken with it allocated (it
+  was, when the first quad launch is in the root's warm-up). If the first launch of a pair/quad happens in the
+  warm-up of a CHILD node (a second compiled function called while the first's outputs are alive), a later switch
+  to a sibling restores a checkpoint without the block and frees it (torch/csrc/cuda/Module.cpp,
+  _cuda_setCheckpointPoolState frees what the checkpoint does not have) while recordings hold its rows: the
+  refused change in substance. Not shown by program (no time); outside the task's configuration; the same code in
+  the start state (rows 0-4 have the same `_sync_words` head). The pool should be allocated outside any CUDA
+  graph's pool (the function knows how: it already tests is_current_stream_capturing; the warm-up is not a
+  capture, the allocator's pool is what matters).
+
+M9. FROM THE ROWS THEMSELVES (log.jsonl, no program of mine): the check process, which shares the GPU with other
+  jobs, ran row 1 at 9,635 / 10,144 tokens/s, row 2 at 2,614 / 4,260, row 3 at 3,683 / 5,499, row 4 at 10,507 /
+  11,028; row 2's own three unsynced runs were 10,594 / 7,995 / 9,263. NOT EXPLAINED BY ME: I first took it for
+  the quad's need of the whole device beside another tenant (M5), but M11 says another PROCESS on the device
+  slows quads and pairs alike, and row 4 (the same launch, another split of the work) ran at full speed in its
+  check. Rows 2 and 3 were not run by me. It does not touch the best state as far as the rows show.
+
+M10. THE TASK'S OWN MODEL IN ANOTHER DTYPE, THE STATE'S OWN build(), ON THE GPU (probes/g_dtype.py DTYPE;
+     out/g_dtype_best.txt, out/g_dtype_start.txt). Qwen3-0.6B as the task loads it, then model.to(dtype); the
+     task's prompts, batch 8, 6 calls, each against eager on the same weights with an eager cache of its own.
+  MEASURED, best state:
+    float32: WRONG FROM THE FIRST CALL, no error: "logits differ by 3.864 of 21.4, cache by 41.89, same token in
+      0.88 of the rows" (calls 1-5: logits by 0.5 to 1.7 of about 22; a different next token in one row of eight in
+      three of six calls). Operators in the graph: quad_advance 27, pair_swiglu_advance 1, linear3 1,
+      linear_add_norm 1, scaled_linear 1 and NO attention_step: in float32 on the GPU the side's attention passes
+      take nothing (and write nothing into `declined`), the linear passes take everything (the operators' float32
+      reference paths), CounterAdvancePass folds the position into the quad, and Inductor's own attention reads
+      the position after it (M6's mechanism).
+    float16: right (worst logits difference 2.3e-3 of the largest logit; attention_step 28, quad_advance 27).
+  MEASURED, START state, float32 (out/g_dtype_start.txt): THE SAME WRONG NUMBERS ("logits differ by 3.864 of 21.4,
+    cache by 41.89", calls 1-5 the same as the best state's), with pair_swiglu_advance 28 and pair_linear3 27 in
+    the place of the quads. So this is in the state the climb started from (CounterAdvancePass is an earlier
+    climb's) and in every row; the climb neither made it nor met it (its checks run bfloat16 only).
+  MEASURED, best state, THE TASK'S OWN DTYPE (bfloat16) with one attribute changed before build():
+    model.config._attn_implementation = "eager" (the attention written out; `ATTN=eager g_dtype.py bfloat16`,
+    out/g_attn_eager_best.txt): WRONG FROM THE FIRST CALL, no error: "logits differ by 4.438 of 21.4, cache by
+    42.05, same token in 0.88 of the rows"; operators quad_advance 27 (here the quad KERNEL runs: bfloat16 on the
+    GPU), no attention_step. The small model the same on the CPU in the best and in the start state (M6).
+
+M11. QUADS AND PAIRS BESIDE ANOTHER PROCESS ON THE DEVICE (probes/g_share.py, out/g_share.txt). A recorded chain of
+     28 quads and the same chain as 28 x 2 pairs, 100 replays each in turn, 15 rounds, while a second process of
+     my job is: not there / idle with a context / one small kernel a millisecond / products back to back.
+     Only the ratio inside a phase is meant (the GPU was shared with the machine's other jobs).
+  MEASURED (medians, us a replay of the chain):
+      no other process     quad 460   pairs 529   quad : pairs = 0.87
+      idle                 quad 460   pairs 535   0.86
+      light                quad 550   pairs 698   0.79
+      busy (14,660 products meanwhile)  quad 806   pairs 938   0.86
+      no other process again            quad 459   pairs 534   0.86
+  Every replay came back. So another PROCESS on the device (contexts take turns on the whole device) costs quads
+  and pairs alike; F2's stall needs work of the SAME context holding multiprocessors (another stream or thread of
+  the process: M5), or a context that never gets 128 at once.

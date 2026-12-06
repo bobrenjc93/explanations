@@ -1,0 +1,3 @@
+== frames torch.compile compiled for /home/dev/local/hill11/llm/tc/config.py in 80 calls: 1 (1 distinct), recompiles 0, graphs 1; compiled during 20 more calls: 0
+  step (config.py:73): compiled 1 time(s)
+== graph breaks (how often | reason)

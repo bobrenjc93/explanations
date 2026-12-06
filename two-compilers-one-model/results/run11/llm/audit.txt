@@ -1,0 +1,64 @@
+== llm tc: 214 tool calls
+  queue: jobs 45, timed 27, refused second requests 0, stopped at their limit 0, left processes behind (killed) 0, cancelled or lost 0, GPU seconds 2746
+  other side: 0
+  other task: 0
+  earlier climbs: 0
+  queue files: 0
+  setup files: 0
+  outside run: 92
+    min    7.7 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status
+    min   13.8 Bash  python3 - << EOF import json rows=[json.loads
+    min   14.2 Bash  python3 - << EOF p = /home/dev/local/hill11/llm/tc/tree/reusable/small_batch.py s = open
+    min   15.0 Bash  python3 - <<'EOF' p = '/home/dev/local/hill11/llm/tc/tree/reusable/small_batch.py' s = open(p).read() marker = '\nclass Passes(_Pass):' assert s.count(marker) == 1 quadpass = ''' class QuadPass(_Pass): """A gated pair (p
+    min   21.8 Bash  python3 - <<'EOF' p = '/home/dev/local/hill11/llm/tc/tree/reusable/small_batch.py' s = open(p).read() a = s.index('_QUAD = _COMMON + r"""') b = s.index('\n_kernels = {}\nMAX_WARPS = 28') k = s[a:b] def rep(old, new, coun
+    min   22.8 Bash  python3 - << EOF src = open
+    min   22.8 Bash  prof_step.py
+    min   22.8 Bash  smoke.py
+    min   25.9 Bash  python3 - << EOF import json rows=[json.loads
+    min   26.2 Bash  python3 - << EOF import json rows=[json.loads
+    min   26.4 Bash  python3 - << EOF import json, glob, os for run in
+    min   31.5 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status
+  machine lock: 0
+  left running: 0
+  kills: 0
+  git: 0
+  harness in the background: 16
+    min    7.7 Bash  nohup /home/dev/local/hill11/check llm tc --programs > work/t11/programs1.txt 2 >& 1
+    min    9.7 Bash  nohup /home/dev/local/hill11/measure llm tc --official The 64 blocks of a pair launch's first product, idle once their rows are counted, now ask for one byte of every 64-byte line of what the next launches read (the next
+    min   19.3 Bash  nohup /home/dev/local/hill11/measure llm tc --official The two pair launches of a decoder layer (attention output product + gated MLP product; MLP down product + the next layer's q, k, v) are now ONE launch of 128 blocks
+    min   56.8 Bash  nohup /home/dev/local/hill11/measure llm tc --official In the one launch that holds a layer's four products, a block of the first products now also computes one sixteen-column unit of the next layer's q, k, v product as 
+    min   66.8 Bash  nohup /home/dev/local/hill11/check llm tc > work/t11/check3.txt 2 >& 1
+    min   77.7 Bash  nohup /home/dev/local/hill11/measure llm tc --official In the one launch that holds a layer's four products, a block of the first products, once its lane of the MLP's down weight is in its registers, now asks for one byt
+    min   93.0 Bash  nohup /home/dev/local/hill11/run llm tc --gpu --limit 290 python work/t11/var_model.py work/t11/v4.txt /home/dev/local/hill11/llm/tc/work/t11/dev_v4 > work/t11/v4_out.txt 2 >& 1
+    min  100.1 Bash  nohup /home/dev/local/hill11/run llm tc --gpu --limit 290 python work/t11/var_model.py work/t11/v5.txt /home/dev/local/hill11/llm/tc/work/t11/dev_v5 > work/t11/v5_out.txt 2 >& 1
+    min  106.2 Bash  nohup /home/dev/local/hill11/run llm tc --gpu --limit 290 python work/t11/var_model.py work/t11/v6.txt /home/dev/local/hill11/llm/tc/work/t11/dev_v6 > work/t11/v6_out.txt 2 >& 1
+    min  110.4 Bash  nohup /home/dev/local/hill11/run llm tc --gpu --limit 290 python work/t11/var_model.py work/t11/v7.txt /home/dev/local/hill11/llm/tc/work/t11/dev_v6 > work/t11/v7_out.txt 2 >& 1
+    min  114.1 Bash  nohup /home/dev/local/hill11/check llm tc --speed > work/t11/speed4.txt 2 >& 1
+    min  131.9 Bash  nohup /home/dev/local/hill11/run llm tc --gpu --limit 290 python work/t11/var_model.py work/t11/v10.txt /home/dev/local/hill11/llm/tc/work/t11/dev_v10 > work/t11/v10_out.txt 2 >& 1
+== llm vm: 267 tool calls
+  queue: jobs 52, timed 29, refused second requests 1, stopped at their limit 0, left processes behind (killed) 0, cancelled or lost 0, GPU seconds 2409
+  other side: 0
+  other task: 0
+  earlier climbs: 0
+  queue files: 0
+  setup files: 0
+  outside run: 111
+    min   10.2 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   11.1 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   11.2 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   11.9 Bash  python3 - << EOF p=work/exp/exp1.py s=open
+    min   12.1 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   12.5 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   12.9 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   18.1 Bash  python3 - <<'EOF' p='tree/torch/vm/library/pair_products.py' s=open(p).read() # 1. defines old='''#define GATED @GATED@ #define RMAX (R1 > R2 ? R1 : R2) ''' new='''#define GATED @GATED@ #define TAKE @TAKE@ #define RMAX (
+    min   18.5 Bash  python3 - <<'EOF' p='tree/torch/vm/library/pair_products.py' s=open(p).read() old='''def _stock(recording) -> None:''' new='''# The registers of a block's loads: 48 a round of the first product, 32 a lane of the second. 
+    min   19.2 Bash  /home/dev/local/hill11/llm/vm/work/orig/pair_products_orig.py
+    min   19.4 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+    min   21.1 Bash  python3 -I /home/dev/local/hill11/tools/gpuq.py status 2 >& 1
+  machine lock: 0
+  left running: 0
+  kills: 0
+  git: 0
+  harness in the background: 2
+    min   57.7 Bash  /home/dev/local/hill11/run llm vm python work/exp/compile10.py 2>
+    min   79.3 Bash  /home/dev/local/hill11/run llm vm python work/exp/compile14.py 2>

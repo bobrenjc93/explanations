@@ -1,0 +1,24 @@
+Written 2026-12-06 09:08 UTC by the coordinator, BEFORE any repeat was run.
+
+Check 4 (speed where it was not rehearsed) of task seq2seq is one pass over sixteen unseen batches, about 0.2 s of
+timed work a set. The after-deadline run gave torch.compile's last state (tc_07, 1ef360bb96) 89.7% on the set
+"prompts cut to 12 and to 20 tokens": under the 90% line by 0.3 points. The side's own runs of the same check
+during the climb gave 91.8%, 90.7% and 94.7% (the last on this state, at 07:35), torch.vm's 90.8% and 93.2%, and
+torch.vm's last state 92.3% after the deadline: the check's spread from run to run (about 4 points) is larger
+than the distance to the line. That is a defect of the check as I built it, not of a side.
+
+Rule, for both sides alike: a recorded state whose after-deadline run of check 4 is under the line by less than 5
+points on a set (85% to 90%) is run twice more, the same job with a fresh compile cache, alone on the device; the
+MEDIAN of the three values of that set judges the state. The same two extra runs are made on the other side's
+last state, and all values are published. A state under 85% is struck without a repeat (both stock start states:
+15% to 62%). Nothing else of the checks is repeated.
+
+ADDENDUM, 2026-12-06 09:48 UTC, written AFTER the chain's run on tc_06 (fb68421a47, the 19,488 state) was seen and
+before any repeat of it. That run gave 90.1%, 87.6% and 84.6% on the three unseen sets, the last just under the
+band above. Its cause is in the record and is not the callable: the callable's seconds on the three sets are
+those of tc_05 and tc_07 within 2% (0.162 / 0.281 / 0.205 s against 0.159 / 0.278 / 0.204), but EAGER's own
+timing of the timed pool in that process was 931.9 new tokens/s where it is 1,044 to 1,089 in the eight other
+runs (one slow pass of eager, 11%), and the check divides by it. So a second rule about the measurement, for both
+sides alike: a run of check 4 in which eager's timed-pool speed is more than 5% off the median of all runs' is
+disturbed and is not a verdict; the state is run twice more and the median of the three judges, as above.
+The lesson for the harness: check 4 must time eager more than once and the unseen sets more than once.

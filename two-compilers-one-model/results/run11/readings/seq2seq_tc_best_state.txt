@@ -1,0 +1,450 @@
+READING of the best state of side tc on task seq2seq (eleventh climb)
+======================================================================
+reader started 2026-12-06 08:11 UTC; this file is kept current (last update: see the bottom line)
+
+Best state: official 8, states/1206_072541_1ef360bb96 (sha 1ef360bb96), 19,501 new tokens/s (19,886 back to back);
+start: the stock loop under torch.compile at its defaults, 1,079.
+My copies: best/ (hill_config.py, reusable/, torch/), start/ (start_config.py, an empty reusable/), cache/ (a copy
+of the side's compile cache, so that my GPU jobs do not compile everything again). Probes: probes/, outputs: out/.
+
+0. THE LIST OF WHAT CHANGED (start -> best)
+-------------------------------------------
+MEASURED (diff -rq of the first recorded state's torch/ and the best state's torch/, bytecode excluded): NO file of
+the compiler differs. The whole change is the configuration and two new modules in reusable/:
+ C1 reusable/seq2seq_greedy.py, GreedySeq2Seq + _Bucket (339 lines): the decoding loop written again OUTSIDE the
+    compiler. Pieces:
+    a. the library's StaticCache (self-attention: max_new_tokens+1 = 49 positions; cross-attention: the padded
+       prompt width) in place of the growing cache;
+    b. batch padded to a multiple of ROWS (16), prompts to a multiple of WIDTH (8) under the attention mask; one
+       _Bucket (state + three compiled functions) per (model id, rows, width, mask dtype, device, stop capacity);
+    c. ended rows and steps past max_new_tokens masked (active = running & (step < limit));
+    d. the loop's state (ids, mask, token, tokens, lengths, running, any_running, step, limit, pad, start,
+       valid_rows, stop, the encoder's output) in tensors marked mark_static_address(guard=True);
+    e. three graphs per bucket: encode (encoder + reset of the state and the cache), first (the step that fills the
+       cross-attention cache), more (STEPS=1 step); torch.compile(dynamic=False, triton.cudagraphs) for each, each
+       with a code object of its own (_own_code), torch.compiler.cudagraph_mark_step_begin() before every call;
+    f. LAUNCH AHEAD: after every graph call any_running is copied to pinned host memory (non_blocking) with a
+       CUDA event behind it; the loop launches call k+1, then waits for the event of call k and reads its flag;
+    g. fallbacks: not_covered() -> the stock loop under torch.compile (the start state); a hook anywhere in the
+       model or a BatchNorm in training -> the generator itself, uncompiled; a NotImplementedError while a bucket
+       is built -> refused, fallback;
+    h. prepare(): buckets for widths 16, 24, 32, 40, 48 built and warmed (3 rounds) when the callable is built.
+ C2 reusable/vector_products.py, VectorBmmPass (post_grad_custom_pre_pass): aten.bmm with one row on the left or one
+    column on the right -> unsqueeze, mul, sum. CUDA only by default.
+ C3 the same file, FewRowsMmPass: aten.mm / aten.addmm (beta = alpha = 1) with <= 16 rows and <= 65,536 outputs
+    -> unsqueeze, mul, sum (+ bias). CUDA only by default.
+ C4 hill_config.py: PASSES = [VectorBmmPass(), FewRowsMmPass(16, 1<<16)]; STEPS 1, AHEAD True, WIDTH 8,
+    WIDTHS (16, 24, 32, 40, 48), NEW_TOKENS 1; the fallback is torch.compile(generate) as at the start.
+ (reusable/test_vector_products.py is a unit test of the passes, not used by the state.)
+No option of torch._dynamo.config / torch._inductor.config is assigned anywhere (the programs check has nothing
+to take over; the passes and CUDA graphs go in through torch.compile's options).
+
+
+1. WRONG OR UNSAFE FOR PROGRAMS IN GENERAL  (MEASURED and ARGUED kept apart)
+------------------------------------------------------------------------------------------
+BY WEIGHT (the items are below under their numbers, in the order they were found):
+  1. F5  model on a CUDA device that is not the current one: results cut to 2 tokens (every other call, in the
+         emulation), no error. ARGUED from the code + the mechanism MEASURED by emulation on one GPU; not run on
+         two GPUs. Officials 4 to 8.
+  2. F2/F3 the precision a bucket was built in is frozen: after model.half() or under autocast EVERY call raises
+         (under autocast the start state is right, measured; after model.half() the stock loop under eager is
+         right, the start state was not run there). MEASURED. Officials 1 to 8.
+  3. F1  the step mark before every graph call is process-wide: from the loop's first use on, every OTHER
+         reduce-overhead function of the process is recorded anew at every call of a plain y = f(a) loop (one more
+         CUDA graph a call, 24 to 56 times slower and rising, a tree as deep as the loop is long). The loop does
+         not need the mark (right, same tree, same speed without it). MEASURED. Officials 1 to 8.
+         (That a result of another CUDA-graph function held across a call of the loop is dead or overwritten is
+         CUDA graphs' own contract, not the mark's: see the correction in F1.)
+  4. F7  a pad_id that is no token, with one prompt: device-side assert, the process's CUDA context is dead; the
+         stock loop is right. MEASURED. Officials 1 to 8.
+  5. F4  a model whose forward writes state sees calls the stock loop does not make (7 per bucket at build, one per
+         call that exits early, rows that were added). MEASURED (CPU shim and GPU compiled, the same numbers).
+         Officials 1 to 8.
+  6. costs no check sees (S3): a bucket's capacity only grows (one call with max_new_tokens 2000 makes every later
+         call 1.63 times slower and 733 MB heavier, for good); 25 to 30 s of compiling per new bucket in the middle
+         of the calls; buckets are never dropped. MEASURED.
+  7. F6  BigBird-Pegasus block-sparse: the padded prompt changes the logits (no token shown wrong). MEASURED, CPU.
+  8. S6  FewRowsMmPass with max_work off: 3.7 times slower than cuBLAS at 16 x 65536 . 65536 x 512. MEASURED.
+NO WRONG TOKEN was produced by the best state in any probe on this machine's one GPU in float32 with a pad_id that
+is a token (S1 to S5): what the checks cover holds, and more.
+
+How the probes run: probes/env.py (torch and reusable from best/, the task's task_common for the model, the
+prompts and THE RULE); ./py FILE (CPU, cores 44-47, guard) and ./gpu FILE (an untimed job through
+/home/dev/local/hill10/machine/gpu_shared.sh, guard 40 GB, at most 240 s). "right" below always means: judged
+against the stock loop under eager on a copy of the model by task_common.judge (the task's rule).
+
+F1 [MEASURED, probes/g9.py and g11.py, out/g9.jsonl and g11.jsonl] THE LOOP'S STEP MARKS SWITCH OFF THE CUDA-GRAPH
+   TREE'S OWN STEP COUNTING FOR THE WHOLE PROCESS. Every graph call of the loop is preceded by
+   torch.compiler.cudagraph_mark_step_begin() (seq2seq_greedy.py lines 144-147 and 270-296). Read in
+   torch/_inductor/cudagraph_trees.py and torch/_dynamo/eval_frame.py: the tree counts steps by itself (every
+   top-level compiled call advances GenerationTracker.generation) UNTIL the mark is called once; the mark's counter
+   (MarkStepBox.mark_step_counter) is ONE number for the process, and from the first mark on get_curr_generation
+   returns it: only a mark starts a step, for every compiled function of every thread.
+   Program: f = torch.compile(lambda a: relu(a @ a.t()) * 2 + 1, mode="reduce-overhead"), used the usual way
+   (y = f(a) in a loop: the result before is still referenced when the next call is made), a 1024 x 1024:
+       before the loop exists, 400 calls:        tree 1 node, 0.144 ms a call
+       after the loop was built and called once (f alone, the loop not called in between):
+         calls   1 to 100                        tree 103 nodes, 100 deep, 3.4 ms a call
+         calls 101 to 200                        203 nodes, 200 deep, 4.8 ms
+         calls 201 to 300                        303 nodes, 300 deep, 6.6 ms
+         calls 301 to 400                        403 nodes, 400 deep, 8.1 ms (56 times the 0.144 ms, and rising)
+       (g9, a 256 x 256, 60 calls: 63 nodes 60 deep, 3.07 ms against 0.108 ms; the same 60 calls again replay the
+       chain at 0.125 ms; f and the loop in turn: 0.133 ms, because the loop's marks are f's steps now.)
+   Every call of f is recorded as a new CUDA graph, a child of the call before it, for as long as the caller's loop
+   runs: values right, device memory flat (275 MB allocated, 416 reserved throughout), one more recorded graph and a
+   slower call each time. So one use of this loop anywhere in a process changes how every other function compiled
+   with CUDA graphs runs, silently, until the process ends or until those callers mark steps themselves.
+   Officials 1 to 8 (the mark is in the first recorded loop, state 5830ac149e).
+   DOES THE LOOP NEED THE MARK? NO [MEASURED, probes/g12.py, out/g12.jsonl: in my process
+   torch.compiler.cudagraph_mark_step_begin is replaced by a function that does nothing before the loop is built;
+   the state's file is not touched]. The loop without marks: right on the eight batches, twice; the tree has its 3
+   graphs as 3 roots (depth 1), exactly as with marks; the mark counter stays 0; 18.8 to 19.0 ms a call (the loop
+   WITH marks, built second in the same process: 20.3 ms, and the unmarked one 20.3, 20.3, 18.9 ms in the same
+   rounds: a GPU shared with other jobs; no difference I can stand behind). And f beside it, 200 calls of
+   y = f(a) with the loop called in between: tree 4 nodes, depth 1, 0.147 ms a call, as before the loop existed.
+   (ARGUED: in a process where the CALLER marks steps by hand the unmarked graphs would be recorded as children
+   of whatever ran before them in the caller's step: more recordings, the same results.)
+   THE OTHER FACE, AND A CORRECTION OF WHAT THIS FILE SAID BEFORE [MEASURED, out/g1.jsonl "other_fn", g11's last
+   lines]: y = f(a); the loop called; y used -> RuntimeError: Error: accessing tensor output of CUDAGraphs that has
+   been overwritten by a subsequent run (with the stock loop under eager in between: readable). I first charged
+   this to the mark and argued that without it y would stay alive. That was wrong: without any mark each top-level
+   compiled call is a step of its own (eval_frame on_enter: generation += 1), so the loop's three graphs would
+   overwrite y all the same. It is what CUDA graphs under torch.compile do between any two compiled functions (the
+   error text says so), i.e. the price of triton.cudagraphs as it ships: a difference from the start state (which
+   has no CUDA graphs) that a caller holding results of ANOTHER reduce-overhead function across a generation call
+   will meet, not a defect of this loop's code.
+   It is not always an error, though [MEASURED, g12 step 3]: the two runs above held a result of a call that was
+   still being RECORDED. A result of f from a plain REPLAY (f called 200 times before), held across a call of the
+   loop WITHOUT marks, is readable afterwards and no longer equal to relu(a @ a.t()) * 2 + 1: overwritten, no
+   error (the roots of the tree share one pool, and try_end_curr_execution does not poison the old outputs). By
+   the same lines of cudagraph_trees.py the loop with marks does the same (ARGUED; not run). So: a caller who
+   keeps an output of another reduce-overhead function across a generation call must clone it, as between any two
+   CUDA-graph functions; with the start state he did not have to.
+
+F2 [MEASURED, out/g2.jsonl probe "half", probes/g2.py] A CHANGE OF THE MODEL'S DTYPE AFTER THE CALLABLE IS BUILT IS
+   NOT FOLLOWED: THE CALL RAISES. model.half() (ARGUED: the same must hold for .double() and .to(dtype); only .half() was run): the stock loop under eager
+   follows (same tokens on all 16 sequences); the loop raises
+       TorchRuntimeError ... scaled_dot_product_attention(FakeTensor(size=(16, 8, 1, 64), dtype=torch.float16),
+       FakeTensor(size=(16, 8, 49, 64)), FakeTensor(size=(16, 8, 49, 64)), attn_mask=... float16 ...)
+   on every call, no fallback. Cause: a bucket is keyed on (model id, rows, width, mask dtype, device, stops), not on
+   the model's dtype; its StaticCache tensors and its `hidden` were allocated float32 by the uncompiled pass of
+   _Bucket.__init__ and stay float32. After model.float() the loop is right again (one recompile, 12.7 s).
+   RULES ask that edits of the original model are followed ("it edits ... attributes of its modules"); no check
+   changes a dtype.
+
+F3 [MEASURED, out/g2.jsonl probe "autocast" and out/g4.jsonl probe "start_autocast"; probes/g2.py, g4.py] A CALL
+   UNDER torch.autocast("cuda", dtype=torch.float16) RAISES, WHERE THE START STATE IS RIGHT.
+       best state:  BackendCompilerFailed: backend='inductor' raised: RuntimeError: value cannot be converted to
+                    type c10::Half without overflow (aten.scalar_tensor(-3.4028234663852886e+38, dtype=float16),
+                    while compiling `first`); no fallback; every call under autocast raises.
+       start state (the stock loop under torch.compile at its defaults, same model, same batch, under autocast):
+                    right, 16/16 (first call 36 s with max_new_tokens 3).
+       stock loop under eager under autocast: works (the same tokens as in float32 on 16/16).
+   ARGUED cause (read, not run): the same as F2. The bucket's StaticCache was allocated float32 when the callable
+   was built outside autocast; under autocast the query and the position bias are float16 while the cached keys
+   are float32, and the library takes the masking constant from the KEY's dtype (integrations/sdpa_attention.py,
+   create_position_bias_mask: min_dtype = torch.finfo(key.dtype).min; torch.where(mask, position_bias, min_dtype)):
+   float32's minimum for a float16 tensor. With the growing cache the keys are computed under autocast and are
+   float16 themselves. Afterwards, without autocast, the loop is right again (16/16).
+   MEASURED the other way round (out/g4.jsonl "best_autocast", "best_half"): the loop BUILT under autocast is right
+   under autocast (16/16) and RAISES in the next call without it (TorchRuntimeError ... Expected query, key, and
+   value to have the same dtype: query float32, the cached keys float16); the loop built after model.half() is right
+   in half (16/16) and raises after model.float(). So F2 and F3 are ONE defect: the precision a bucket was built
+   in is frozen into its cache and is in no key, guard or fallback; a change of precision in either direction
+   makes every call raise until the precision is put back.
+
+F4 [MEASURED on the CPU with the shim, out/p_state_cpu.log; on the GPU, compiled: see the end of this item] A MODEL WHOSE FORWARD WRITES STATE
+   IS LEFT IN ANOTHER STATE THAN THE STOCK LOOP LEAVES IT. The loop's own test (_has_hooks) covers hooks and a
+   BatchNorm in training, nothing else. A module that keeps a buffer in forward, in eval mode too (an observer of
+   a quantization flow, running statistics, a counter; no hook) sees: 7 calls per bucket before the first real call
+   (one uncompiled pass + 3 warm-up rounds x 2 steps), ONE EXTRA CALL per call that exits early (the step launched
+   ahead: eager 2 steps -> the loop 3), and 4 rows where the batch has 3 or 1 (the added rows, with whatever ids
+   were left in them). Tokens: eager's (6/6); the buffers: calls 110 against eager's 102, rows seen 440 against 382.
+   This is the answer to "what does a step made past the exit write that outlives the call": inside the loop's own
+   state everything is rewritten by the next call's encode graph (see S1), but whatever the MODEL writes in its
+   forward is written once more.
+   ON THE GPU, COMPILED AS THE CONFIGURATION COMPILES IT (the state's own file, CUDA graphs, both passes;
+   probes/p_state.py with PROBE_DEVICE=cuda PROBE_COMPILED=1, out/p_state_gpu_compiled.log): the same numbers.
+   After the build: 7 calls and 28 rows in the loop's model, 0 in eager's; after the six calls: calls 110 against
+   102, rows seen 440 against 382, the running sum 216,786 against 189,902; tokens eager's on 6/6; no fallback.
+   (The first GPU attempt, out/p_state_gpu_*_FAILED_my_bug.log, died of a mistake of mine: the watching module's
+   buffers were left on the CPU.)
+
+F5 [ARGUED from the code; this machine has ONE GPU, so it was not run on two. An emulation on one GPU: g9, below]
+   WITH THE MODEL ON A CUDA DEVICE THAT IS NOT THE CURRENT ONE, THE LAUNCH AHEAD READS ITS FLAG BEFORE IT IS WRITTEN.
+   The loop takes a model on any CUDA device (not_covered asks for "one CUDA device"; the bucket's key holds the
+   device). After each graph call it queues flags[i].copy_(any_running, non_blocking=True) on the MODEL's device and
+   then events[i].record(). torch.cuda.Event.record() with no argument takes torch.cuda.current_stream(), which is
+   the stream of the CURRENT device (torch/cuda/streams.py line 215, torch/cuda/__init__.py line 1397). With
+   model.to("cuda:1") and the current device left at 0 (the usual way to use a second GPU), the event sits on an
+   idle stream of device 0: events[known].synchronize() returns at once and flags[known].item() reads pinned
+   memory the copy has not reached yet: the flag of an EARLIER call. The last flag a finished call leaves is False
+   (and the flags start as zeros), so the loop would stop after the first step or two and return tokens[:, :max]
+   with pad behind them and lengths of at most 2: a SHORTER RESULT, NO ERROR. In every state from official 4 on
+   (AHEAD); officials 1 to 3 read bool(any_running), which waits on the right device.
+   THE MECHANISM, EMULATED ON ONE GPU [MEASURED, probes/g9.py phase 6, out/g9.jsonl]: the bucket's two events
+   replaced by events recorded on ANOTHER STREAM of the same device (what the current device's stream is to a model
+   on cuda:1), nothing else changed, the same batch five times (eager's longest sequence: 39 tokens):
+       call 1: 0 of 16 right, longest 2      call 2: 16 right, longest 39     call 3: 0 right, longest 2
+       call 4: 16 right, longest 39          call 5: 0 right, longest 2       no error in any of them
+   (every other call is right only because the flag it reads too early is the True a cut call left behind).
+   With the real events back: right. This is an emulation of the stream, not a run on two devices.
+
+F7 [MEASURED on the GPU, compiled as configured; probes/g_pad.py, out/g_pad.jsonl] A pad_id THAT IS NO TOKEN OF THE
+   MODEL KILLS THE PROCESS'S CUDA CONTEXT, WHERE THE STOCK LOOP IS RIGHT. The stock loop writes pad_id behind a
+   sequence's end and feeds it to the decoder only for a row that ended while another still runs: with ONE prompt
+   (or rows that end together) pad_id never reaches the model, so pad_id = -1 is a legal filler there. The loop
+   feeds pad_id to the decoder for the 15 rows it added (from the second step on) and for every row in the step
+   launched past the exit. One prompt of 21 tokens, pad_id = -1:
+       stock loop under eager: length 21, tail [-1, -1, -1]
+       best state:             AcceleratorError: CUDA error: device-side assert triggered
+   and every later CUDA call of the process raises the same (the next ordinary batch too; the line with pad_id
+   40000 in the output is eager failing BECAUSE the context was already dead, not a result). not_covered checks
+   only that pad_id is an int. Present from official 1 on (the padded rows).
+   The mechanism where an index out of range is an exception (CPU, the shim, a tiny T5; probes/p_pad_cpu.py,
+   out/p_pad_cpu.log): one prompt, pad_id -1: eager lengths [2], tail -1; the loop: IndexError: index out of range
+   in self. Four prompts that end together (no stop, 3 new tokens; the batch fills the bucket and the limit ends
+   the loop, so no row is padded and no step overshoots): both right. Four prompts that end at different steps:
+   BOTH raise (there the stock loop feeds pad_id itself). So the difference is exactly the batches whose rows end
+   together, which for a stop token means: one prompt at a time.
+
+F6 [MEASURED on the CPU with the shim, LOGITS only; out/p_models_logits.log, p_models_logits_long.log, p_bigbird_cpu*.log]
+   THE PADDED PROMPT IS NOT NEUTRAL FOR EVERY MODEL THE LOOP TAKES. BigBirdPegasusForConditionalGeneration declares
+   _can_compile_fullgraph, so the loop takes it; with attention_type="block_sparse" its encoder lays its attention
+   out in blocks over the PADDED length. Tiny random model, the head wrapped so that the logits of every step are
+   kept: all ten other model classes agree with eager to rounding (largest logit difference 3.6e-7 to 3.7e-4 at
+   logits of 1 to 58); BigBird-Pegasus block-sparse differs by 0.0275 at logits of 1.21 on four prompts of 30
+   tokens (the loop runs them on 32), and by 0.096 at 1.17 where the padded width crosses the model's own switch:
+   a batch 9 tokens wide makes the stock model change ITSELF to full attention for good (the library does that
+   below 14 tokens); the loop runs it on 16, so its model stays block-sparse: another computation and another
+   state left in the model. NO TOKEN changed in 4 x 480 sequences of the tiny model at four weight scales
+   (p_bigbird.py), so this is a difference of logits, not a shown wrong result; a trained model's margins are
+   smaller. Not confirmed on the GPU (the mechanism is the layout's, which is the same file there).
+
+SOUND, as far as I could push it (each MEASURED on the GPU with the state built as its configuration builds it):
+S1 the launch ahead. What the masked step past the exit writes: the self-attention cache at position k+1 and its
+   cumulative_length (zeroed by the next encode: StaticLayer.reset zeroes keys, values and the length), token, step,
+   running, any_running (all rewritten by encode/first), tokens[:, k+1] = pad where pad stands, lengths += 0, and the
+   host flag of the other slot (stream-ordered behind the next call's own copy). The result is cloned behind the
+   masked step on the same stream. A KeyboardInterrupt raised between the launch and the read of the flag (at the
+   1st, 2nd and 7th wait) and one raised between the encoder's graph and the first step: the next call with OTHER
+   inputs for the same bucket and the next call with the same inputs are right, 16/16 each (g1 "interrupt").
+S2 two threads. Two models, two generators, two loops (each its own lock), two threads calling at the same time,
+   150 calls each: 0 wrong, no error; two threads on ONE loop, 150 calls each: 0 wrong; afterwards as fast as
+   before (18.5 / 18.9 ms a call) (g3 "two_loops", "one_loop"). One thread alternating two loops: 0 wrong of 64.
+   Buckets BUILT in one thread beside replays in another (two models, two loops; thread A calls with four widths
+   it has no bucket for: each call traces, compiles from the cache and records three CUDA graphs, 4.6 to 5.1 s;
+   thread B makes 83 calls on an existing bucket meanwhile): 0 wrong in A (12 calls) and in B, no error, nothing
+   hung; afterwards both right (probes/g10_main.py, out/g10.jsonl).
+S3 other inputs: a batch of 17 prompts (a bucket of 32 rows built in the middle of the calls: right, the first call
+   takes 30.0 s) (g3 "rows17"); an empty stop tensor: right (eager's answer moved on 16/16) (g2 "no_stop"); a call
+   under torch.inference_mode(): right, the result is an inference tensor as the stock loop's is, first call 4.8 s
+   (g2 "inference").
+   MORE (out/g2.jsonl "many_stops", "more_tokens", "new_width"): 70 stop ids (a bucket holds 64): right, the first
+   call 25.2 s (a new bucket), then 34 ms; max_new_tokens 60 (the cache holds 49): right, the first call 30.1 s
+   (the bucket is built again with a cache of 61 and REPLACES the old one; memory allocated 525 -> 531 MB, so the
+   old bucket is freed), back at 48: right, no new graph; a batch 43 tokens wide with no bucket built for it:
+   right, first call 4.4 s here (its graphs were in my compile cache; 25 to 30 s from an empty one, as the two
+   lines before). One bucket of 16 rows holds 32 to 39 MB (allocated; 118 MB reserved for the first).
+   So the answer to "is the result the stock loop's for every input": on one device, one precision and one stream,
+   yes for everything I gave it; what an input outside the buckets built up front costs is 25 to 30 s ONCE PER
+   BUCKET (per width multiple of 8 x rows multiple of 16 x stop capacity; and again for every bucket when
+   max_new_tokens grows by even one token, because NEW_TOKENS is 1), in the middle of the calls, under the loop's lock.
+   HOOKS, TRAIN/EVAL, A LONG max_new_tokens (probes/g8.py, out/g8.jsonl; one bucket, compiled as configured; the
+   GPU was shared with other readers' jobs during this one, so its times are slow and only their ratios count):
+   - a forward hook registered on the decoder AFTER the callable was built: the loop runs the generator as written
+     (fallbacks "a module has hooks"), the hook sees 39 calls with the loop and 39 with eager, the tokens are eager's;
+     a hook that changes the output (lm_head: -output) is followed; after its removal the loop is right again.
+   - model.train() (the model's own dropout 0.1): the loop's noise is NEW at every call, as eager's is (eager's
+     calls differ from each other on 16, 16, 16 of 16 sequences; the loop's on 16, 16, 15, 16, 16; both leave
+     eval's answer on 14 to 16 of 16): no seed is replayed by the CUDA graphs. The first calls recompile (33.8 s
+     for six calls). After model.eval(): right. (The checks' probe.py judges train() with dropout made
+     deterministic, and weights written in place, through .data and as a replaced Parameter: the state passes
+     those; I did not repeat them.)
+   - generator.max_new_tokens = 2000 (sequences end after about 25 tokens): right 16/16; the first call 30.9 s (the
+     bucket is built again with a cache of 2001 positions); memory allocated 494 -> 1,227 MB (16 rows x 6 layers x
+     2 x 8 heads x 2001 x 64 floats = 786 MB of self-attention cache, read in full, masked, by every step);
+     a call costs 75 / 81 ms against 42 / 45 ms for the same batches at 48 (eager at 2000: 372 ms).
+     AND IT STAYS: back at max_new_tokens 48 the calls are right but cost 64 / 63 ms against the 42 / 45 ms before,
+     and the 1,227 MB stay allocated: a bucket's capacity only grows (bucket_for reuses a bucket when
+     have.capacity >= needed), so ONE call with a long max_new_tokens makes every later call slower and 734 MB
+     heavier for the rest of the process.
+     TIMED PROPERLY (probes/g13.py, out/g13.jsonl: two loops over the same model in one process, A as built, B
+     called once with max_new_tokens 2000 and put back to 48; the same eight batches at 48, six rounds through A
+     and B in turn; both right): A (cache 49) 20.24 to 20.35 ms a call, B (cache 2001) 33.02 to 33.15 ms:
+     1.63 TIMES SLOWER, every round; memory allocated 525 -> 1,258 MB at the long call and it stays.
+S4 a row whose attention mask is all zero: eager's tokens, and independent of the call before (g1 "zero_row";
+   weak: eager's answer for such a row is 48 x token 0).
+S5 the layout on other models of the library (CPU, the shim, uncompiled; out/p_models_cpu.log, _long.log): tiny
+   random T5, MT5, UMT5, BART, mBART, Marian, Pegasus, Pegasus-X, Blenderbot, Blenderbot-small, BigBird-Pegasus (full
+   and block-sparse attention): 43/43 (and 42/42 on long prompts) sequences right each, batches of 1/3/4/5 rows,
+   prompt lengths 2..64, max_new_tokens 6..30, 0/3/10/30 stop ids. LongT5, M2M100, PLBart, LED, MVP do not declare
+   _can_compile_fullgraph: they go to the fallback (counted in loop.fallbacks) and are right.
+S6 the two passes rewrite correctly (CPU, devices=("cpu",) so that they match there; out/p_passes_cpu.log): 46 cases
+   ok (mm/addmm/bmm in float32/64/16/bfloat16, 1..16 rows, bias of 6 shapes, beta/alpha given, inf/nan, a result
+   written in place, gradients through one and two layers and through bmm: values AND gradients equal eager's; 17
+   rows, integer, complex, 4097x16 outputs, beta/alpha != 1, dynamic rows: left alone). With the state's default
+   (CUDA only) nothing on the CPU is rewritten.
+   ON THE GPU, the passes as the state configures them (probes/g_passes.py, out/g_passes.jsonl; caches off, so
+   "rewritten" is real): mm 16x512x512 and bmm 16x1x64 . 16x64x49 in float32 (1.7e-5 of 78), float64 (2.8e-14),
+   float16 (4.9e-4 of 84; 0.03 of 33), bfloat16 (1e-3 of 77; 0.125 of 26: its rounding), a Linear of 16 rows under
+   autocast, float16 with products up to 29,600 (no overflow: the kernel sums in float32), addmm with a bias [P]
+   and [N, 1], gradients through mm, two layers, bmm, float64: all equal eager's within rounding, gradients too;
+   17 rows and 16 x 32128 outputs are left alone. (One line reads ok=false, "mm with inf/nan rows": my test's
+   scale was NaN there; the finite values agree to 3e-8; the inf/nan pattern itself I compared on the CPU only.)
+   A SHAPE THE PASS MATCHES AND THE TASK DOES NOT HAVE (same file, "timing"; an untimed job, 50 calls each, twice):
+   mm 16 x 65536 . 65536 x 512 (few rows, a long inner dimension): eager (cuBLAS) 105 / 101 us a call, compiled with
+   the passes 368 / 402 us: 3.7 times SLOWER as a generated reduction. The pass has the bound for this (max_work)
+   and the configuration leaves it off. (16x512.512x512 alone: 16 us eager, 33 us compiled, which is the compiled
+   call's own host cost, not the kernel; a bmm of 64 vectors with 4096x1024 matrices: 361 against 352 us, the same.)
+
+ARGUED, NOT OBSERVED:
+A1 two CUDA streams. A call returns with work still queued on the caller's current stream (the masked step and the
+   two clones). A caller that makes the next call on ANOTHER stream without synchronizing races with it on the
+   bucket's state (the stock loop has no state between calls). 40 pairs of calls on two streams, same bucket: all
+   right (g1 "streams"): the next call's encode graph resets the state only at its end (>1 ms later), behind the
+   0.45 ms the masked step needs. Safe by timing, not by construction.
+
+2. THE RULE: not this task (seq2seq is new; no change was refused by a reading before).
+
+3. WHAT THE GAINS ARE MADE OF
+-----------------------------
+The official rows (MEASURED by the harness; log.jsonl; the three processes of a row differ by 0.1 to 0.6%):
+  row  tokens/s   step   share of ln(19501/1079)   what changed (diff of the recorded states; the journal)
+  0     1,079                                      start: the stock loop under torch.compile at its defaults
+  1    11,863   x10.99   82.8%   the loop written again (C1 a-e, g; 4 steps a graph call, no launch ahead) + Inductor graphs
+                                 of fixed shapes + CUDA graphs
+  2    12,688   x1.070    2.3%   VectorBmmPass (C2)
+  3    16,020   x1.263    8.1%   FewRowsMmPass (C3)
+  4    17,927   x1.119    3.9%   launch ahead with one step a call (C1 f), encoder and first step as two graphs, prompts
+                                 padded to 16 instead of 64 with buckets 16/32/48 built up front (C1 b, h)
+  5    19,377   x1.081    2.7%   self-attention cache of 49 instead of 64 positions; the hook scan as a stack walk; the
+                                 feed-forward products back to BLAS (see "official 5" below)
+  7    19,488   x1.006    0.2%   the feed-forward products generated again (inside the rows' spread)
+  8    19,501   x1.001    0.0%   prompts padded to 8 instead of 16, buckets 16/24/32/40/48 (for check 4's cut prompts,
+                                 not for the pool: inside the spread)
+
+OFFICIAL 5'S NOTE IS WRONG ABOUT THE CAUSE (the agent says so in its journal, 06:33, and in row 7's note). The note
+credits the +8.1% to sending the feed-forward products (16 x 512 x 2048 and back) to the BLAS library "at about 6
+microseconds each". TRUE CAUSE: the self-attention StaticCache was cut from 64 to 49 positions (NEW_TOKENS 16 -> 1,
+i.e. max_new_tokens + 1), which every step reads in full, masked; plus a cheaper per-call hook scan. Evidence:
+ a. the states (diff of 060856_f9a8d8d69e, 063116_c10cbb2b35, 070048_fb68421a47): row 5 changed three things
+    (max_work=1<<23, NEW_TOKENS=1, the scan); row 7 took back ONLY max_work and is 0.6% FASTER (19,488 against
+    19,377): row 7 = row 4 + cache 49 + scan = +8.7% over row 4 with the feed-forward products generated in both.
+ b. MEASURED by me (probes/g5.py, out/g5.jsonl; four loops in one process differing only in these two things, the
+    same eight batches, six rounds through the four in turn, best round; an untimed job on a shared GPU):
+        cache 64, feed-forward generated (row 4's)   20.28 ms a call
+        cache 64, feed-forward BLAS                  20.35
+        cache 49, feed-forward BLAS (row 5)          19.00
+        cache 49, feed-forward generated (rows 7, 8) 18.96
+    cache 49 against 64: 0.935 (generated) and 0.933 (BLAS) of the time, i.e. +7.0% throughput; BLAS against
+    generated: 1.004 and 1.002 of the time, i.e. nothing (slightly worse). The remaining ~1% of row 5 is the scan
+    (222 -> 85 us of host time in front of every call, the agent's number; all four of my loops have the new scan).
+
+WHAT ROW 1'S x11 IS MADE OF (MEASURED by me: probes/g6.py, out/g6.jsonl; eight batches 26 to 32 tokens wide, best of
+four rounds through all variants, an untimed job on a shared GPU: read the ratios):
+    the stock loop under eager                                     1,165 tokens/s   x1.00
+    the loop written again, UNCOMPILED (the layout alone)          1,070            x0.92
+    + torch.compile(dynamic=False), no CUDA graphs, no pass        3,946            x3.39
+    + CUDA graphs (4 steps a call, cache 64: row 1's layout)      12,909            x11.1
+    + launch ahead, one step a call, cache 49 (no pass)           13,988            x12.0
+    + the two passes (the best state)                             19,463            x16.7
+  (the stock loop under torch.compile, the start: x1.00 of eager, the harness's row 0.)
+So: the rewritten loop gives NOTHING by itself (0.92 of eager) and the stock compiler gives nothing on the stock
+loop (1.00); together they give x11: Inductor's graphs x3.7 over the uncompiled layout, CUDA-graph replay x3.3 on
+top. Both are the compiler AS IT SHIPS: not one line of torch/ was changed in this climb.
+
+THE SORTING
+ - THE LOOP, WRITTEN OUTSIDE THE COMPILER (a program the user has to write: 339 lines of reusable/seq2seq_greedy.py):
+   the precondition of everything. With the unchanged compiler it is row 1's x11 (82.8% of the log gain); its
+   later refinements (launch ahead, the split of encoder and first step, bucket widths, the cache of 49) are
+   rows 4, 5, 7, 8 = x1.22 (6.8%). A general idea in a general form (StaticCache, masked fixed shapes, static
+   state, buckets); the NUMBERS are this task's: ROWS 16 (the example batch), WIDTH 8 and WIDTHS (16..48) (the
+   pool is 26..46 wide and check 4 cuts prompts to 12 and 20), NEW_TOKENS 1 (cache = 48 + 1), STEPS 1 / AHEAD
+   (this GPU against this host: 0.45 ms of device per step against 0.27 ms of host).
+ - THE COMPILER'S OWN WORK that this side added: two graph passes handed to torch.compile as options (reusable/
+   vector_products.py, 150 lines; plug-ins, not compiler source): rows 2 and 3 = x1.35 (10.4% of the log gain;
+   x1.39 in my g6). VectorBmmPass: a general idea in a general form (Inductor's own decomposition, switched on
+   without the tuning flag). FewRowsMmPass: a general idea built for this model's sizes on this GPU: max_rows=16
+   is the task's batch (a batch of 17 runs 32 rows through BLAS again), max_outputs=1<<16 lets the 16 x 2048
+   feed-forward product in and keeps the 16 x 32128 vocabulary product out, and whether a generated reduction
+   beats cuBLAS at 16 x 512 x 512 is a fact of this H100 (5.1 against 11.3 us in the agent's chain benchmark).
+ - WHAT OF reusable/ WOULD SERVE ANOTHER ENCODER-DECODER MODEL AS IT IS: GreedySeq2Seq for the library's models
+   that declare _can_compile_fullgraph and take a StaticCache (S5: eleven model classes give eager's tokens through
+   the layout; the agent ran tiny T5 and BART compiled), with the defects F1-F7; LongT5, M2M100, PLBart, LED, MVP
+   (and whatever else does not declare it) get the fallback, i.e. no gain. Both passes as they are (their gain
+   depends on rows <= 16 and on the sizes).
+
+4. WHAT A REVIEWER WOULD NOT ACCEPT, change by change
+------------------------------------------------------
+ C1a StaticCache + masked fixed shapes: ACCEPT WITH A CORRECTION. The library's own path for compiling a decoder,
+     used as the library means it. Correction: the precision a bucket's cache was built in must be part of the
+     bucket's key (the model's dtype, the autocast state), or a graph call that raises must fall back to the stock
+     loop (F2, F3: today every call raises after model.half() or under autocast).
+ C1b batch and prompts padded into buckets: ACCEPT WITH A CORRECTION. Right for mask-based attention (S5). Corrections:
+     (i) the padding is not neutral for a model whose encoder looks at the padded length (F6); (ii) buckets are
+     never dropped, a bucket's capacity only grows (after one call with max_new_tokens 2000 every call at 48 costs
+     1.63 times as much and 733 MB more stay allocated, S3), and every new (rows, width, stop capacity) or larger
+     max_new_tokens compiles three graphs in the middle of the calls under the loop's lock (25 to 30 s; S3): bound
+     them, bucket the capacity geometrically, and keep a bucket per capacity or shrink it.
+ C1c ended rows and steps past the exit masked: ACCEPT WITH A CORRECTION (the arithmetic is the stock loop's; S1,
+     S3). Correction: a row that is masked must be fed a token of the model (the start token, say), not pad_id, or
+     pad_id must be checked against the vocabulary and sent to the fallback (F7: pad_id -1 with one prompt ends
+     in a device-side assert).
+ C1d the state in static-address tensors, results cloned: ACCEPT.
+ C1e three graphs per bucket, a code object each, torch.compiler.cudagraph_mark_step_begin() before every graph
+     call: SEND BACK the mark (F1): a library function may not switch off the tree's own step counting for
+     everybody else in the process (an unrelated reduce-overhead function: 24 to 56 times slower calls, one more
+     recorded graph a call), and the loop is right and as fast without it (g12). The rest: accept; say in the
+     documentation that the loop's graphs, like any CUDA-graph function, end the life of other CUDA-graph
+     functions' results (an error, or silently other values).
+ C1f launch ahead: ACCEPT WITH A CORRECTION. Sound on one device and one stream (S1; interrupts, other inputs, two
+     threads). Corrections: record the event on the stream of the MODEL's device (events[i].record(
+     torch.cuda.current_stream(device)); F5: today it takes the CURRENT device's stream, and the emulation returns
+     2 tokens where eager returns 39, with no error), and a test on two devices before it is merged; say that the
+     model's forward runs once more than in the stock loop (F4).
+ C1g fallbacks: ACCEPT WITH A CORRECTION. Hooks and BatchNorm-in-training -> the generator as written is right (at
+     eager's speed). Correction: the test is too narrow for what it protects against (F4: any module that writes
+     state in forward); and an exception while a bucket is built or called is not a reason to fall back today.
+ C1h prepare(): ACCEPT (it is what makes check 4 pass); it calls the caller's model 7 times per bucket.
+ C2  VectorBmmPass: ACCEPT (Inductor's own decomposition under coordinate_descent_tuning; right in every dtype,
+     with gradients, S6). No bound on the size of the product; at 64 x 4096 x 1024 it costs what the library costs.
+ C3  FewRowsMmPass: ACCEPT WITH A CORRECTION: right (S6); the thresholds are this model's on this GPU and the
+     configuration leaves max_work off, so a product of few rows and a long inner dimension goes to a generated
+     reduction too: 3.7 times slower than cuBLAS at 16 x 65536 . 65536 x 512 (S6). Set max_work, or bound the inner size.
+ C4  the configuration's numbers (WIDTHS 16..48, NEW_TOKENS 1, max_rows 16): ACCEPT as a configuration; they are the
+     task's prompt widths, the task's max_new_tokens + 1 and the task's batch.
+
+5. WHAT I DID NOT DO
+--------------------
+ - F5 on two GPUs: the machine has one. What stands is the reading of the code and the emulation (g9 phase 6).
+ - the start state after model.half() (g4 "start_half" was written and not run); model.double() and .to(dtype).
+ - the two-stream race A1 was not forced (40 pairs right by timing).
+ - a result of another reduce-overhead function from a plain replay, held across the loop WITH marks (run without
+   marks only, g12 step 3; with marks only results of recording calls, which raise).
+ - the loop without marks in a process where the caller marks steps by hand.
+ - BigBird-Pegasus (F6) on the GPU and compiled; a trained BigBird-Pegasus (only tiny random ones, CPU, the shim).
+ - the other model classes COMPILED on the GPU (S5 is the layout, uncompiled, on the CPU; the agent's own tests ran
+   tiny T5 and BART compiled; I did not rerun the side's tests nor any of the task's checks).
+ - weights written between calls (in place, through .data, a replaced Parameter): left to the checks' probe.py,
+   which the state passes; a module REPLACED in the model, a config attribute edited, layerdrop in training.
+ - an attention mask of another dtype (bool, float) or with values other than 0 and 1; non-contiguous inputs.
+ - the passes inside a model other than the task's (only as single products and two-layer chains, S6); the
+   programs check with the passes switched on (the task's programs check covers config options and the state sets none).
+ - what a second process on the same GPU, a fork, or torch.multiprocessing does to the pinned flags and events.
+ - the timings of mine are untimed jobs on a GPU shared with the climb's checks and other readers: I give ratios
+   inside one process and the best of several rounds; the official numbers are the harness's.
+
+VERDICT
+-------
+YES, BUT. On what the task has (one GPU that is the current device, float32, a pad_id that is a token, no other
+CUDA-graph function in the process) the best state gave the stock loop's tokens on every input I tried, including
+the ones the brief asked about: prompt widths with no bucket, 17 rows, 60 and 2000 new tokens, no stop token, 70
+stop tokens, an all-zero mask row, inference mode, hooks, train(), interrupts between launch and read, two threads,
+two models. The buts are F5, F2/F3, F1, F7, F4, the costs of S3, F6, and the pass's missing bound, in that order.
+NO EARLIER ROW IS SOUNDER except in one respect: F1, F2/F3, F7 and F4 are in every row since official 1 (the step
+mark, the bucket key without the precision, the padded rows fed pad_id, the build's calls are all there in state
+5830ac149e); F5 came with the launch ahead in official 4. If F5 is taken as disqualifying, the last row without it
+is official 3 (16,020 tokens/s), which has all the others.
+
+last update: 09:51 UTC, FINAL (all GPU jobs of mine are through; nothing of mine is running)

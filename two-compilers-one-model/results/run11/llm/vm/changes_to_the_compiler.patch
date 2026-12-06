@@ -1,0 +1,282 @@
+diff --git a/torch/vm/library/attention_step.py b/torch/vm/library/attention_step.py
+index 452e0dd..df9e6e6 100644
+--- a/torch/vm/library/attention_step.py
++++ b/torch/vm/library/attention_step.py
+@@ -62,16 +62,22 @@ HEAD_DIMS = (16, 32, 64, 128)
+ # slot's row of D elements is C chunks of 16 bytes; C lanes of a warp are a stream, and a stream takes the slots
+ # stream, stream + NS, ... (NS streams in the block), NB of them at a time: each lane has one chunk of each, so
+ # a slot's score is a sum over the stream's lanes (shuffles; nothing goes through shared memory but the scores,
+-# once, for the softmax, and each warp's part of the result). The first warp of a block prepares the block's
+-# query (its first stream) and the new key of its key-value head (its second), normalized and rotated, and puts
+-# them in shared memory; in the first query head of a key-value head it also writes the new row into the cache.
++# once, for the softmax, and each warp's part of the result). The first warps of a block (PREP of them: 4 where
++# the block has as many) prepare the block's query (their first stream) and the new key of its key-value head
++# (their second), normalized and rotated, each warp its share of every chunk's elements, and put them in shared
++# memory; in the first query head of a key-value head they also write the new row into the cache.
+ # No stream reads that slot of the cache: its key is the block's own, its value the row it is written from.
++# The kernel is compiled for the slots and the threads of its launch (and the grid is [n_rep, key-value heads,
++# batch], so a block knows its heads without a division): measured on an H100 for 128 slots of 128 elements at
++# batch 8, 28 launches in a row, 4.48 us a launch against 5.60 for one kernel for every size with one warp
++# preparing (the same results bit for bit).
+ _SOURCE = (
+     _shared.BF16
+     + r"""
+ #define C LANES
+ #define HALF (C / 2)
+ #define NB LOADS
++#define PREP @PREP@
+ __device__ __forceinline__ uint4 pack8(const float* x) {
+     unsigned int r[8];
+     for (int i = 0; i < 8; ++i) r[i] = st(x[i]);
+@@ -80,30 +86,33 @@ __device__ __forceinline__ uint4 pack8(const float* x) {
+ // x: this lane's 8 elements of a row of D whose other chunks the lanes of its stream hold. Normalized (RMS, as
+ // the modules round) if `normed`, then rotated: x * cos + rotate_half(x) * sin. w, cs, sn: the lane's 8 elements
+ // of the normalization's weight and of the cos and sin tables. (No branch: lanes of one warp differ in `normed`.)
++// Elements e0 .. e0 + n - 1 of the lane's 8 are prepared (the sum of the squares is of all 8): the warps that
++// prepare a row share its elements, each the same arithmetic on its own.
+ __device__ __forceinline__ void prepare(float* x, const bool normed, const float* w, const float eps, const int D,
+-                                        const float* cs, const float* sn, const int c) {
++                                        const float* cs, const float* sn, const int c, const int e0, const int n) {
+     float sum = 0.0f;
+     for (int e = 0; e < 8; ++e) sum += x[e] * x[e];
+     for (int o = 1; o < C; o <<= 1) sum += __shfl_xor_sync(0xffffffffu, sum, o);
+     const float r = rsqrtf(sum / (float)D + eps);
+-    for (int e = 0; e < 8; ++e) x[e] = normed ? rnd(rnd(x[e] * r) * w[e]) : x[e];
+     const float sign = c < HALF ? -1.0f : 1.0f;
+-    float y[8];
+-    for (int e = 0; e < 8; ++e) {
+-        const float other = __shfl_xor_sync(0xffffffffu, x[e], HALF);
+-        y[e] = rnd(rnd(x[e] * cs[e]) + rnd(sign * other * sn[e]));
++    for (int e = e0; e < e0 + n; ++e) {
++        const float xn = normed ? rnd(rnd(x[e] * r) * w[e]) : x[e];
++        const float other = __shfl_xor_sync(0xffffffffu, xn, HALF);
++        x[e] = rnd(rnd(xn * cs[e]) + rnd(sign * other * sn[e]));
+     }
+-    for (int e = 0; e < 8; ++e) x[e] = y[e];
+ }
+ 
+ extern "C" __global__ void attention_step(
+         const elem_t* q, const elem_t* kn, const elem_t* vn, const unsigned char* mask, elem_t* out,
+         elem_t* keys, elem_t* values, const elem_t* qw, const elem_t* kwt, const elem_t* cosp, const elem_t* sinp,
+-        const long long* posp, int n_kv_heads, int n_rep, int S, int D, int mask_stride, int q_stride,
++        const long long* posp, int n_kv_heads, int n_rep, int S_given, int D_given, int mask_stride, int q_stride,
+         int kn_stride, int vn_stride, int cs_stride, int has_qw, int has_kw,
+         double scale_d, double eps_q, double eps_k) {
+     extern __shared__ float shared[];
+-    const int tid = threadIdx.x, T = blockDim.x, lane = tid & 31, warp = tid >> 5, warps = T >> 5;
++    // The slots, the head's size and the block's threads are the launch's own, known when its kernel is compiled
++    // (S_given, D_given and blockDim.x are these): the loops below have their counts, the tests their answers.
++    const int S = @SLOTS@, D = 8 * C, T = @THREADS@;
++    const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5, warps = T >> 5;
+     float* p = shared;                           // [S]: the scores
+     float* part = shared + ((S + 3) & ~3);       // [warps][D]: each warp's part of the weighted sum
+     float* qsh = part + warps * D;               // [D]: the query, prepared
+@@ -114,8 +123,9 @@ extern "C" __global__ void attention_step(
+     const int NS = warps * (32 / C);
+     const int stream = warp * (32 / C) + lane / C;
+     const int n_q = n_kv_heads * n_rep;
+-    const size_t head = blockIdx.x;
+-    const int b = (int)(head / n_q), hq = (int)(head % n_q), hk = hq / n_rep;
++    // The grid is [n_rep, key-value heads, batch]: a block knows its heads without a division.
++    const int b = blockIdx.z, hk = blockIdx.y, hq = hk * n_rep + (int)blockIdx.x;
++    const size_t head = (size_t)b * n_q + hq;
+     const size_t bh = (size_t)b * n_kv_heads + hk;
+     const long long pos = posp[0];
+     const float scale = (float)scale_d;
+@@ -131,7 +141,7 @@ extern "C" __global__ void attention_step(
+     // What the block's first warp prepares the query and the new key from is asked for in front of the cache's
+     // rows: every warp of the block waits for what it makes of them, and a warp's loads are served in their order.
+     uint4 prow = zero, pcs = zero, psn = zero, pw = zero;
+-    if (warp == 0) {
++    if (warp < PREP) {
+         const bool key = lane / C == 1;
+         const elem_t* row = key ? kn + (size_t)b * kn_stride + (size_t)hk * D : q + (size_t)b * q_stride + (size_t)hq * D;
+         prow = ((const uint4*)row)[c];
+@@ -143,29 +153,43 @@ extern "C" __global__ void attention_step(
+     // read from the cache: its key is the block's own (ksh), its value the row it is written from.
+     for (int j = 0; j < NB; ++j) {
+         const int s = stream + j * NS;
+-        on[j] = s < S && mb[s];
++        on[j] = (S == NB * NS || s < S) && mb[s];
+         kw[j] = (on[j] && s != pos) ? kb[(size_t)s * C] : zero;
+         vw[j] = (on[j] && single) ? (s == pos ? vrow[0] : vb[(size_t)s * C]) : zero;
+     }
+-    if (warp == 0) {
+-        // The first stream of the block's first warp prepares the query, the second the new key.
++    if (warp < PREP) {
++        // The first stream of each of the block's first PREP warps prepares the query, the second the new key:
++        // warp i has elements i * 8 / PREP .. of every chunk (every warp of the block waits for the slowest).
+         const int role = lane / C;
+         const bool key = role == 1;
+         const bool normed = key ? has_kw != 0 : has_qw != 0;
++        const float eps = key ? (float)eps_k : (float)eps_q;
+         float x[8], cs[8], sn[8], w[8];
+         unpack8(prow, x);
+         unpack8(pcs, cs);
+         unpack8(psn, sn);
+         unpack8(pw, w);
+-        prepare(x, normed, w, key ? (float)eps_k : (float)eps_q, D, cs, sn, c);
+-        const bool writes = hq % n_rep == 0 && pos >= 0 && pos < S;
+-        if (role == 0) {
+-            for (int e = 0; e < 8; ++e) qsh[c * 8 + e] = x[e];
+-            if (writes) ((uint4*)(values + (bh * S + (size_t)pos) * D))[c] = vrow[0];
+-        } else if (role == 1) {
+-            for (int e = 0; e < 8; ++e) ksh[c * 8 + e] = x[e];
+-            if (writes) ((uint4*)(keys + (bh * S + (size_t)pos) * D))[c] = pack8(x);
+-        }
++        const bool writes = blockIdx.x == 0 && pos >= 0 && pos < S;
++        float* to = key ? ksh : qsh;
++        // (Pairs of elements are the 32-bit words of the cache's row, as pack8 puts them together. The key's lanes
++        // store the new key's words and the query's lanes the same words of the new value row: one store for
++        // every lane, so no branch splits the warp in two halves that run one after the other.)
++        unsigned int* row = (unsigned int*)((key ? keys : values) + (bh * S + (size_t)pos) * D) + c * 4;
++        const uint4 vnew = vrow[0];
++#define PART(E0) { \
++            prepare(x, normed, w, eps, D, cs, sn, c, E0, 8 / PREP); \
++            if (role < 2) { for (int e = E0; e < E0 + 8 / PREP; ++e) to[c * 8 + e] = x[e]; } \
++            if (role < 2 && writes) { for (int e = E0; e < E0 + 8 / PREP; e += 2) { \
++                const unsigned int word = (unsigned int)st(x[e]) | ((unsigned int)st(x[e + 1]) << 16); \
++                const unsigned int theirs = e == 0 ? vnew.x : e == 2 ? vnew.y : e == 4 ? vnew.z : vnew.w; \
++                row[e / 2] = key ? word : theirs; } } }
++#if PREP == 1
++        PART(0)
++#elif PREP == 2
++        if (warp == 0) PART(0) else PART(4)
++#else
++        if (warp == 0) PART(0) else if (warp == 1) PART(2) else if (warp == 2) PART(4) else PART(6)
++#endif
+     }
+     __syncthreads();
+     float qv[8];
+@@ -176,20 +200,26 @@ extern "C" __global__ void attention_step(
+         if (base != 0) {
+             for (int j = 0; j < NB; ++j) {
+                 const int s = stream + (base + j) * NS;
+-                on[j] = s < S && mb[s];
++                on[j] = (S == NB * NS || s < S) && mb[s];
+                 kw[j] = (on[j] && s != pos) ? kb[(size_t)s * C] : zero;
+             }
+         }
++        // The slots of a round side by side: a slot's sum waits for itself only.
++        float xs[NB][8], as[NB];
++        for (int j = 0; j < NB; ++j) {
++            const int s = stream + (base + j) * NS;
++            unpack8(kw[j], xs[j]);
++            if (s == pos) { for (int e = 0; e < 8; ++e) xs[j][e] = ksh[c * 8 + e]; }
++            as[j] = 0.0f;
++        }
++        for (int e = 0; e < 8; ++e)
++            for (int j = 0; j < NB; ++j) as[j] += qv[e] * xs[j][e];
++        for (int o = 1; o < C; o <<= 1)
++            for (int j = 0; j < NB; ++j) as[j] += __shfl_xor_sync(0xffffffffu, as[j], o);
+         for (int j = 0; j < NB; ++j) {
+             const int s = stream + (base + j) * NS;
+-            float x[8];
+-            unpack8(kw[j], x);
+-            if (s == pos) { for (int e = 0; e < 8; ++e) x[e] = ksh[c * 8 + e]; }
+-            float a = 0.0f;
+-            for (int e = 0; e < 8; ++e) a += qv[e] * x[e];
+-            for (int o = 1; o < C; o <<= 1) a += __shfl_xor_sync(0xffffffffu, a, o);
+-            if (c == 0 && s < S) p[s] = on[j] ? a * scale : ninf;
+-            if (s < S && on[j]) largest = fmaxf(largest, a * scale);
++            if (c == 0 && (S == NB * NS || s < S)) p[s] = on[j] ? as[j] * scale : ninf;
++            if (on[j]) largest = fmaxf(largest, as[j] * scale);
+         }
+     }
+     for (int o = C; o < 32; o <<= 1) largest = fmaxf(largest, __shfl_xor_sync(0xffffffffu, largest, o));
+@@ -208,7 +238,7 @@ extern "C" __global__ void attention_step(
+         if (!single) {
+             for (int j = 0; j < NB; ++j) {
+                 const int s = stream + (base + j) * NS;
+-                on[j] = s < S && mb[s];
++                on[j] = (S == NB * NS || s < S) && mb[s];
+                 vw[j] = on[j] ? (s == pos ? vrow[0] : vb[(size_t)s * C]) : zero;
+             }
+         }
+@@ -232,6 +262,7 @@ extern "C" __global__ void attention_step(
+         if (lane < C) part[warp * D + c * 8 + e] = a;
+     }
+     __syncthreads();
++    if (tid >= D) return;
+     float z = 0.0f;
+     for (int w = 0; w < warps; ++w) z += wz[w];
+     const float inv = 1.0f / z;
+@@ -428,6 +459,9 @@ def launch(
+     if any(w is not None and not w.is_contiguous() for w in (q_weight, k_weight)):
+         return None
+     batch, kv_heads, slots, dim = keys.shape
++    # The grid's second and third sizes are the key-value heads and the batch (65,535 at most each).
++    if batch > 65535 or kv_heads > 65535:
++        return None
+     q, q_stride = _batch_rows(q, batch)
+     k, k_stride = _batch_rows(k, batch)
+     v, v_stride = _batch_rows(v, batch)
+@@ -448,16 +482,17 @@ def launch(
+     out = torch.empty((batch, kv_heads * n_rep, 1, dim), dtype=q.dtype, device=q.device)
+     threads, shared = layout(slots, dim, loads, block_warps)
+     try:
+-        kernel = _kernels.get((dim // 8, loads))
++        form = (dim // 8, loads, slots, threads)
++        kernel = _kernels.get(form)
+         if kernel is None:
+-            source = _SOURCE.replace("LANES", str(dim // 8)).replace(
+-                "LOADS", str(loads)
+-            )
+-            kernel = _kernels[(dim // 8, loads)] = torch.cuda._compile_kernel(
+-                source, "attention_step"
+-            )
++            source = _SOURCE.replace("LANES", str(dim // 8)).replace("LOADS", str(loads))
++            # The warps that prepare the query and the new key: 4, or as many as the block has (1 or 2).
++            prep = 4 if threads >= 128 else 2 if threads >= 64 else 1
++            for name, value in (("SLOTS", slots), ("THREADS", threads), ("PREP", prep)):
++                source = source.replace(f"@{name}@", str(value))
++            kernel = _kernels[form] = torch.cuda._compile_kernel(source, "attention_step")
+         kernel(
+-            grid=(batch * kv_heads * n_rep, 1, 1),
++            grid=(n_rep, kv_heads, batch),
+             block=(threads, 1, 1),
+             args=[
+                 q,
+diff --git a/torch/vm/library/skinny_linear.py b/torch/vm/library/skinny_linear.py
+index 0ca5018..5cda491 100644
+--- a/torch/vm/library/skinny_linear.py
++++ b/torch/vm/library/skinny_linear.py
+@@ -42,6 +42,9 @@ from torch.vm.library._shared import between, Left, NO_LAUNCH, Pass, yes_or_no
+ 
+ MAX_ROWS = 8
+ MAX_WEIGHTS = 4
++# ``launch_shape``: from how many times the warps asked for a launch's tiles are split over MANY_WARPS warps a block.
++MANY_TILES = 4
++MANY_WARPS = 8
+ _SOURCE = r"""
+ typedef unsigned short elem_t;
+ __device__ __forceinline__ elem_t st(float f) {
+@@ -161,11 +164,27 @@ def launch_shape(k: int, tiles: int, warps: int) -> tuple[int, int]:
+     warps of a block split K; measured best is about as many warps in all
+     as the device runs at a time (``warps``: two to three thousand on an
+     H100), each with a few pairs (K 1024 in 256 blocks: 5.0 us with 8
+-    warps of 4 pairs, 5.2 with 16 of 2; in 384 blocks 8 warps)."""
++    warps of 4 pairs, 5.2 with 16 of 2; in 384 blocks 8 warps).
++
++    A launch of several times as many tiles as that (a vocabulary's
++    product) is bound by the memory, and there the rows in flight count:
++    with one warp a block the device has the 16 rows of every block it
++    holds on their way, a few hundred bytes of each. ``MANY_WARPS`` warps
++    then split a tile's K (each with two pairs or more), so a block asks for
++    more of its rows at once and fewer rows are open at a time. Measured
++    on an H100 in the decode step this module's regime names (151,936
++    output features of K 1024, 8 rows; us a step back to back): 801 with
++    1 warp a block, 795 with 8 warps of 4 pairs, 808 with 16 of 2. (That
++    product alone, ten launches a CUDA graph, orders them otherwise: 134
++    us a launch with 1 warp, 112 with 8, 108 with 16; ``torch.mm`` 114.
++    The step is what the choice was made in.)"""
+     pairs = k // 32
+     per_block = 1
+     while per_block < 32 and per_block < pairs and per_block * tiles < warps:
+         per_block *= 2
++    if tiles >= MANY_TILES * warps:
++        while per_block < MANY_WARPS and 4 * per_block <= pairs:
++            per_block *= 2
+     per = -(-pairs // per_block)
+     return per_block, 4 if per >= 4 else 2 if per >= 2 else 1
+ 

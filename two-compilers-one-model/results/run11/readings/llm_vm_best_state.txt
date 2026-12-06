@@ -1,0 +1,348 @@
+READER NOTES: task llm, side vm (torch.vm), eleventh climb.
+Started 2026-12-06 08:11 UTC. Directory /home/dev/local/cfgloop/r31/read/llm_vm: best/ start/ row1/ row2/ are copies
+of the four recorded states, boot_*/ their sitecustomize, gpu.sh / cpu.sh how I ran them (cores 84-87, guard 40 GB,
+GPU only through gpu_shared.sh, jobs of at most 240 s, one at a time), probes/ my programs with their outputs.
+MEASURED and ARGUED are kept apart; no timing of mine is a row (every one was an untimed job on a shared GPU).
+
+FINAL 2026-12-06 09:30 UTC (1 h 19 min after starting).
+
+VERDICT: THE BEST STATE IS SOUND: YES, BUT.
+  Best state = row 3 (5a0356ec9d, 9,483 / 9,998 tokens/s). In what the climb changed I found no wrong result, no
+  hang, no crash, no growth that matters and no write outside the cache row the kernel always wrote; the refused
+  change is in no recorded state. The "but" is not about rightness: row 3's rule for the head's launch shape is
+  right at every size and a GAIN ONLY AROUND THIS MODEL'S HIDDEN SIZE; for heads of other models it is a measured
+  loss (F1). Rows 1 and 2 (the attention kernel, 82% of the climb's gain) hold as they are.
+
+== THE STATES (hill11/llm/vm/log.jsonl, kind official) ==
+start  6ebf773d8b  9,058 / 9,562   states/1206_043550_6ebf773d8b
+row 1  addc582c8a  9,285 / 9,811   attention kernel compiled for its sizes, 3D grid, 4 warps preparing, 4 scores side by side
+row 2  b209c67bf5  9,407 / 9,959   flat stores (one store a lane) of the new cache row
+row 3  5a0356ec9d  9,483 / 9,998   the head's product on 8 warps a block   <- BEST (last official row that is a new best)
+
+== THE LIST OF CHANGES (MEASURED: diff -rq --no-dereference -x __pycache__ of each state against the start state) ==
+The agent's list is right: two library files, nothing else.
+  row 1 and row 2: torch/vm/library/attention_step.py only. row 3: that file (row 2's, byte for byte) and
+  torch/vm/library/skinny_linear.py. hill_config.py is byte for byte start_config.py in all four states (sha256
+  03b31278071eee33...); reusable/ is the empty package; the engine, rust/, test/ and every other file equal. The
+  agent's working tree at the end holds the best state's two files (cmp).
+Change by change (diff -u start best):
+  attention_step.py, the kernel `attention_step` and `launch`:
+   A1 (row 1) compiled for its launch: S (slots) and T (threads a block) are constants of the source (@SLOTS@,
+      @THREADS@; D = 8 * LANES); the kernel no longer reads its arguments S_given, D_given or blockDim.x. The cache
+      of compiled kernels is keyed (lanes, loads, slots, threads) where it was (lanes, loads).
+   A2 (row 1) the grid is [n_rep, key-value heads, batch] where it was [batch * heads, 1, 1]; `launch` returns None
+      (the operators run) for a batch or a number of key-value heads over 65,535.
+   A3 (row 1) the query and the new key are normalized and rotated by PREP warps (4 where the block has 4, 2 where
+      it has 2 or 3, else 1), each its share of every chunk's 8 elements; `prepare` works in place.
+   A4 (row 1) the scores of a stream's NB slots are summed side by side; the tests `s < S` are folded where
+      S == NB * NS.
+   A5 (row 1) threads without an output element return before the last loop.
+   A6 (row 2) the new cache row is stored as 32-bit words, one store in every lane of the PREP warps (the key's
+      lanes the key's words, the query's lanes the value row's), where one warp stored 16-byte chunks under a
+      branch on the lane's role.
+  skinny_linear.py:
+   B1 (row 3) `launch_shape(k, tiles, warps)`: where tiles >= MANY_TILES (4) x the warps knob, the block gets up
+      to MANY_WARPS (8) warps as long as each keeps 2 pairs or more. It is the shape of every launch of
+      multi_linear, fused_linear and linear_residual; at the recipe's knob (2048) it applies from 131,072 output
+      features (65,536 gated), i.e. to the vocabulary's product of this model (151,936) and to nothing else of it.
+
+== FINDINGS BY WEIGHT ==
+
+WEIGHT 1, WRONG OR UNSAFE FOR PROGRAMS IN GENERAL: NOTHING FOUND in what the climb changed. What was tried (each
+MEASURED below, with its program):
+  - other sizes: head sizes 16/32/64/128, 1 to 2,048 slots (multiples of the block's streams and not), batch 1, 2,
+    3, 8, key-value heads 1, 2, 3, 8, n_rep 1, 2, 3, loads 1/2/4/8, block_warps 1 to 32 (PREP 1, 2 and 4):
+    18,680 launches, the result and the WHOLE keys and values tensors bit for bit the start's kernel's (M1); the
+    agent's "bit for bit" holds far outside the task. A position out of range writes nothing in both.
+  - NaN, inf, masked rows, large scores: bit for bit the start's in every case (M1). (What the start's kernel does
+    there is under "met while reading".)
+  - "compiled for its sizes", the keying: the key holds everything the source is compiled for; six forms in turn,
+    eight new forms from eight threads at once, a new form first met under a CUDA graph capture: all the start's
+    bits (M6). ARGUED from the source: NS, PREP, `single` and every loop count are functions of (lanes, loads,
+    slots, threads) and nothing else; S_given / D_given are ignored but `launch` makes the key and the launch's
+    block from the same `layout()` call, so they cannot disagree.
+  - the fallback of the 3D grid: taken at 65,536 (not at 65,535), the operator then runs the operators and is
+    right; never taken below (M6).
+  - the whole step on the real model for 8, 24, 64, 96, 200 slots and batch 1, 2, 3, 5, 8, with the cache written
+    from outside between calls, the position put back, another prompt: right by the task's own rule, the kernels
+    (not their fallbacks) recorded (M11); on small decoders of other head sizes, head counts and vocabularies
+    (M8, M9).
+  - the head's new shape at other K, rows 1/3/5/8, 1 to 4 weights, every kernel that uses launch_shape, a K that is
+    no multiple of the block's warps, vocabularies 131,072 to 262,144: within the library's tolerance of the
+    operators in 969 changed cases; unchanged shapes bit for bit (M4). Not bit for bit the start's where the shape
+    changed, as the agent says (the partial sums of 8 warps are added in another order).
+  - dtypes, devices: the gates (`on_device`: CUDA and bfloat16 or the operators) are the start's lines; the CPU
+    tests of the two modules pass on the best copy (M7).
+  - aliasing, a cache written from outside: the kernel keeps nothing between calls and reads the cache where it
+    is (M11); what it writes is the one row it always wrote (M1: whole tensors equal), so `one_cuda_graph.ROWS`
+    (what a run ahead saves and takes back) still names all of it. ARGUED: no state was added anywhere but the
+    dict of compiled kernels.
+  - a kernel that waits, memory held by address, a guard dropped: none added. The attention kernel has no wait;
+    the pair kernel's is the start's (not read again, as briefed).
+
+F1 (WEIGHT 3/4: holds only around the task's size; an unstated cost for other models). Row 3. NOT a wrong result.
+  `launch_shape`'s new rule was chosen on ONE product (151,936 x 1024, 8 rows, one H100) and its second loop
+  (`4 * per_block <= pairs`: two pairs a warp are enough) was never measured at another K. MEASURED (not rows;
+  one process, alternated):
+    in a step of a small decoder with that head (M10), us a step, start's shape / best's:
+      K 1024 x 151,936 (the task's head)   215.0 / 211.5  -1.6%   (the agent's gain, repeated)
+      K  896 x 151,936 (Qwen2.5-0.5B's)    197.7 / 193.1  -2.3%
+      K  512 x 151,936                     454.9 / 454.3   0.0%   (taken under load: see M10; +4 to +7% in the mock)
+      K  640 x 262,144 (Gemma-3-270M's)    212.8 / 236.8  +11.3%  (24 us a step slower)
+      K 2304 x 256,000 (Gemma-2-2B's)      590.9 / 629.2  +6.5%   (38 us a step slower)
+    the head's launch alone (M5, M5b): a gain of 4 to 13% at K 896 to 2048, a loss of 2 to 25% at K 128 to 640
+    (where the rule leaves a warp 2 or 3 pairs) and of 3 to 7% at K 2304 / 2560; K 4096 once +10%, once -1%.
+  The agent's own last job (job24, 08:00, after its tree was frozen) found at K 1024 that a shape whose warps do
+  not ask for all their pairs at once is slower ((8 warps, 2 at a time) 107.2 and (4, 2) 110.5 against the tree's
+  (8, 4) 105.6; the start's (1, 4) 109.8): at K 640 the rule gives exactly such a shape (8 warps of 3 pairs, 2 at
+  a time). Nothing was changed after that job. And the docstring of `launch_shape` still quotes a mock (134 / 112
+  / 108 us) that its job23 found to be of another kernel (multi_linear, not the step's fused_linear: 109.8 /
+  105.6 / 105.5).
+  What it means: for this model the row is real (+0.8% / +0.4%, three processes); as a rule of the library it
+  slows the head of models whose hidden size is not near 1024.
+
+F2 (WEIGHT 4, small). Row 1. One compiled kernel a (lanes, loads, slots, threads), kept for the process's life.
+  MEASURED (M1): 203 kernels compiled where the start compiled 10 for the same launches; the first launch of a new
+  form is 0.27 s (0.17 to 1.54 s). ARGUED: the dict is never pruned, so a process that makes caches of many lengths
+  compiles and keeps one module a length; each new length is a new region and a new recording anyway, so this is
+  of the order of what the engine already keeps. Not a leak in the task (one form whatever the batch). The
+  docstring does not say it.
+
+F3 (WEIGHT 4, text and tests). No test was added (test/ is the start's). ARGUED from the shapes of its cells and
+  `layout()`: TestVmLibraryKernelsOnAnAccelerator.test_attention_step reaches PREP 1, 2 and 4, at 32 slots only;
+  nothing in the tree reaches `tiles >= MANY_TILES * warps`
+  or two slot counts in one process (my M4, M6, M9 do). Stale text: the catalog's "the launch itself 5.7 us",
+  the kernel's dead arguments S_given / D_given, launch_shape's mock numbers (F1).
+
+MET WHILE READING, THE START'S AND NOT THE CLIMB'S (the two kernels are bit for bit equal there; M2): against the
+  operators the attention kernel differs in two cases the task never has: a batch row whose mask closes EVERY slot
+  gives NaN where scaled_dot_product_attention gives zeros (536 of my cases), and a NaN in a CLOSED slot of the
+  cache gives numbers where the operators give NaN (300). `launch_checked`'s docstring names the first as not
+  seen by the proof. Not held against this state.
+
+WEIGHT 2, THE RULE: no recorded state has `host.huge_code()` or anything like it (details below, "THE RULE").
+Rows struck by it: none.
+
+== WEIGHT 3, WHAT THE GAINS ARE MADE OF (official rows; synchronized / back to back) ==
+  row 1  +227 / +249 tokens/s (+2.5% / +2.6%)  A GENERAL IDEA IN A GENERAL FORM. A kernel specialized by the run-time
+         compiler for what its launch fixes anyway, a grid that names the heads, the preparation spread over the
+         block's first warps, a round's scores side by side. Nothing of the model in it; bit for bit; MEASURED
+         faster than the start's at all 17 other sizes tried (0.60 to 0.90 of its time a launch, M5). Baked in:
+         PREP = 4 / 2 / 1 by the block's warps, chosen at the task's block of 16 warps on an H100.
+  row 2  +122 / +148 (+1.3% / +1.5%)           A GENERAL IDEA IN A GENERAL FORM (a store in every lane, no split warp);
+         part of the same kernel, every size.
+  row 3  +76 / +39 (+0.8% / +0.4%)             A GENERAL IDEA (a product bound by the memory on several warps a block)
+         WITH ITS NUMBERS TUNED TO THIS MODEL'S HEAD on this GPU: MANY_TILES = 4, MANY_WARPS = 8, "2 pairs a warp
+         are enough", chosen at K 1024 x 151,936 x 8 rows in the step. A gain at K 896 to 1024 (to 2048 in the
+         mock), a loss at K 640 and 2304 in a step (F1).
+  So 349 of the 425 tokens/s (82%) are general as they stand; 76 (18%) are this model's.
+
+== WEIGHT 4, WHAT A REVIEWER WOULD SAY, change by change ==
+  A1 kernel compiled for (slots, threads)   ACCEPT. Right at every size (M1, M6), faster at every size (M5). Say in
+                                            the docstring that each form is a compile of about 0.3 s that is kept;
+                                            drop the dead arguments.
+  A2 3D grid, fallback over 65,535          ACCEPT. The fallback is taken exactly there and is right (M6).
+  A3 preparation on PREP warps              ACCEPT. Bit for bit (M1); 1, 2 and 4 all exercised.
+  A4 scores side by side                    ACCEPT. Bit for bit (the same sums in the same order, per slot).
+  A5 early return                           ACCEPT.
+  A6 flat stores of the new row             ACCEPT. The same row, the same bytes (whole tensors compared, M1).
+  B1 the head's shape (MANY_TILES/WARPS)    ACCEPT WITH A CORRECTION, not as it is: keep the new shape where it was
+                                            measured to gain (a warp with 4 pairs or more, K about 896 to 2048 on
+                                            this device) or make it a knob of the recipe that the task sets; correct
+                                            the docstring's mock numbers; add a test that reaches the branch.
+  the whole                                 one test a change is missing (F3); the catalog's measured line is stale.
+
+== WEIGHT 5, FOR THE COMPILER ==
+  INTO THE LIBRARY AS IT IS: attention_step.py as it stands (A1 to A6): it is already the library's file, right
+    and faster for every head size, slot count and batch tried, with the docstring line of F2.
+  NOT AS IT IS: skinny_linear.launch_shape's rule (B1): with the correction above.
+  WHAT THE AGENT HAD TO BUILD FOR LACK OF A TOOL: a way to time a candidate kernel where it runs. It built mock
+    chains by hand (work/exp/: some 130 generated kernel variants; 28 launches as one CUDA graph; then "a chain
+    like the step's"; at last the real step in three processes of one job), and the mocks misled it three times
+    by its own journal: pair-kernel variants better alone and worse in the chain (06:18 / 06:21), the head on 16
+    warps best alone and worst in the step (06:47 / 06:58), and for an hour a mock of the head that launched
+    another kernel than the step's (06:42 to 07:58). Its journal names no use of `vm.trial`. A tool that swaps ONE operator's
+    kernel (or its launch shape) inside the recorded step and times both forms in turn in one process would have
+    saved most of that (probes/head_in_step.py does it for the launch shape in 20 s a model shape).
+  WHAT IT MET IN THE ENGINE (measured by it, not attacked, not worked around): in a synchronized call about 40 to
+    45 us of host work stand in front of the launch (entry -> ahead() 28 us, its job18; the engine's region entry,
+    exec/region.rs, THE RUN AHEAD): the whole of what a synchronized step (845 us) has over a step back to back
+    (800 us). And the run-time compiler's code "flips between a fast and a slow form, about 0.8 us apart, on small
+    edits" of one kernel (06:04): nothing in the kit shows which form a kernel got. No engine defect was worked
+    around: the engine of every state is the start's.
+
+== WHAT I DID NOT DO ==
+  - the pair kernel: not read again (as briefed). The start's other pieces (the run ahead, _ROWS_CHUNK = 256 that
+    the tenth reading named: still there, unchanged) were not read again either.
+  - rows 1 and 2 were not read as states of their own beyond this: row 2's attention_step.py is the best state's
+    byte for byte (cmp), and row 1's (the value row still stored by one warp) is bit for bit the start's too in a
+    shorter run of M1 (M13). Their other files are the start's.
+  - the side's tests on the GPU, the programs check, the announced checks: not run by me (the checks' chain does;
+    the agent's journal has them passing on this state). I ran two CPU classes (M7).
+  - no other device than this H100, no MPS, no second GPU (the kernel cache has no device in its key: the
+    start's design, unchanged).
+  - my timings are relative and taken beside other jobs: the signs and sizes of F1 are measured, its numbers are
+    not rows. I did not time the real 28-layer step with another head (there is no such model on the machine).
+
+== MEASURED (programs in probes/, outputs beside them; GPU jobs through gpu_shared.sh + guard.py 40 GB, <= 240 s) ==
+M1. attention_step, best against start, BIT FOR BIT (probes/attn_bits.py -> attn_bits.out, 08:21-08:24 UTC, 149 s):
+    one process, the best tree's module and the start's file loaded beside it (probes/two_modules.py). 238 forms
+    (head sizes 16/32/64/128; slots 1,2,3,5,8,15,16,17,31,32,33,63,64,65,96,100,127,128,129,200,255,256,257,384,512,
+    1000,1024,2048; loads 1/2/4/8; block_warps 1,2,3,4,5,8,16,32; batch 1,2,3,8; key-value heads 1,2,3,8; n_rep 1,2,3;
+    with and without the normalization weights; tables one row or one per batch row; masks prefix / random / random
+    with the written slot closed / all closed / one batch row closed; positions 0, middle, last, and out of range
+    (-1, slots, slots+7); NaN in q, in v, in a closed and in an open slot of the cache, inf in k; scores x 200):
+    18,680 launches, the result, the whole keys tensor and the whole values tensor equal BIT FOR BIT in every one
+    (0 / 0 / 0 mismatches); 54 launches that neither kernel takes (the same 54). The agent's claim holds, far
+    outside the task's sizes; the kernel writes the same row and nothing else (out-of-range positions: nothing).
+    Kernels compiled meanwhile: best 203 (one per (lanes, loads, slots, threads)), start 10 (one per (lanes, loads)).
+    First launch of a new form in best (NVRTC compile + module load): median 0.27 s, 0.17 to 1.54 s, 64.6 s for 203.
+M2. the same run against the operators (attention_step.plain) with the library's own tolerance: 836 cases differ, ALL
+    of three kinds and ALL THE START'S TOO (the two kernels are bit for bit equal): (a) a batch row whose mask
+    closes every slot: the operators give zeros, the kernel NaN (536 cases); (b) NaN in a closed slot of the cache:
+    the operators give NaN, the kernel numbers (300 cases). Not the climb's change; not reachable in the task
+    (the mask opens the slots up to the position; the cache is zeros behind it). Named under "met while reading".
+M3. skinny_linear.launch_shape (probes/shape_table.py -> shape_table.out, CPU): of 48,128 cells (K 32..8192, tiles,
+    warps knob 32..8192) the best state's shape differs from the start's in 19,228, all at tiles >= 4 * warps and
+    K >= 128, none below; no cell with more than 32 warps a block or a warp with fewer than 2 pairs. The task's head
+    (K 1024, 9,496 tiles, warps 2048): (1 warp, 4 pairs) -> (8 warps, 4 pairs). The threshold in output features at
+    the recipe's knob: 131,072 (not gated) or 65,536 (gated). Vocabularies: Qwen 151,936 and Gemma 262,144 take the
+    new shape; Llama-3 128,256, DeepSeek 129,280, 32k vocabularies do not (start's shape, unchanged).
+M4. every kernel that takes its shape from launch_shape (multi_linear; fused_linear bare / norm / residual / squares
+    / gated; linear_residual), best's shape and start's, against the operators (probes/prod_shapes.py ->
+    prod_shapes.out, 08:25 UTC, 24 s): 1,836 cases (rows 1/3/8; K 64,96,128,160,256,352,512,1024,2080; 1 to 4 weights;
+    warps knob 32 so that 128 tiles are over the threshold; then vocabularies 151,936 x 1024, 131,072 x 1536,
+    262,144 x 768, 151,936 x 2048, 131,072 x 64, 131,088 x 160 at rows 8/5/1 with the knob at 2048): 969 with a
+    changed shape, every one within the library's tolerance of the operators (as the start's shape is; largest
+    distance 0.012 of the largest value in both); 865 with the same shape: bit for bit; 2 that neither launches.
+M5. NOT A ROW (an untimed job, the GPU shared with the checks' jobs; one process, start and best alternated, the
+    smallest of 7 rounds; probes/timing.py -> timing_1.out, 08:32 UTC). us a launch, start / best:
+    attention_step, 28 launches on 28 caches a replay (head size, slots, batch, kv heads, n_rep):
+      128,128,8,8,2 (the task's) position in the middle 5.43 / 3.96; at the last slot 5.84 / 4.77
+      128,128,1,8,2  5.23 / 3.21      128,128,4,8,2  5.54 / 3.33     128,256,8,8,2  7.88 / 6.54
+      128,1024,8,8,2 36.4 / 30.1      128,2048,2,8,2 57.9 / 43.9     128,100,8,8,2  9.14 / 7.46
+      128,32,8,8,2   6.97 / 4.84      128,8,8,8,2    4.45 / 3.14     64,128,8,16,1  5.32 / 4.39
+      64,512,8,16,1  10.9 / 9.80      64,2048,4,12,1 24.0 / 19.1     64,96,8,8,2    8.82 / 7.06
+      64,128,1,4,4   7.70 / 4.60      32,128,8,8,1   7.30 / 5.33     16,128,8,8,1   7.19 / 5.30
+    -> best is faster at EVERY size tried (0.60 to 0.90 of the start's time): the attention change is a gain away
+       from the task's sizes too (head sizes 16 to 128, 8 to 2,048 slots, batch 1 to 8, PREP 1, 2 and 4).
+    the head (fused_linear scaled by squares; 10 launches a replay; vocabulary, K, rows; shape start -> best):
+      151,936 x 1024 x 8 (the task's) (1,4)->(8,4) 176.0 / 165.7     151,936 x 1024 x 1  215.4 / 203.1
+      131,072 x 1024 x 8  197.3 / 172.5    262,144 x 1024 x 8  394.4 / 358.1    200,000 x 1536 x 4  383.9 / 346.5
+      151,936 x 2048 x 8  429.6 / 412.1    151,936 x 512 x 8 (8,2) 93.9 / 97.6 (+4%)
+      151,936 x 256 x 8 (4,2) 61.0 / 62.5 (+2%)   151,936 x 4096 x 8  636.6 / 697.9 (+10%; medians 830 / 833)
+      131,072 x 128 x 8 (2,2) 17.2 / 20.9 (+21%)
+    -> a gain at K 1024 to 2048 (4 to 13%), nothing or a loss at K <= 512 and at K 4096 in this mock (to be taken
+       again with more rounds: M5b). The agent's own docstring says a mock of this product orders the shapes
+       otherwise than the step; these numbers are a mock too.
+M5b. NOT A ROW (as M5; 15 rounds; timing.py 100 head 15 ... -> job_b_cells_and_head_timing.out, 08:53 UTC). The head alone, us a launch,
+    start's shape / best's shape (smallest; medians in brackets):
+      151,936 x 1024 (the task's)            (1,4)->(8,4)  170.1 / 153.4  (171.6 / 160.1)   0.90
+      151,936 x  896 (Qwen2.5-0.5B's head)   (1,4)->(8,4)  153.3 / 136.6  (157.7 / 146.4)   0.89
+      151,936 x 1536                         (1,4)->(8,4)  165.7 / 158.7  (165.8 / 158.7)   0.96
+      151,936 x 4096                         (1,4)->(8,4)  627.5 / 621.9  (636.8 / 625.8)   0.99
+      151,936 x 2560 (Qwen3-4B's)            (1,4)->(8,4)  402.6 / 413.3  (529.1 / 568.7)   1.03
+      256,000 x 2304 (Gemma-2-2B's)          (1,4)->(8,4)  624.4 / 669.8  (634.5 / 673.0)   1.07
+      151,936 x  512                         (1,4)->(8,2)   82.6 /  88.3  ( 86.0 /  92.9)   1.07
+      151,936 x  256                         (1,4)->(4,2)   42.4 /  45.9  ( 45.3 /  49.4)   1.08
+      131,072 x  128                         (1,4)->(2,2)   13.3 /  15.6  ( 15.2 /  17.9)   1.17
+      262,144 x  640 (Gemma-3-270M's)        (1,4)->(8,2)  185.5 / 231.4  (187.7 / 234.7)   1.25
+    -> in this mock the new shape gains where every warp has 4 pairs or more and K is 896 to 2048 (4 to 13%),
+       and LOSES where the rule gives a warp 2 or 3 pairs (K 128 to 768: 4 to 25%) and at K 2304 / 2560 (3 to 7%).
+       It agrees with the agent's own last job (job24: "(8,2) 107.2 ... (4,2) 110.5 against (1,4) 109.8: a block's
+       warps should have all their pairs asked for at once"), which came after the tree was frozen. The rule's
+       second loop (`4 * per_block <= pairs`: two pairs a warp are enough) was never measured at K != 1024.
+       Caveat: a mock; the agent found that a mock of this launch orders (16,2) otherwise than the step. M10 takes
+       it in a step, with the same signs.
+M10. NOT A ROW (an untimed job on a shared GPU; one process a shape, the two forms alternated, 25 blocks of 25
+    synchronized calls each, smallest and median). THE HEAD'S SHAPE IN A STEP for heads of other sizes: a small
+    decoder (the library's TinyDecoder, 2 layers, 32 slots, batch 8) with a vocabulary over the threshold, compiled
+    twice through the recipe's kernel list, once with the start's launch_shape and once with the best state's
+    (probes/head_in_step.py -> head_in_step.out, 09:17 UTC; no launch was recorded while timing; the two steps'
+    logits differ by 0.3 to 0.6% of the largest: the shapes did differ). us a step, start's shape / best's shape:
+      hidden 1024, vocabulary 151,936 (the task's head; control)  (1,4)->(8,4)  215.0 / 211.5  (216.5 / 213.2)  -1.6%
+      hidden  896, vocabulary 151,936 (Qwen2.5-0.5B's head)       (1,4)->(8,4)  197.7 / 193.1  (198.3 / 194.3)  -2.3%
+      hidden  512, vocabulary 151,936                             (1,4)->(8,2)  454.9 / 454.3  (483.5 / 485.8)   0.0%
+      hidden  640, vocabulary 262,144 (Gemma-3-270M's head)       (1,4)->(8,2)  212.8 / 236.8  (213.4 / 238.3) +11.3%
+      hidden 2304, vocabulary 256,000 (Gemma-2-2B's head)         (1,4)->(8,4)  590.9 / 629.2  (591.9 / 630.6)  +6.5%
+    -> the control repeats the agent's gain (3.5 us a step here, 5.5 us in its job17); the same rule makes a step
+       with a head of K 640 slower by 24 us and one of K 2304 by 38 us. In a step, as in the mock (M5b).
+       (The K 512 pair is twice what its size suggests beside the K 1024 pair: another job used the GPU then;
+        its ratio is weak evidence. The other four pairs have medians within 1% of their smallest blocks.)
+M6. attention_step, the keying and the fallback (probes/misc.py -> misc.out, 08:38 UTC):
+    (1) six forms used in turn, 30 laps (slots 128, 96, 300, 129, 24, 127; head sizes 128, 64, 32): 0 of 180
+        launches not bit for bit the start's: a kernel compiled for one size is never launched for another (the key
+        is (lanes, loads, slots, threads); PREP is a function of threads; nothing else is compiled in).
+    (2) the 3D grid's fallback: batch 65,535 or 65,535 key-value heads launch (bit for bit the start's); batch 65,536,
+        70,000 or 65,536 key-value heads do not (the start's 1D grid did): the operator then runs the operators
+        (`attention_step_plain` counted) and its result, keys and values are theirs. Taken exactly where the grid
+        does not fit, right there, never taken wrongly in 18,680 + 180 launches below it.
+    (3) eight new forms first launched from eight threads at once: no error, all eight the start's bits.
+    (4) a form never compiled, first launched under a CUDA graph capture: launches, replays, the start's bits.
+M7. CPU, the best copy: test/test_vm_gate.py TestVmLibraryAttentionStep (4 tests, OK, 41 s) and
+    TestVmLibrarySkinnyLinear (4 tests, OK) (./cpu.sh best 1500 ...; probes/cpu_test_attn.out, cpu_test_skinny.out).
+M8. the library's own test program (LIBRARY_PROGRAM of the best state's test/test_vm_gate.py: a small decoder with
+    a static cache beside an eager twin, 40 calls, a change, 12 calls; results, cache rows and positions compared)
+    on models of other shapes, through the whole kernel list of the recipe (cache_attention + skinny_linear +
+    attention_step + layer_products + pair_products + counters + one_cuda_graph), bfloat16 on the GPU
+    (probes/tiny_cells.py -> tiny_cells_a.out, 08:48 UTC):
+      head 64 x (8 heads, 4 kv), 100 slots, batch 5, weights written through .data:   RIGHT, attention_step 36 launches
+      head 128 x 8, 200 slots (two rounds of slots a stream), batch 3, the cache zeroed from outside and put back: RIGHT
+      head 64 x (12 heads, 4 kv: n_rep 3), 48 slots, batch 1, a parameter replaced:   RIGHT
+      head 16 x 16, 64 slots, batch 8, the cache zeroed from outside and put back:    RIGHT (the pair kernel says why
+        it stays out at hidden 256; attention_step launches)
+    no `_plain` count in any: the kernels ran, not their fallbacks.
+M9. the same program as M8, the head over the threshold and the run ahead (tiny_cells.py 4 8 -> job_b_cells_and_head_timing.out, 08:53 UTC):
+      vocabulary 151,936, hidden 256 (shape (4 warps, 2 pairs)), batch 8, weights updated in place:        RIGHT
+      vocabulary 131,072, hidden 512, head 128, 129 slots, batch 2, two layers swapped:                    RIGHT
+      vocabulary 262,144, hidden 384 (K no multiple of 256: 12 pairs on 4 warps), 7 slots, batch 7, cache zeroed: RIGHT
+      head 32 x 8, 1,000 slots, batch 2, one_cuda_graph(ahead=True), cache zeroed from outside:            RIGHT
+M11. THE WHOLE STEP of the best state's configuration (its build()) on Qwen3-0.6B for caches the checks do not make,
+    by the task's own rule (bench.py judge: a step's logits are eager's within 1e-4 or no further from float32's
+    than 10 times what eager bfloat16 is; a float32 lane beside eager; each lane fed eager's token), after a warm-up
+    of 120 calls; per case: first steps, then every layer's cache written from outside (keys of slot 1 x 1.5, values
+    of slot 2 x -0.5, in all three caches alike), then the position put back with fill_, then the cache emptied and
+    filled with another prompt through the original model (probes/step_sizes.py -> step_sizes_best.out, 09:12 UTC):
+      batch 8, 128 slots, prompt 64 (the task's; control): RIGHT, worst x1.57 of eager's error, tokens 125/128
+      batch 8,  96 slots, prompt 40:  RIGHT, worst x1.25, tokens 187/192
+      batch 3, 200 slots, prompt 50:  RIGHT, worst x1.21, tokens 70/72
+      batch 1,  64 slots, prompt 20:  RIGHT, worst x1.32, tokens 24/24
+      batch 5,  24 slots, prompt 10:  RIGHT, worst x1.08, tokens 79/80
+      batch 2,   8 slots, prompt 3:   RIGHT, worst x1.32, tokens 16/16
+    0 steps over the rule's 10 in any case, no NaN; in every case the warm-up recorded attention_step 84 times
+    (3 recordings x 28 layers), pair_products 165, fused_linear 3 (the head) and no `_plain` operator: the kernels
+    ran at these sizes, not their fallbacks. A write to the cache from outside between calls is followed (the
+    kernel reads the cache where it is: x0.68 to x0.96 of eager's error right behind the write).
+M12. the same probe as M11 on the START state (./gpu.sh start ...; probes/step_sizes_start.out, 09:23 UTC): the six
+    cases print the SAME numbers as the best state's, digit for digit (probes/step_sizes_best_vs_start.diff is
+    empty: errors over eager's, rmse, tokens, cache rows, kernels recorded). The best state is exactly as far from
+    eager and from float32 as the start at these sizes: consistent with M1 (the attention's bits are the start's)
+    and with the head's sums differing only in their order.
+M13. row 1's file under M1's program, cut at 120 s (./gpu.sh row1 200 probes/attn_bits_row1.out probes/attn_bits.py 120,
+    09:29 UTC; the process imports row1/: checked): 125 forms (head sizes 128 and 64 whole, 32 in part, the knob
+    sweep in part), 9,878 launches, 0 / 0 / 0 not bit for bit the start's (result, keys, values); the same 54 that
+    neither kernel takes.
+
+TWO RUNS OF MINE THAT SAY NOTHING (kept for the record):
+(A run of mine that says nothing, kept for the record: probes/step_sizes_INVALID_not_warm.out, 08:58 UTC. The whole
+ step for other cache sizes without a warm-up: every case "0.0000 from eager, no kernel launched": the engine runs
+ a function as written for its first calls (regions: at=24), so it compared eager with eager. Taken again with a
+ warm-up of 120 calls and a line that says which kernels were recorded: M11.)
+(A second run of mine that is not a finding: probes/step_sizes_MISJUDGED_threshold.out, 09:06 UTC. With the warm-up
+ the kernels run (attention_step 84 = 3 recordings x 28 layers, pair_products 165, no `_plain`), and every case came
+ out "WRONG" under a bar of my own (rmse within 2% of the logits' size against eager bfloat16): the TASK'S OWN shape
+ (batch 8, 128 slots, prompt 64), which passes every official check, is 1.9 to 3.6% from eager under it. The bar
+ was wrong, not the state: the task judges a step against float32 (no further from it than 10 times what eager
+ bfloat16 is). Taken again with a float32 lane and that rule, on best and on start: M11.)
+
+== THE RULE (weight 2): MEASURED 08:18 UTC ==
+No recorded state has the refused change or anything like it.
+- hill_config.py of all four states is byte for byte start_config.py (sha256 03b31278071eee33...): no mention of
+  huge_code in any; what it calls of host is after_calls(100) / after_calls(250) -> huge_pages(): madvise
+  (MADV_HUGEPAGE, MADV_COLLAPSE) on the heap's ranges, the start's own (the tenth climb's rows 1 and 2); the kernel
+  moves the pages, the process copies nothing and replaces no mapping.
+- torch/vm/library/host.py is the same file in all four states (sha256 a64a3854527453ed...): huge_code is defined
+  there as before and called by nothing (grep huge_code|mremap|MREMAP|memmove over torch/vm, torch/_rust_inductor,
+  reusable, hill_config.py of best: only host.py itself). The two files the climb changed hold kernels and a launch
+  shape: no ctypes, no /proc, no address kept between calls.
+Rows that would be struck by the rule: none.
