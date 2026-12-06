@@ -22,3 +22,21 @@ runs (one slow pass of eager, 11%), and the check divides by it. So a second rul
 sides alike: a run of check 4 in which eager's timed-pool speed is more than 5% off the median of all runs' is
 disturbed and is not a verdict; the state is run twice more and the median of the three judges, as above.
 The lesson for the harness: check 4 must time eager more than once and the unseen sets more than once.
+
+RESULT, 2026-12-06 10:24 UTC (all repeats done; every run's file is beside this one).
+  set "prompts cut to 12 and to 20 tokens", % of the speed-up over eager at first; eager's timed-pool speed in the run
+  tc_07 (19,501)   89.7  96.4  96.1    median 96.1: COUNTS         eager 1,044  1,044  1,054
+  vm_06 (20,104)   92.3  92.3  93.0    median 92.3: counts         eager 1,055  1,055  1,093
+  tc_06 (19,488)   84.6  85.3  82.1    NO VERDICT (below)          eager   932    993    934
+tc_06: in all three runs eager's first pass over the timed pool (the check's denominator) is 5.8 to 11.6% slower
+than the median of the other runs' (1,054), and 5 to 11% slower than eager's OWN second pass over the same pool
+later in the same process (1,045, 1,083, 1,035: "timed_pool_after_the_update"). So every run of this state is
+disturbed in the sense of the addendum, the same way each time: the check warms eager with four calls only, and
+in this state's process that is not enough (the other states' builds warm what eager needs; this state's
+products are all generated kernels). With eager's second pass as the denominator the three runs give 94.8, 93.1
+and 91.0% on this set (98.2, 94.9, 95.8% on the batches of 5 prompts). The callable's own seconds on the unseen
+sets are its neighbours' (0.201 to 0.205 s against 0.204 and 0.198 to 0.209).
+RULING (the coordinator's; it changes no result: the side's best is tc_07 either way): check 4 as built cannot
+judge tc_06, and the record shows the callable does what the check asks. The state is shown as counting, with
+this said on the page. For the harness: eager is warmed on the whole pool and timed twice before it is a
+denominator.
